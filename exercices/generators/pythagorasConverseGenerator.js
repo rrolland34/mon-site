@@ -244,13 +244,17 @@ export function generatePythagorasConverseExercise(
   const unit =
     getRandomUnit();
 
+  const figureOptions =
+    getRandomFigureOptions();
+
+  return createPythagorasConverseExercise({ vertices, lengths, unit, caseType, figureOptions });
+}
+
+export function createPythagorasConverseExercise({ vertices, lengths, unit, caseType, figureOptions }) {
   const sideNames =
     getSideNames(
       vertices
     );
-
-  const figureOptions =
-    getRandomFigureOptions();
 
   const statement =
     getStatement({

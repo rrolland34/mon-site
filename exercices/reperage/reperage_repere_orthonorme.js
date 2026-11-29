@@ -2,63 +2,7 @@
 
 import { presentCoordinatesQuestion } from "../coordinatesPresentation.js";
 
-import {
-  createCartesianPlaneSVG
-} from "../figures/cartesianPlaneFigure.js";
-
-
-const usedCoordinates =
-  [];
-
-
-function generateCoordinatePoint() {
-
-  let x;
-  let y;
-  let alreadyUsed;
-
-  do {
-
-    x =
-      Math.floor(
-        Math.random() *
-        9
-      ) -
-      4;
-
-    y =
-      Math.floor(
-        Math.random() *
-        9
-      ) -
-      4;
-
-    alreadyUsed =
-      usedCoordinates.some(
-        point =>
-          point.x === x &&
-          point.y === y
-      );
-
-  } while (
-    x === y ||
-    alreadyUsed
-  );
-
-
-  const point = {
-    x,
-    y
-  };
-
-
-  usedCoordinates.push(
-    point
-  );
-
-
-  return point;
-}
+import { generateCoordinatePoint, createQCMCoordinates, figureConfig, createOrthonormalPlane } from "../generators/coordinateReading.js";
 
 
 function createQCMPoints(
@@ -162,199 +106,40 @@ function createQCMPoints(
 }
 
 
-function createQCMCoordinates(
-  point,
-  name
-) {
-
-  const qcmCoordinates = [
-    `${name}(${point.x};${point.y})`
-  ];
-
-
-  const possibleDistractors = [
-    `${name}(${-point.x};${point.y})`,
-    `${name}(${point.x};${-point.y})`,
-    `${name}(${point.y};${point.x})`,
-    `${name}(${-point.y};${point.x})`,
-    `${name}(${point.y};${-point.x})`
-  ];
-
-
-  possibleDistractors.forEach(
-    answer => {
-
-      if (
-        !qcmCoordinates.includes(
-          answer
-        ) &&
-        qcmCoordinates.length < 4
-      ) {
-
-        qcmCoordinates.push(
-          answer
-        );
-      }
-    }
-  );
-
-
-  return qcmCoordinates;
-}
-
-
-const figureConfig = {
-
-  width:
-    600,
-
-  height:
-    595,
-
-
-  padding: {
-    left:
-      45,
-
-    right:
-      20,
-
-    top:
-      20,
-
-    bottom:
-      40
-  },
-
-
-  range: {
-    xMin:
-      -5,
-
-    xMax:
-      5,
-
-    yMin:
-      -5,
-
-    yMax:
-      5
-  },
-
-
-  axes: {
-
-    x: {
-      show:
-        true,
-
-      step:
-        1,
-
-      strokeWidth:
-        2
-    },
-
-
-    y: {
-      show:
-        true,
-
-      step:
-        1,
-
-      strokeWidth:
-        2
-    }
-  },
-
-
-  grid: {
-
-    main: {
-      show:
-        true,
-
-      xStep:
-        1,
-
-      yStep:
-        1,
-
-      strokeWidth:
-        0.7,
-
-      opacity:
-        0.45
-    },
-
-
-    sub: {
-      show:
-        false,
-
-      xStep:
-        0.2,
-
-      yStep:
-        0.2,
-
-      strokeWidth:
-        0.4,
-
-      opacity:
-        0.25
-    }
-  }
-};
-
-
-function createOrthonormalPlane() {
-  return createCartesianPlaneSVG(figureConfig).replace(
-    'class="cartesian-plane"',
-    'class="cartesian-plane" data-orthonormal-plane="true" style="width:100%;max-width:560px;height:auto"'
-  );
-}
-
 function generateQuestions() {
 
-  /*
-   * On oublie les coordonnées utilisées
-   * lors de la série précédente.
-   */
-  usedCoordinates.length =
-    0;
+  const usedCoordinates = [];
 
 
   const pointA =
-    generateCoordinatePoint();
+    generateCoordinatePoint(Math.random, usedCoordinates);
 
   const pointB =
-    generateCoordinatePoint();
+    generateCoordinatePoint(Math.random, usedCoordinates);
 
   const pointC =
-    generateCoordinatePoint();
+    generateCoordinatePoint(Math.random, usedCoordinates);
 
   const pointD =
-    generateCoordinatePoint();
+    generateCoordinatePoint(Math.random, usedCoordinates);
 
   const pointE =
-    generateCoordinatePoint();
+    generateCoordinatePoint(Math.random, usedCoordinates);
 
   const pointF =
-    generateCoordinatePoint();
+    generateCoordinatePoint(Math.random, usedCoordinates);
 
   const pointG =
-    generateCoordinatePoint();
+    generateCoordinatePoint(Math.random, usedCoordinates);
 
   const pointH =
-    generateCoordinatePoint();
+    generateCoordinatePoint(Math.random, usedCoordinates);
 
   const pointI =
-    generateCoordinatePoint();
+    generateCoordinatePoint(Math.random, usedCoordinates);
 
   const pointJ =
-    generateCoordinatePoint();
+    generateCoordinatePoint(Math.random, usedCoordinates);
 
 
   const figureA =

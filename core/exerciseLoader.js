@@ -111,6 +111,8 @@ import sujetDeReferenceNum2Septembre2026Gen
   from "../exercices/dnb/sujet_de_reference_num_2_septembre_2026_gen.js";
 import automatismesDnbEntrainement01
   from "../exercices/dnb/automatismes_dnb_entrainement_01.js";
+import automatismesDnbEntrainement01Pro
+  from "../exercices/dnb/automatismes_dnb_entrainement_01_pro.js";
 
 import reperageRepereOrthonorme
   from "../exercices/reperage/reperage_repere_orthonorme.js";
@@ -133,6 +135,7 @@ import test_qcm_latex from "../exercices/tests/test_qcm_latex.js";
 
 const exercises = {
   automatismes_dnb_entrainement_01: automatismesDnbEntrainement01,
+  automatismes_dnb_entrainement_01_pro: automatismesDnbEntrainement01Pro,
   ordre_nombres_decimaux: ordreNombresDecimaux,
   formules_tableur: formulesTableur,
   tableur_factures: tableurFactures,

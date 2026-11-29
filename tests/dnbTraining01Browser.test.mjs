@@ -11,7 +11,6 @@ let chromium;
 try { ({ chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright')); } catch {}
 const root = resolve(import.meta.dirname, '..');
 const origin = 'http://training.test';
-const id = 'automatismes_dnb_entrainement_01';
 const modes = ['direct', 'qcm', 'mixed'];
 const presentations = ['response', 'slideshow'];
 const type = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff': 'font/woff' };
@@ -52,7 +51,7 @@ async function readState(page) {
   return page.evaluate(() => window.trainingTest());
 }
 
-async function start(page, { seed, mode, presentation, count = 9 }) {
+async function start(page, { id, seed, mode, presentation, count = 9 }) {
   await page.addInitScript(initialSeed => {
     let seed = initialSeed;
     const original = crypto.getRandomValues.bind(crypto);
@@ -104,9 +103,7 @@ async function checkLayout(page) {
   assert.deepEqual(metrics.overflow, []);
 }
 
-test('Lecteur et corrections des neuf questions aux trois largeurs et dans les six modes', {
-  skip: !chromium && 'Playwright requis', timeout: 240000
-}, async () => {
+async function checkTrainingReader({ id, section, scratchSteps, professional }) {
   const browser = await launch();
   try {
     const catalog = await browser.newContext();
@@ -114,7 +111,7 @@ test('Lecteur et corrections des neuf questions aux trois largeurs et dans les s
       await routeFiles(catalog);
       const page = await catalog.newPage();
       await page.goto(origin + '/automatismes_dnb.html');
-      const training = page.locator('section[aria-labelledby="dnb-section-1"] section[aria-labelledby="dnb-training"]');
+      const training = page.locator(`section[aria-labelledby="${section}"]`);
       await training.getByRole('heading', { name: "Séries d'entraînement" }).waitFor();
       await training.getByRole('button', { name: 'Entraînement n° 1' }).click();
       await page.waitForURL(`${origin}/questions_flash.html?table=${id}`);
@@ -128,7 +125,8 @@ test('Lecteur et corrections des neuf questions aux trois largeurs et dans les s
             const page = await context.newPage();
             const errors = [];
             page.on('pageerror', error => errors.push(error.message));
-            await start(page, { seed: 1234, mode, presentation });
+            const seed = professional ? { 320: 1234, 375: 3456, 1440: 2345 }[width] : 1234;
+            await start(page, { id, seed, mode, presentation });
             const original = await readState(page);
             assert.equal(original.selectedQuestionCount, 9);
             for (let index = 0; index < 9; index++) {
@@ -137,6 +135,11 @@ test('Lecteur et corrections des neuf questions aux trois largeurs et dans les s
               assert.deepEqual(state.questions, original.questions);
               const question = state.questions[index];
               await checkLayout(page);
+              if (professional && question.id === 'q1') {
+                const point = page.locator('#question svg.cartesian-plane .selected-cartesian-point');
+                assert.equal(await point.getAttribute('data-x'), String(question.sourceData.x));
+                assert.equal(await point.getAttribute('data-y'), String(question.sourceData.y));
+              }
               if (question.id === 'q9') {
                 assert.equal(await page.locator('#question pre.blocks svg').count(), 1);
                 assert.match(await page.locator('#question pre.blocks svg').textContent(), /Choisir un nombre/);
@@ -182,9 +185,9 @@ test('Lecteur et corrections des neuf questions aux trois largeurs et dans les s
                   assert.ok(originalPalette.length > 1);
                   assert.deepEqual(await program.locator('path, text').evaluateAll(palette), originalPalette);
                   await page.keyboard.press('Enter');
-                  assert.match(await page.locator('#feedback .progressive-correction-counter').innerText(), /2\/5/);
+                  assert.match(await page.locator('#feedback .progressive-correction-counter').innerText(), new RegExp(`2/${scratchSteps}`));
                   await page.keyboard.press('ArrowUp');
-                  assert.match(await page.locator('#feedback .progressive-correction-counter').innerText(), /1\/5/);
+                  assert.match(await page.locator('#feedback .progressive-correction-counter').innerText(), new RegExp(`1/${scratchSteps}`));
                   await page.keyboard.press('Shift+Enter');
                   assert.match(await page.locator('#feedback .progressive-correction-counter').innerText(), /Correction complète/);
                   assert.equal(await explanation.evaluate(color), correctionRed);
@@ -229,7 +232,7 @@ test('Lecteur et corrections des neuf questions aux trois largeurs et dans les s
       }
     }
   } finally { await browser.close(); }
-});
+}
 
 function pdfQuestions(path, page) {
   const python = process.env.DNB_TRAINING_PDF_PYTHON;
@@ -242,14 +245,13 @@ function pdfQuestions(path, page) {
   return [...text.matchAll(/Question\s+(\d+)/g)].map(match => Number(match[1]));
 }
 
-test('PDF réels A4, sujet et corrigé, quatre graines et trois modes', {
-  skip: !chromium && 'Playwright requis', timeout: 240000
-}, async () => {
+async function checkTrainingPdf({ id, professional }) {
   const requestedOutput = process.env.DNB_TRAINING_PDF_OUTPUT;
   const output = requestedOutput ?? await mkdtemp(join(tmpdir(), 'dnb-training-pdf-'));
   await mkdir(output, { recursive: true });
   const browser = await launch();
-  const seeds = (process.env.DNB_TRAINING_PDF_SEEDS ?? '1234,2345,3456,4567').split(',').map(Number);
+  const defaultSeeds = professional ? '17,2026,1234,2345,3456,4567' : '1234,2345,3456,4567';
+  const seeds = (process.env.DNB_TRAINING_PDF_SEEDS ?? defaultSeeds).split(',').map(Number);
   try {
     for (const seed of seeds) {
       await Promise.all(modes.map(async mode => {
@@ -257,7 +259,7 @@ test('PDF réels A4, sujet et corrigé, quatre graines et trois modes', {
         try {
           await routeFiles(context);
           const page = await context.newPage();
-          await start(page, { seed, mode, presentation: 'slideshow' });
+          await start(page, { id, seed, mode, presentation: 'slideshow' });
           const state = await readState(page);
           for (let index = 0; index < 9; index++) await page.keyboard.press('Shift+Enter');
           await page.keyboard.press('Enter');
@@ -296,13 +298,18 @@ test('PDF réels A4, sujet et corrigé, quatre graines et trois modes', {
               const questionMode = mode === 'mixed' ? state.modes[index] : mode;
               assert.equal(section.correction, variant === 'correction');
               assert.equal(section.answerSpace, variant === 'statement' && questionMode === 'direct');
-              const optionText = questionMode === 'qcm' ? await page.evaluate(async ({ seed, index }) => {
-                const { drawSession } = await import('/exercices/dnb/automatismes_dnb_entrainement_01.js');
-                return drawSession(seed).questions[index].qcmOptions.map(option => option.text.slice(2, -2));
-              }, { seed, index }) : [];
+              if (professional && state.questions[index].id === 'q1') {
+                assert.equal(await popup.locator('.evaluation-question').nth(index)
+                  .locator('svg.cartesian-plane .selected-cartesian-point').getAttribute('data-x'), String(state.questions[index].sourceData.x));
+              }
+              const optionText = questionMode === 'qcm' ? await page.evaluate(async ({ id, seed, index }) => {
+                const { drawSession } = await import(`/exercices/dnb/${id}.js`);
+                return drawSession(seed).questions[index].qcmOptions.flatMap(option =>
+                  option.text.split(String.raw`\(`).slice(1).map(part => part.split(String.raw`\)`)[0]));
+              }, { id, seed, index }) : [];
               assert.deepEqual(section.ordered, optionText, `Ordre des propositions ${seed} ${mode} ${variant} q${index + 1}`);
             }
-            const path = join(output, `${seed}-${mode}-${variant}.pdf`);
+            const path = join(output, `${id}-${seed}-${mode}-${variant}.pdf`);
             await popup.pdf({ path, preferCSSPageSize: true, printBackground: true });
             const info = execFileSync('pdfinfo', [path], { encoding: 'utf8' });
             assert.match(info, /^Pages:\s+2\s*$/m, path + '\\n' + info);
@@ -318,4 +325,13 @@ test('PDF réels A4, sujet et corrigé, quatre graines et trois modes', {
     await browser.close();
     if (!requestedOutput) await rm(output, { recursive: true, force: true });
   }
-});
+}
+
+for (const profile of [
+  { id: 'automatismes_dnb_entrainement_01', label: 'Générale', section: 'dnb-training', scratchSteps: 5 },
+  { id: 'automatismes_dnb_entrainement_01_pro', label: 'Professionnelle', section: 'dnb-training-pro', scratchSteps: 4, professional: true }
+]) {
+  const options = { skip: !chromium && 'Playwright requis', timeout: 240000 };
+  test(`${profile.label} — lecteur aux trois largeurs et dans les six modes`, options, () => checkTrainingReader(profile));
+  test(`${profile.label} — PDF A4 du sujet et du corrigé dans les trois modes`, options, () => checkTrainingPdf(profile));
+}

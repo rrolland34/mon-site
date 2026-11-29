@@ -17,7 +17,7 @@ function formatLengthName(
 }
 
 export function createPythagorasConverseProof(
-  exercise, { mathjax = false } = {}
+  exercise, { mathjax = false, splitSquareSum = false, triangleName = exercise.vertices.join("") } = {}
 ) {
   const {
     vertices,
@@ -25,9 +25,6 @@ export function createPythagorasConverseProof(
     sideNames,
     caseType
   } = exercise;
-
-  const triangleName =
-    vertices.join("");
 
   const rightAngleVertex =
     vertices[0];
@@ -249,7 +246,8 @@ export function createPythagorasConverseProof(
         legsSquareSum,
 
       correct:
-        `\\(${leg1}^2 + ${leg2}^2 = ` +
+        (splitSquareSum ? String.raw`\(\begin{gathered}` : "\\(") +
+        `${leg1}^2 + ${leg2}^2 = ` +
         `${formatAnswer(
           lengths.leg1,
           "math"
@@ -257,7 +255,8 @@ export function createPythagorasConverseProof(
         `${formatAnswer(
           lengths.leg2,
           "math"
-        )}^2 = ` +
+        )}^2` +
+        (splitSquareSum ? String.raw`\\{} = ` : " = ") +
         `${formatAnswer(
           leg1Square,
           "math"
@@ -269,7 +268,8 @@ export function createPythagorasConverseProof(
         `\\boxed{${formatAnswer(
           legsSquareSum,
           "math"
-        )}}\\)`
+        )}}` +
+        (splitSquareSum ? String.raw`\end{gathered}\)` : "\\)")
     },
 
     {
