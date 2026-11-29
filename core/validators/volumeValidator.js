@@ -7,6 +7,7 @@ import {
 import {
   validatePiMultiple
 } from "./piMultipleValidator.js";
+import { readProofRational, sameProofRational } from "../proofRational.js";
 
 const VOLUME_UNIT_FACTORS = {
   km3: 1_000_000_000_000_000_000,
@@ -191,6 +192,14 @@ function convertVolumeToCubicMillimeters(
   );
 }
 
+function exactDecimalVolume({ numericPart, unit }) {
+  const value = readProofRational(numericPart.replace(/\s+/g, ""), { acceptExpression: false });
+  return value && {
+    numerator: value.numerator * BigInt(VOLUME_UNIT_FACTORS[unit]),
+    denominator: value.denominator
+  };
+}
+
 export function validateVolumeAnswer({
   userInput,
   validAnswers,
@@ -246,8 +255,9 @@ export function validateVolumeAnswer({
         parsedValidAnswer.unit
       );
 
-    const sameVolume =
-      Math.abs(
+    const sameVolume = valueRule?.type === "exactDecimal"
+      ? sameProofRational(exactDecimalVolume(parsedUserAnswer), exactDecimalVolume(parsedValidAnswer))
+      : Math.abs(
         userValueInCubicMillimeters -
         validValueInCubicMillimeters
       ) < tolerance;

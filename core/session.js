@@ -66,6 +66,9 @@ export function startExerciseSession({
   tableauSelectionne = tableauSelectionne.map(q => {
     const question = { ...q };
     delete question.qcmAnswersOrder;
+    if (exercice.preserveQcmOrder && q.possible_answers) {
+      question.qcmAnswersOrder = [...q.possible_answers];
+    }
     return question;
   });
 

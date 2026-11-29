@@ -2,6 +2,7 @@
 
 import { normalizeAnswer }
   from "../answerParser.js";
+import { readProofRational } from "../proofRational.js";
 
 /**
  * Indique si une chaîne représente un entier positif ou nul.
@@ -13,7 +14,7 @@ function isIntegerTerm(term) {
 /**
  * Analyse une fraction composée de deux entiers.
  */
-function parseFractionTerm(term) {
+function parseFractionTerm(term, { exact = false } = {}) {
   const match = term.match(
     /^(\d+)\/(\d+)$/
   );
@@ -21,6 +22,7 @@ function parseFractionTerm(term) {
   if (!match) {
     return null;
   }
+  if (exact) return readProofRational(term);
 
   const numerator = Number(match[1]);
   const denominator = Number(match[2]);
@@ -59,7 +61,8 @@ function isPowerOfTen(value) {
  * 27/100+95
  */
 export function validateIntegerPlusDecimalFraction(
-  userInput
+  userInput,
+  { decimalDenominator = true } = {}
 ) {
   const normalized =
     normalizeAnswer(userInput);
@@ -78,7 +81,7 @@ export function validateIntegerPlusDecimalFraction(
 
   const fractionTerms =
     terms
-      .map(parseFractionTerm)
+      .map(term => parseFractionTerm(term, { exact: !decimalDenominator }))
       .filter(fraction => fraction !== null);
 
   if (
@@ -93,7 +96,7 @@ export function validateIntegerPlusDecimalFraction(
 
   const fraction = fractionTerms[0];
 
-  if (!isPowerOfTen(fraction.denominator)) {
+  if (decimalDenominator && !isPowerOfTen(fraction.denominator)) {
     return {
       valid: false,
       errorCode: "EXPECTED_DECIMAL_FRACTION"

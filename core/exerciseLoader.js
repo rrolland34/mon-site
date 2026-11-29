@@ -109,6 +109,8 @@ import sujetDeReferenceNum1Septembre2026Gen
   from "../exercices/dnb/sujet_de_reference_num_1_septembre_2026_gen.js";
 import sujetDeReferenceNum2Septembre2026Gen
   from "../exercices/dnb/sujet_de_reference_num_2_septembre_2026_gen.js";
+import automatismesDnbEntrainement01
+  from "../exercices/dnb/automatismes_dnb_entrainement_01.js";
 
 import reperageRepereOrthonorme
   from "../exercices/reperage/reperage_repere_orthonorme.js";
@@ -130,6 +132,7 @@ import testQcmLatex
 import test_qcm_latex from "../exercices/tests/test_qcm_latex.js";
 
 const exercises = {
+  automatismes_dnb_entrainement_01: automatismesDnbEntrainement01,
   ordre_nombres_decimaux: ordreNombresDecimaux,
   formules_tableur: formulesTableur,
   tableur_factures: tableurFactures,
@@ -201,6 +204,6 @@ export function getExerciseTitle(
 // Le catalogue existant reste la seule source des séries proposées.
 export function getDnbSources() {
   return Object.entries(exercises)
-    .filter(([, exercise]) => ["Générale", "Professionnelle"].includes(exercise.series))
+    .filter(([, exercise]) => !exercise.training && ["Générale", "Professionnelle"].includes(exercise.series))
     .map(([sourceId, exercise]) => ({ sourceId, exercise }));
 }

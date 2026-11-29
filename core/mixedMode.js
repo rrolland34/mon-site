@@ -11,12 +11,14 @@ import {
  *
  * @param {number} questionCount
  * @param {number} qcmCount
+ * @param {() => number} [random]
  *
  * @returns {Array<"direct"|"qcm">}
  */
 export function createMixedModeDistribution(
   questionCount,
-  qcmCount
+  qcmCount,
+  random
 ) {
   const modes = [];
 
@@ -36,5 +38,5 @@ export function createMixedModeDistribution(
     modes.push("direct");
   }
 
-  return melangerTableau(modes);
+  return melangerTableau(modes, random);
 }

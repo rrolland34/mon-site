@@ -2,6 +2,9 @@ import { formatAnswer } from '../core/answerFormatting.js';
 import { createNumberAnswerRule } from '../core/numberAnswerRule.js';
 import { checkAnswerSmart } from '../core/correcteur.js';
 import { parseAnswer } from '../core/answerParser.js';
+import { median } from './generators/median.js';
+
+export { median };
 
 const math = text => `\\(${text}\\)`;
 const number = value => formatAnswer(value, 'math');
@@ -66,10 +69,6 @@ export function roundPercentage(count, total) {
   const numerator=count*100, quotient=Math.floor(numerator/total), remainder=numerator%total;
   // Arrondi scolaire positif : la demi-unité est arrondie vers le haut.
   return quotient + (2*remainder>=total ? 1 : 0);
-}
-export function median(values) {
-  const middle=Math.floor(values.length/2);
-  return values.length%2 ? values[middle] : (values[middle-1]+values[middle])/2;
 }
 const exactRule = value => ({type:'custom',validate:({userInput})=>({valid:
   checkAnswerSmart({userInput,validAnswers:[String(value)],answerRule:createNumberAnswerRule(value)}).correct && parseAnswer(userInput).value===value

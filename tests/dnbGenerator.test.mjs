@@ -89,7 +89,9 @@ test('domaines, restrictions, limites et sélection vide',()=>{
 });
 test('audit de tous les fichiers et métadonnées DNB',async()=>{
   const files=await readdir(new URL('../exercices/dnb/',import.meta.url));
-  assert.equal(sources.length,files.filter(f=>f.endsWith('.js')).length);
+  const fixedSources = files.filter(file => file.endsWith('.js'))
+    .map(file => file.slice(0, -3)).filter(id => !loadExercise(id).training);
+  assert.deepEqual(sources.map(source => source.sourceId).sort(), fixedSources.sort());
   assert.equal(realBank.length,144);
   for(const {sourceId,exercise} of sources) assert.equal(loadExercise(sourceId),exercise);
   assert.equal(new Set(realBank.map(e=>e.generatorId)).size,144);

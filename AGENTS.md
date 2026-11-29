@@ -173,6 +173,8 @@ Avant une modification importante :
 
 Utiliser des tests Node et Chromium lorsque cela est pertinent.
 
+Placer toute copie temporaire du dépôt utilisée pour les tests dans un dossier non synchronisé, par exemple sous `%TEMP%` sur Windows. Vérifier que le chemin résolu est hors de OneDrive et de tout autre dossier synchronisé avant de créer la copie.
+
 Ne jamais annoncer qu'un test a réussi s'il n'a pas réellement été exécuté.
 
 Distinguer les erreurs nouvelles des anomalies préexistantes.

@@ -178,6 +178,7 @@ let presentationMode = "response";
 let currentQuestionAnswerMode =
   "direct";
 let mixedModeDistribution = [];
+let generatedSessionSettings;
 
 // État de l'interface
 let selectedQCMAnswer = null;
@@ -1199,6 +1200,8 @@ function showFinalScore() {
 function startExercises() {
   disposeProgressiveCorrection();
   if (isCustomDnb && !exercice.questions.length) return;
+  const draw = exercice.drawSession?.();
+  if (draw) exercice = { ...exercice, questions: draw.questions };
   if (customActions) customActions.hidden = true;
   inCorrectionMode = false;
   awaitingNextQuestion = false;
@@ -1209,6 +1212,7 @@ function startExercises() {
     document.querySelector(".controls").hidden = false;
     document.getElementById("slideshow-status").style.display = "flex";
   }
+  if (draw) generatedSessionSettings = { answerMode, selectedQuestionCount };
   currentQuestionIndex = 0;
   score = 0;
   answeredCount = 0;
@@ -1218,7 +1222,8 @@ function startExercises() {
     mixedModeDistribution =
       createMixedModeDistribution(
         selectedQuestionCount,
-        selectedMixedQCMCount
+        selectedMixedQCMCount,
+        draw?.mixedRandom
       );
   } else {
     mixedModeDistribution = [];
@@ -1260,7 +1265,7 @@ document.addEventListener("DOMContentLoaded", function() {
     title: exercice.title,
     onStart: startExercises,
     onRestart: () => {
-      if (typeof exercice.generateQuestions === "function") {
+      if (!exercice.drawSession && typeof exercice.generateQuestions === "function") {
         exercice.questions = exercice.generateQuestions();
       }
       startExercises();
@@ -1290,21 +1295,17 @@ document.addEventListener("DOMContentLoaded", function() {
             exportType,
             includeCorrection
           }) {
+            const settings = generatedSessionSettings ?? { answerMode, selectedQuestionCount };
+            const questions = tableauSelectionne.slice(0, settings.selectedQuestionCount);
             exportExercise({
               exercice,
               userAnswers,
-
-              questions:
-                tableauSelectionne.slice(
-                  0,
-                  selectedQuestionCount
-                ),
-
+              questions,
               exportType,
               includeCorrection,
-              answerMode,
-              questionAnswerModes: answerMode === "mixed"
-                ? tableauSelectionne.slice(0, selectedQuestionCount).map((question, index) =>
+              answerMode: settings.answerMode,
+              questionAnswerModes: settings.answerMode === "mixed"
+                ? questions.map((question, index) =>
                     question.answerMode === "point" ? "point" : mixedModeDistribution[index])
                 : undefined
             });
@@ -1381,14 +1382,14 @@ document.addEventListener("DOMContentLoaded", function() {
 
   initializeSliders({
     maxQuestionCount:
-      exercice.questions.length,
+      exercice.questionCapacity ?? exercice.questions.length,
 
     onTimeChange(value) {
       selectedTime = value;
     },
 
     onQuestionCountChange(value) {
-      selectedQuestionCount = Math.min(value, exercice.questions.length);
+      selectedQuestionCount = Math.min(value, exercice.questionCapacity ?? exercice.questions.length);
       const counter = document.getElementById("question-counter");
       if (counter) {
         counter.textContent = `Question ${selectedQuestionCount > 0 ? 1 : 0}/${selectedQuestionCount}`;
