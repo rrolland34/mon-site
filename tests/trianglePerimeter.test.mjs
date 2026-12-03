@@ -1,85 +1,140 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
-import {readFile,writeFile,mkdir} from 'node:fs/promises';
-import {formatAnswer} from '../core/answerFormatting.js';
-import {presentMeasureQuestion} from '../exercices/measurePresentation.js';
-import {checkAnswerSmart} from '../core/correcteur.js';
-import {evaluateCurrentAnswer} from '../core/answerEvaluation.js';
+import { readFile } from 'node:fs/promises';
+import { formatAnswer } from '../core/answerFormatting.js';
+import { presentMeasureHTML, presentMeasureQuestion } from '../exercices/measurePresentation.js';
+import { checkAnswerSmart } from '../core/correcteur.js';
+import { evaluateCurrentAnswer } from '../core/answerEvaluation.js';
+import { getDisplayAnswer } from '../core/answerDisplay.js';
 
-const source=await readFile(new URL('../exercices/perimetres_et_longueurs.js',import.meta.url),'utf8');
-const fixtures=JSON.parse(await readFile(new URL('./fixtures/trianglePerimeter.before.json',import.meta.url),'utf8'));
-const units=['km','hm','dam','m','dm','cm','mm'];
-// Exécuter le véritable corps du module et son générateur privé, avec seulement
-// les imports purs injectés. Aucune copie de l'algorithme de génération.
-const script=new vm.Script('(()=>{'+source.replace(/^import[\s\S]*?;\s*/gm,'')
- .replace('export default {','const exercise = {')+';return {exercise,generate:createTrianglePerimeterQuestion};})()');
-const randomMath=Object.create(Math);
-randomMath.random=()=>.5;
-const {generate}=script.runInNewContext({Math:randomMath,formatAnswer,presentMeasureQuestion});
-function inspect(q) {
- const values=[...q.question.matchAll(/([\d~{},.]+)\\ \\text\{([^}]+)\}/g)]
-  .map(m=>({value:Number(m[1].replace(/\{,\}/g,'.').replace(/[~{}\s]/g,'')),unit:m[2]}));
- assert.equal(values.length,3);
- const [a,b,c]=values;const center=units.indexOf(b.unit);
- assert.ok(center>=1&&center<=5);assert.equal(units.indexOf(a.unit),center-1);assert.equal(units.indexOf(c.unit),center+1);
- assert.ok(Number.isInteger(a.value)&&a.value>=3&&a.value<=5);
- assert.ok(Number.isInteger(b.value)&&b.value>=30&&b.value<=50);
- assert.ok(Number.isInteger(c.value)&&c.value>=300&&c.value<=500);
- // Calcul indépendant en nombres ENTIERS dans l'unité la plus petite.
- const sides=values.map(m=>m.value*10**(units.indexOf(c.unit)-units.indexOf(m.unit)));
- const [x,y,z]=sides;
- assert.ok(x+y>z);assert.ok(x+z>y);assert.ok(y+z>x);
- const slack=Math.min(x+y-z,x+z-y,y+z-x);
- assert.ok(slack>=100,'Marge au moins 10 unités centrales');
- const perimeter=(x+y+z)/10;
- assert.equal(Number(q.answers[0].split(' ')[0]),perimeter);
- assert.equal(q.answers[0].split(' ')[1],b.unit);
- assert.ok(perimeter>=90&&perimeter<=150);
- assert.ok(Math.abs(perimeter*10-Math.round(perimeter*10))<1e-8);
- assert.deepEqual(JSON.parse(JSON.stringify(q.answerRule)),{type:'length'});
- assert.equal(q.possible_answers.length,4);assert.equal(new Set(q.possible_answers).size,4);
- return {values,sides,perimeter,scalene:new Set(sides).size===3};
+const source = await readFile(new URL('../exercices/perimetres_et_longueurs.js', import.meta.url), 'utf8');
+const fixtures = JSON.parse(await readFile(new URL('./fixtures/trianglePerimeter.before.json', import.meta.url), 'utf8'));
+const units = ['km', 'hm', 'dam', 'm', 'dm', 'cm', 'mm'];
+const script = new vm.Script('(() => {' + source.replace(/^import[\s\S]*?;\s*/gm, '')
+  .split('export default {')[0] + 'return createTrianglePerimeterQuestion;})()');
+const randomMath = Object.create(Math);
+const generateTriangle = script.runInNewContext({ Math: randomMath, formatAnswer, presentMeasureHTML, presentMeasureQuestion });
+
+function generate(draw) {
+  randomMath.random = draw;
+  return generateTriangle();
 }
 
-for(const fixture of fixtures)test(`Graine ${fixture.seed} : import réel, quatre autres questions et état aléatoire inchangés`,async()=>{
- let state=fixture.seed;const saved=Math.random;let exercise;
- Math.random=()=>((state=(Math.imul(state,1664525)+1013904223)>>>0)/2**32);
- try{({default:exercise}=await import(`../exercices/perimetres_et_longueurs.js?triangle=${fixture.seed}`));}finally{Math.random=saved;}
- assert.equal(state,fixture.randomState);
- assert.deepEqual(JSON.parse(JSON.stringify(exercise.questions.slice(0,4))),fixture.questions.slice(0,4));
- const question=exercise.questions[4];
- assert.notDeepEqual(question.answers,fixture.questions[4].answers);
- const strip=html=>html.replace(/\\\([\s\S]*?\\\)/g,'[MESURE]');
- assert.equal(strip(question.question),strip(fixture.questions[4].question),'Énoncé et structure inchangés hors mesures');
- assert.match(question.question,/\\mathrm\{/);assert.doesNotMatch(question.question,/\d,\d/);
- assert.equal(checkAnswerSmart({userInput:question.answers[0],validAnswers:question.answers,answerRule:question.answerRule}).correct,true);
+function randomFromSeed(seed) {
+  return () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2 ** 32;
+}
+
+function inspect(question) {
+  const [answerValue, referenceUnit] = question.answers[0].split(' ');
+  const referenceIndex = units.indexOf(referenceUnit);
+  assert.ok(referenceIndex >= 1 && referenceIndex <= 5);
+  assert.ok(question.question.includes(String.raw`\(\mathrm{${referenceUnit}}\)`));
+  const measures = [...question.question.matchAll(/\\\((\d+(?:\{,\}[1-9])?)~\\mathrm\{([^}]+)\}\\\)/g)]
+    .map(([, number, unit]) => ({ number, unit, value: Number(number.replace('{,}', '.')) }));
+  assert.equal(measures.length, 3);
+  assert.deepEqual(measures.map(({ unit }) => units.indexOf(unit)).sort(),
+    [referenceIndex - 1, referenceIndex, referenceIndex + 1]);
+
+  // Reconstruire les longueurs dans l'unité de référence en arithmétique entière.
+  const sides = measures.map(({ number, unit }) => {
+    const [whole, fraction = '0'] = number.split('{,}');
+    const tenths = Number(whole) * 10 + Number(fraction);
+    return tenths * 10 ** (referenceIndex + 1 - units.indexOf(unit)) / 100;
+  });
+  assert.ok(sides.every(side => Number.isInteger(side) && side >= 3 && side <= 10));
+  assert.equal(new Set(sides).size, 3);
+  const [a, b, c] = sides;
+  assert.ok(a + b > c && a + c > b && b + c > a);
+  assert.equal(answerValue, String(a + b + c));
+
+  assert.equal(question.possible_answers.length, 4);
+  assert.equal(new Set(question.possible_answers).size, 4);
+  assert.equal(question.answerRule.type, 'length');
+  const [higher, lower, addition] = question.progressiveCorrection.steps.map(step => step.html);
+  for (const [index, conversion] of [[referenceIndex - 1, higher], [referenceIndex + 1, lower]]) {
+    const measureIndex = measures.findIndex(({ unit }) => units.indexOf(unit) === index);
+    const { number, unit } = measures[measureIndex];
+    assert.ok(conversion.includes(String.raw`${number}~\mathrm{${unit}} = ${sides[measureIndex]}~\mathrm{${referenceUnit}}`));
+  }
+  assert.ok(addition.includes(String.raw`\(${sides.join(' + ')} = ${answerValue}\)`));
+  assert.ok(addition.includes(String.raw`\(P = ${answerValue}~\mathrm{${referenceUnit}}\)`));
+  const equations = html => [...html.matchAll(/\\\([^)]*=[^)]*\\\)/g)].map(([equation]) => equation);
+  for (const mode of ['direct', 'qcm']) {
+    assert.deepEqual(equations(getDisplayAnswer(question, mode)), [higher, lower, addition].flatMap(equations));
+  }
+  return { referenceUnit, measures, sides };
+}
+
+for (const fixture of fixtures) {
+  test(`Graine ${fixture.seed} : quatre autres questions et état aléatoire identiques au témoin`, async () => {
+    let state = fixture.seed;
+    const saved = Math.random;
+    let exercise;
+    Math.random = () => (state = (Math.imul(state, 1664525) + 1013904223) >>> 0) / 2 ** 32;
+    try {
+      ({ default: exercise } = await import(`../exercices/perimetres_et_longueurs.js?triangle=${fixture.seed}`));
+    } finally {
+      Math.random = saved;
+    }
+    assert.equal(state, fixture.randomState);
+    assert.deepEqual(JSON.parse(JSON.stringify(exercise.questions.slice(0, 4))), fixture.questions.slice(0, 4));
+    const question = exercise.questions[4];
+    assert.equal(question.question.match(/<svg\b[\s\S]*?<\/svg>/)?.[0],
+      fixture.questions[4].question.match(/<svg\b[\s\S]*?<\/svg>/)?.[0]);
+    assert.equal(exercise.correctionMode, 'progressive');
+    inspect(question);
+  });
+}
+
+test('Cinq unités, tous les triplets valides et les six ordres possibles', () => {
+  const orderedTriangles = [];
+  for (let a = 3; a <= 8; a++) {
+    for (let b = a + 1; b <= 9; b++) {
+      for (let c = b + 1; c <= 10 && c < a + b; c++) {
+        orderedTriangles.push([a, b, c], [a, c, b], [b, a, c], [b, c, a], [c, a, b], [c, b, a]);
+      }
+    }
+  }
+
+  for (const [unitIndex, unit] of units.slice(1, -1).entries()) {
+    const actualTriangles = new Set();
+    for (let index = 0; index < orderedTriangles.length; index++) {
+      const orders = new Set();
+      for (const secondSwap of [1 / 6, 1 / 2, 5 / 6]) {
+        for (const firstSwap of [1 / 4, 3 / 4]) {
+          const draws = [(unitIndex + 0.5) / 5, (index + 0.5) / orderedTriangles.length, secondSwap, firstSwap];
+          let calls = 0;
+          const question = generate(() => { calls++; return draws.shift(); });
+          assert.equal(calls, 4);
+          const { referenceUnit, measures, sides } = inspect(question);
+          assert.equal(referenceUnit, unit);
+          orders.add(measures.map(measure => measure.unit).join(','));
+          actualTriangles.add([unitIndex + 1, unitIndex, unitIndex + 2]
+            .map(index => sides[measures.findIndex(measure => measure.unit === units[index])]).join(','));
+        }
+      }
+      assert.equal(orders.size, 6);
+    }
+    assert.deepEqual(actualTriangles, new Set(orderedTriangles.map(triangle => triangle.join(','))));
+  }
 });
 
-test('Tous les 63 315 tirages possibles : trois inégalités strictes, marge, conversions et périmètres',async()=>{
- let count=0,scalene=0;const examples=[];
- for(let center=1;center<=5;center++)for(let middle=30;middle<=50;middle++)for(let higher=3;higher<=5;higher++)for(let lower=300;lower<=500;lower++){
-  const draws=[(center-.5)/5,(middle-30+.5)/21,(higher-3+.5)/3,(lower-300+.5)/201];let index=0;
-  randomMath.random=()=>{assert.ok(index<4);return draws[index++];};
-  const q=generate();assert.equal(index,4);const result=inspect(q);
-  count++;if(result.scalene)scalene++;
-  if(result.scalene&&examples.length<6&&lower%40===0)examples.push({...result,answer:q.answers[0]});
- }
- assert.equal(count,63315);assert.ok(scalene/count>.9);
- const output=new URL('../output/correction-triangle-perimetre/',import.meta.url);await mkdir(output,{recursive:true});
- await writeFile(new URL('verification-exhaustive.json',output),JSON.stringify({count,scalene,isosceles:count-scalene,minimumSlackInMiddleUnit:10,examples},null,2));
-});
-
-test('10 000 graines reproductibles : validation directe/QCM, unité obligatoire et distracteurs',()=>{
- for(let seed=0;seed<10000;seed++){
-  let state=seed,calls=0;
-  randomMath.random=()=>{calls++;return (state=(Math.imul(state,1664525)+1013904223)>>>0)/2**32;};
-  const q=generate();assert.equal(calls,4);inspect(q);
-  const direct=userInput=>checkAnswerSmart({userInput,validAnswers:q.answers,answerRule:q.answerRule}).correct;
-  assert.equal(direct(q.answers[0]),true);assert.equal(direct(q.answers[0].split(' ')[0]),false);
-  assert.equal(direct(q.answers[0].replace(/\S+$/,'kg')),false);
-  q.possible_answers.forEach((value,i)=>assert.equal(evaluateCurrentAnswer({question:q,answerMode:'qcm',selectedQCMAnswer:value}).isCorrect,i===0));
-  let replay=seed;randomMath.random=()=>((replay=(Math.imul(replay,1664525)+1013904223)>>>0)/2**32);
-  assert.deepEqual(generate(),q,'Même graine, mêmes mesures, périmètre et distracteurs');
- }
+test('1 000 graines reproductibles : validations Direct et QCM', () => {
+  for (let seed = 0; seed < 1000; seed++) {
+    const question = generate(randomFromSeed(seed));
+    inspect(question);
+    const [answer] = question.answers;
+    const direct = userInput => checkAnswerSmart({
+      userInput, validAnswers: question.answers, answerRule: question.answerRule
+    }).correct;
+    assert.equal(direct(answer), true);
+    assert.equal(direct(answer.split(' ')[0]), false);
+    assert.equal(direct(answer.replace(/\S+$/, 'kg')), false);
+    question.possible_answers.forEach((value, index) => {
+      assert.equal(evaluateCurrentAnswer({ question, answerMode: 'qcm', selectedQCMAnswer: value }).isCorrect, index === 0);
+    });
+    const replay = generate(randomFromSeed(seed));
+    assert.deepEqual(JSON.parse(JSON.stringify(replay)), JSON.parse(JSON.stringify(question)));
+  }
 });

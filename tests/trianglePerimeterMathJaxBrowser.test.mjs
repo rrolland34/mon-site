@@ -237,7 +237,32 @@ test("Triangle périmètre : vrai lecteur, saisie, QCM et corrections aux trois 
           checkMath(await measure(page), width);
           await page.keyboard.press("Enter");
           checkMath(await measure(page), width);
-          if (index === 0) {
+          if (!before && initial.questions[index].progressiveCorrection?.kind === "steps") {
+            const counter = page.locator(".progressive-correction-counter");
+            const checkStep = async (label, captureName) => {
+              assert.equal(await counter.innerText(), label);
+              checkMath(await measure(page), width);
+              assert.doesNotMatch(await page.locator("#feedback").innerText(), /Bonne réponse|Réponse incorrecte/);
+              const colors = await page.locator(".step-correction-content div[style], .step-correction-content mjx-container")
+                .evaluateAll(nodes => nodes.map(node => getComputedStyle(node).color));
+              assert.ok(colors.length > 1, "Le texte et les formules de la correction sont affichés");
+              assert.deepEqual([...new Set(colors)], ["rgb(255, 138, 128)"]);
+              if (captureName && width === 320 && mode === "direct") await capture(page, captureName);
+            };
+            await checkStep("Étape 1/3", "triangle-correction-etape-1");
+            await page.keyboard.press("Enter");
+            await checkStep("Étape 2/3", "triangle-correction-etape-2");
+            await page.keyboard.press("ArrowUp");
+            await checkStep("Étape 1/3");
+            await page.keyboard.press("ArrowDown");
+            await checkStep("Étape 2/3");
+            await page.keyboard.press("Enter");
+            await checkStep("Étape 3/3", "triangle-correction-etape-3");
+            await page.keyboard.press("ArrowUp");
+            await checkStep("Étape 2/3");
+            await page.keyboard.press("Shift+Enter");
+            await checkStep("Correction complète", "triangle-correction-complete");
+          } else if (index === 0) {
             await page.keyboard.press("ArrowUp");
             assert.equal(await page.evaluate(() => measures.state().correctionStep), "question");
             await page.keyboard.press("Enter");
@@ -335,7 +360,15 @@ test("Triangle périmètre : sujets, corrigés et archives PDF", {
         math: [...MathJax.startup.document.getMathItemsWithin([document.body])].map(item => item.math)
       }));
       assert.equal(layout.raw, false);
-      if (!before) assert.ok(layout.math.length > 0);
+      if (!before) {
+        assert.ok(layout.math.length > 0);
+        const triangle = popup.locator(".evaluation-question").filter({ hasText: "d’un triangle" });
+        assert.equal(await triangle.count(), 1);
+        const equations = await triangle.evaluate(node =>
+          [...MathJax.startup.document.getMathItemsWithin([node])].map(item => item.math).filter(tex => tex.includes("=")));
+        assert.equal(equations.length, job.kind === "subject" ? 0 : 4);
+        if (job.kind !== "subject") assert.match(equations.at(-1), /^P = \d+~\\mathrm\{/);
+      }
       const pdf = await popup.pdf({ preferCSSPageSize: true, printBackground: true });
       const pages = (pdf.toString("latin1").match(/\/Type\s*\/Page\b/g) || []).length;
       const key = Object.values(job).join("-");

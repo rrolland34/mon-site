@@ -1,4 +1,4 @@
-import { presentMeasureQuestion } from './measurePresentation.js';
+import { presentMeasureHTML, presentMeasureQuestion } from './measurePresentation.js';
 
 // exercices/perimetres_et_longueurs.js
 
@@ -15,16 +15,6 @@ const LENGTH_UNITS = [
   "cm",
   "mm"
 ];
-
-const LENGTH_FACTORS = {
-  km: 1000,
-  hm: 100,
-  dam: 10,
-  m: 1,
-  dm: 0.1,
-  cm: 0.01,
-  mm: 0.001
-};
 
 function randomInteger(min, max) {
   return Math.floor(
@@ -234,25 +224,6 @@ function createLengthPossibleAnswers({
         )
     )
   ];
-}
-
-/**
- * Convertit une longueur d’une unité
- * vers une autre.
- */
-function convertLength(
-  value,
-  sourceUnit,
-  targetUnit
-) {
-  const valueInMeters =
-    value *
-    LENGTH_FACTORS[sourceUnit];
-
-  return roundValue(
-    valueInMeters /
-    LENGTH_FACTORS[targetUnit]
-  );
 }
 
 /*
@@ -610,198 +581,96 @@ function createRectangleLengthQuestion() {
  * dans trois unités successives.
  */
 function createTrianglePerimeterQuestion() {
-  /*
-   * L’unité centrale peut aller
-   * de hm à cm afin de conserver
-   * une unité immédiatement plus grande
-   * et une immédiatement plus petite.
-   */
-  const middleUnitIndex =
-    randomInteger(1, 5);
+  const referenceIndex = randomInteger(1, LENGTH_UNITS.length - 2);
+  const referenceUnit = LENGTH_UNITS[referenceIndex];
+  const largerUnit = LENGTH_UNITS[referenceIndex - 1];
+  const smallerUnit = LENGTH_UNITS[referenceIndex + 1];
 
-  const largerUnit =
-    LENGTH_UNITS[
-      middleUnitIndex - 1
-    ];
-
-  const middleUnit =
-    LENGTH_UNITS[
-      middleUnitIndex
-    ];
-
-  const smallerUnit =
-    LENGTH_UNITS[
-      middleUnitIndex + 1
-    ];
-
-  /*
-   * Dans l'unité centrale, chacun des trois côtés est dans [30 ; 50] :
-   * 3 à 5 unités supérieures, 30 à 50 unités centrales, 300 à 500
-   * unités inférieures. Ainsi, toute somme de deux côtés est au moins
-   * 60, contre au plus 50 pour le troisième (marge d'au moins 10).
-   * Les trois mesures restent entières ; seule la division par 10
-   * peut produire un dixième. On conserve les trois appels aléatoires.
-   */
-  const middleSide =
-    randomInteger(30, 50);
-
-  const largerSide =
-    randomInteger(3, 5);
-
-  const smallerSide =
-    randomInteger(300, 500);
-
-  /*
-   * On choisit l’unité centrale
-   * comme unité de référence
-   * pour la réponse affichée.
-   */
-  const largerSideInMiddleUnit =
-    convertLength(
-      largerSide,
-      largerUnit,
-      middleUnit
-    );
-
-  const smallerSideInMiddleUnit =
-    convertLength(
-      smallerSide,
-      smallerUnit,
-      middleUnit
-    );
-
-  // Vérifier les trois inégalités dans la même unité avant d'accepter
-  // le tirage, même si les plages ci-dessus les garantissent déjà.
-  if (!(
-    largerSideInMiddleUnit + middleSide > smallerSideInMiddleUnit &&
-    largerSideInMiddleUnit + smallerSideInMiddleUnit > middleSide &&
-    middleSide + smallerSideInMiddleUnit > largerSideInMiddleUnit
-  )) {
-    throw new Error("Longueurs incompatibles avec un triangle non dégénéré.");
+  // Tirer un triplet ordonné admissible en un seul appel aléatoire.
+  // Avec le tirage de l’unité et les deux tirages du mélange, la série
+  // consomme le même nombre de tirages qu’auparavant, pour chaque graine.
+  const triangles = [];
+  for (let first = 3; first <= 10; first++) {
+    for (let second = 3; second <= 10; second++) {
+      for (let third = 3; third <= 10; third++) {
+        if (first === second || first === third || second === third) continue;
+        if (first + second > third && first + third > second && second + third > first) {
+          triangles.push([first, second, third]);
+        }
+      }
+    }
   }
 
-  const perimeter =
-    roundValue(
-      largerSideInMiddleUnit +
-      middleSide +
-      smallerSideInMiddleUnit
-    );
+  const [first, second, third] = triangles[randomInteger(0, triangles.length - 1)];
+  const largerSide = second / 10;
+  const smallerSide = third * 10;
+  const sides = shuffleArray([
+    { value: first, unit: referenceUnit, inReferenceUnit: first },
+    { value: largerSide, unit: largerUnit, inReferenceUnit: second },
+    { value: smallerSide, unit: smallerUnit, inReferenceUnit: third }
+  ]);
 
-  /*
-   * Erreur demandée :
-   * addition des trois nombres
-   * sans conversion des unités.
-   */
-  const sumWithoutConversion =
-    largerSide +
-    middleSide +
-    smallerSide;
+  const perimeter = first + second + third;
+  const possibleAnswers = createLengthPossibleAnswers({
+    correctValue: perimeter,
+    unit: referenceUnit,
+    distractorCandidates: [
+      first + largerSide + smallerSide, // Addition sans conversion.
+      first + largerSide + third, // Seul le côté dans l’unité inférieure est converti.
+      first + second + smallerSide * 10 // Multiplication au lieu de la division.
+    ]
+  });
 
-  const possibleAnswers =
-    createLengthPossibleAnswers({
-      correctValue:
-        perimeter,
+  const [a, b, c] = sides.map(({ value, unit }) => createDisplayAnswer(value, unit));
+  const sum = sides.map(side => side.inReferenceUnit).join(' + ');
+  const largerConversion = String.raw`\(${formatLengthForMath(largerSide, largerUnit)} = ${formatLengthForMath(second, referenceUnit)}\)`;
+  const smallerConversion = String.raw`\(${formatLengthForMath(smallerSide, smallerUnit)} = ${formatLengthForMath(third, referenceUnit)}\)`;
+  const addition = String.raw`\(${sum} = ${perimeter}\)`;
+  const result = String.raw`\(P = ${formatLengthForMath(perimeter, referenceUnit)}\)`;
+  const correctionSteps = [
+    String.raw`Convertir en \(\text{${referenceUnit}}\) la longueur donnée en \(\text{${largerUnit}}\).<br>
+     ${largerConversion}`,
+    String.raw`Convertir en \(\text{${referenceUnit}}\) la longueur donnée en \(\text{${smallerUnit}}\).<br>
+     ${smallerConversion}`,
+    String.raw`Additionner les trois longueurs en \(\text{${referenceUnit}}\).<br>
+     ${addition}<br>${result}`
+  ].map(html => ({ html: `<div style="color:var(--correction-red)">${presentMeasureHTML(html)}</div>` }));
+  const correction = presentMeasureHTML(`${largerConversion}, ${smallerConversion}<br>${addition}, ${result}`);
 
-      unit:
-        middleUnit,
-
-      distractorCandidates: [
-        sumWithoutConversion,
-
-        /*
-         * Le côté exprimé dans l’unité
-         * supérieure est divisé par 10
-         * au lieu d’être multiplié par 10.
-         */
-        largerSide / 10 +
-          middleSide +
-          smallerSide / 10,
-
-        /*
-         * Les deux conversions sont
-         * effectuées dans le même sens.
-         */
-        largerSide * 10 +
-          middleSide +
-          smallerSide * 10,
-
-        /*
-         * Seul le côté exprimé dans
-         * l’unité supérieure est converti.
-         */
-        largerSide * 10 +
-          middleSide +
-          smallerSide,
-
-        /*
-         * Seul le côté exprimé dans
-         * l’unité inférieure est converti.
-         */
-        largerSide +
-          middleSide +
-          smallerSide / 10,
-
-        /*
-         * Conversion du petit côté
-         * dans le mauvais sens.
-         */
-        largerSide * 10 +
-          middleSide +
-          smallerSide * 10
-      ]
-    });
-
-  return {
-    question: `
+  const question = presentMeasureQuestion({
+    question: String.raw`
       <div class="two-line-question">
         <div>
-          Quel est le périmètre d’un triangle dont les côtés mesurent
+          Quel est le périmètre, en \(\text{${referenceUnit}}\), d’un triangle dont les côtés mesurent
         </div>
 
         <div>
-          \\(${formatLengthForMath(largerSide, largerUnit)}\\),
-          \\(${formatLengthForMath(middleSide, middleUnit)}\\)
-          et
-          \\(${formatLengthForMath(smallerSide, smallerUnit)}\\) ?
+          ${a}, ${b} et ${c} ?
         </div>
       </div>
     `,
 
-    answers: [
-      createRawLength(
-        perimeter,
-        middleUnit
-      )
-    ],
-
-    display_answer:
-      createDisplayAnswer(
-        perimeter,
-        middleUnit
-      ),
-
-    possible_answers:
-      possibleAnswers,
-
-    answerRule: {
-      type: "length"
-    }
+    answers: [createRawLength(perimeter, referenceUnit)],
+    possible_answers: possibleAnswers,
+    answerRule: { type: "length" },
+    progressiveCorrection: { kind: "steps", steps: correctionSteps }
+  });
+  return {
+    ...question,
+    display_answer: { direct: correction, qcm: correction }
   };
 }
 
 export default {
   title:
     "Périmètres et longueurs",
+  correctionMode: "progressive",
 
   questions: [
-    createRectanglePerimeterQuestion(),
-
-    createSquarePerimeterQuestion(),
-
-    createSquareSideQuestion(),
-
-    createRectangleLengthQuestion(),
-
+    presentMeasureQuestion(createRectanglePerimeterQuestion()),
+    presentMeasureQuestion(createSquarePerimeterQuestion()),
+    presentMeasureQuestion(createSquareSideQuestion()),
+    presentMeasureQuestion(createRectangleLengthQuestion()),
     createTrianglePerimeterQuestion()
-  ].map(presentMeasureQuestion)
+  ]
 };

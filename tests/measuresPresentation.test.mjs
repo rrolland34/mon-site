@@ -28,7 +28,8 @@ for(const fixture of fixtures)test(`${fixture.id} ${fixture.seed} : valeurs, uni
   // La nouvelle génération du triangle est couverte exhaustivement par
   // trianglePerimeter.test.mjs ; les quatre autres questions restent strictes.
   if(fixture.id==='perimetres_et_longueurs' && i===4) {
-   assert.deepEqual(q.answerRule,original.answerRule);mathOnly(q.question);mathOnly(q.display_answer);return;
+   assert.deepEqual(q.answerRule,original.answerRule);mathOnly(q.question);
+   Object.values(q.display_answer).forEach(mathOnly);return;
   }
   assert.deepEqual(canonical(q),canonical(original));
   assert.equal(svg(q.question),svg(original.question));
