@@ -177,14 +177,10 @@ function createLegCalculationSteps(
   ];
 }
 
-export function createPythagorasProof(
-  exercise
-) {
+export function createPythagorasReasoning(exercise) {
   const {
     vertices,
-    sideNames,
-    lengths,
-    unknownSide
+    sideNames
   } = exercise;
 
   const [A] = vertices;
@@ -260,39 +256,10 @@ export function createPythagorasProof(
   }
 
   /*
-   * Substitution numérique dans
-   * l'égalité de Pythagore.
-   */
-
-  const hypotenuseTerm =
-    unknownSide === "hypotenuse"
-      ? `${hypotenuse}^2`
-      : `${formatAnswer(
-          lengths.hypotenuse,
-          "math"
-        )}^2`;
-
-  const leg1Term =
-    unknownSide === "leg1"
-      ? `${leg1}^2`
-      : `${formatAnswer(
-          lengths.leg1,
-          "math"
-        )}^2`;
-
-  const leg2Term =
-    unknownSide === "leg2"
-      ? `${leg2}^2`
-      : `${formatAnswer(
-          lengths.leg2,
-          "math"
-        )}^2`;
-
-  /*
    * Les quatre étapes communes.
    */
 
-  const commonSteps = [
+  return [
     {
       id: "rectangleStatement",
       kind: "reasoning",
@@ -330,15 +297,23 @@ export function createPythagorasProof(
         getDistractors(
           pythagorasEquality
         )
-    },
+    }
+  ];
+}
 
+export function createPythagorasProof(exercise) {
+  const { sideNames, lengths, unknownSide } = exercise;
+  const square = side => `${side === unknownSide
+    ? formatLengthName(sideNames[side])
+    : formatAnswer(lengths[side], "math")}^2`;
+  const commonSteps = [
+    ...createPythagorasReasoning(exercise),
     {
       id: "numericSubstitution",
       kind: "calculation",
 
       correct:
-        `\\(${hypotenuseTerm} = ` +
-        `${leg1Term} + ${leg2Term}\\)`
+        `\\(${square("hypotenuse")} = ${square("leg1")} + ${square("leg2")}\\)`
     }
   ];
 

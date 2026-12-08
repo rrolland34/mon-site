@@ -165,6 +165,9 @@ export function createRightTriangleSVG({
 
   mirror = false,
 
+  sideHighlights = {},
+  markSides = false,
+
   dimensions = {
     leg1: 320,
     leg2: 220
@@ -727,35 +730,35 @@ export function createRightTriangleSVG({
 
         <!-- Triangle -->
           <!-- leg1 : AB -->
-          <line
+          <line${markSides ? ' data-triangle-side="leg1"' : ''}
             x1="${ax}"
             y1="${ay}"
             x2="${bx}"
             y2="${by}"
-            stroke="${sides.leg1.color}"
-            stroke-width="${sides.leg1.strokeWidth}"
+            stroke="${sideHighlights.leg1?.color ?? sides.leg1.color}"
+            stroke-width="${sideHighlights.leg1?.strokeWidth ?? sides.leg1.strokeWidth}"
             stroke-linecap="round"
           />
 
           <!-- leg2 : AC -->
-          <line
+          <line${markSides ? ' data-triangle-side="leg2"' : ''}
             x1="${ax}"
             y1="${ay}"
             x2="${cx}"
             y2="${cy}"
-            stroke="${sides.leg2.color}"
-            stroke-width="${sides.leg2.strokeWidth}"
+            stroke="${sideHighlights.leg2?.color ?? sides.leg2.color}"
+            stroke-width="${sideHighlights.leg2?.strokeWidth ?? sides.leg2.strokeWidth}"
             stroke-linecap="round"
           />
 
           <!-- hypoténuse : BC -->
-          <line
+          <line${markSides ? ' data-triangle-side="hypotenuse"' : ''}
             x1="${bx}"
             y1="${by}"
             x2="${cx}"
             y2="${cy}"
-            stroke="${sides.hypotenuse.color}"
-            stroke-width="${sides.hypotenuse.strokeWidth}"
+            stroke="${sideHighlights.hypotenuse?.color ?? sides.hypotenuse.color}"
+            stroke-width="${sideHighlights.hypotenuse?.strokeWidth ?? sides.hypotenuse.strokeWidth}"
             stroke-linecap="round"
           />
 

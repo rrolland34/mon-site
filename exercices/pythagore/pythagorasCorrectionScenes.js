@@ -9,7 +9,7 @@ import {
   createProofHtml
 } from "../../core/proofDisplay.js";
 
-function createFinalFigure() {
+export function createPythagorasFinalFigure() {
   return {
     arrow: {
       visible: false
@@ -34,7 +34,7 @@ function createFinalFigure() {
   };
 }
 
-function createPythagorasEquality(exercise) {
+export function createPythagorasEquality(exercise) {
   const { hypotenuse, leg1, leg2 } = exercise.sideNames;
   return {
     html: String.raw`\(\textcolor{green}{\mathrm{${hypotenuse}}^2}=\textcolor{blue}{\mathrm{${leg1}}^2+\mathrm{${leg2}}^2}\)`,
@@ -143,7 +143,7 @@ export function createPythagorasCorrectionScenes(
       id: "showProofStep4",
 
       figure:
-        createFinalFigure(),
+        createPythagorasFinalFigure(),
 
       sideContent: {
         html:
@@ -158,7 +158,7 @@ export function createPythagorasCorrectionScenes(
       id: "showProofStep5",
 
       figure:
-        createFinalFigure(),
+        createPythagorasFinalFigure(),
 
       sideContent:
         createPythagorasEquality(
@@ -170,7 +170,7 @@ export function createPythagorasCorrectionScenes(
       id: "showProofStep6",
 
       figure:
-        createFinalFigure(),
+        createPythagorasFinalFigure(),
 
       sideContent:
         createPythagorasEquality(
@@ -187,7 +187,7 @@ export function createPythagorasCorrectionScenes(
     // reprend la conclusion, comme dans le déroulé historique.
     ...Array.from({ length: 8 }, (_, index) => ({
       id: `showProofStep${index + 7}`,
-      figure: createFinalFigure(),
+      figure: createPythagorasFinalFigure(),
       sideContent: createPythagorasEquality(exercise),
       html: renderProofThrough(Math.min(index + 1, proof.length - 1))
     }))

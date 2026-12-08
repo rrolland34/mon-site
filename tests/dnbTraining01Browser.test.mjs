@@ -27,8 +27,8 @@ async function routeFiles(context) {
       let body = await readFile(file);
       if (pathname === '/main.js') body = body.toString() + `
         window.trainingTest = () => ({
-          questions: tableauSelectionne.map(({id, qcmAnswersOrder, possible_answers, answers, qcmAnswer, sourceData}) =>
-            ({id, qcmAnswersOrder, possible_answers, answers, qcmAnswer, sourceData})),
+          questions: tableauSelectionne.map(({id, qcmAnswersOrder, possible_answers, answers, qcmAnswer, sourceData, answerCheckboxes}) =>
+            ({id, qcmAnswersOrder, possible_answers, answers, qcmAnswer, sourceData, answerCheckboxes})),
           modes: mixedModeDistribution, currentQuestionIndex, currentCorrectionIndex, currentQuestionAnswerMode,
           score, correctionStep, selectedQuestionCount,
           history: userAnswers.map(({qcmAnswersOrder, answerMode}) => ({qcmAnswersOrder, answerMode}))
@@ -103,7 +103,7 @@ async function checkLayout(page) {
   assert.deepEqual(metrics.overflow, []);
 }
 
-async function checkTrainingReader({ id, section, scratchSteps, professional }) {
+async function checkTrainingReader({ id, section, scratchSteps, professional, second }) {
   const browser = await launch();
   try {
     const catalog = await browser.newContext();
@@ -113,7 +113,7 @@ async function checkTrainingReader({ id, section, scratchSteps, professional }) 
       await page.goto(origin + '/automatismes_dnb.html');
       const training = page.locator(`section[aria-labelledby="${section}"]`);
       await training.getByRole('heading', { name: "Séries d'entraînement" }).waitFor();
-      await training.getByRole('button', { name: 'Entraînement n° 1' }).click();
+      await training.getByRole('button', { name: second ? 'Entraînement n° 2' : 'Entraînement n° 1' }).click();
       await page.waitForURL(`${origin}/questions_flash.html?table=${id}`);
     } finally { await catalog.close(); }
     for (const width of [320, 375, 1440]) {
@@ -125,7 +125,8 @@ async function checkTrainingReader({ id, section, scratchSteps, professional }) 
             const page = await context.newPage();
             const errors = [];
             page.on('pageerror', error => errors.push(error.message));
-            const seed = professional ? { 320: 1234, 375: 3456, 1440: 2345 }[width] : 1234;
+            const seed = professional ? { 320: 1234, 375: 3456, 1440: 2345 }[width]
+              : second && width === 320 ? 8 : 1234;
             await start(page, { id, seed, mode, presentation });
             const original = await readState(page);
             assert.equal(original.selectedQuestionCount, 9);
@@ -144,7 +145,38 @@ async function checkTrainingReader({ id, section, scratchSteps, professional }) 
                 assert.equal(await page.locator('#question pre.blocks svg').count(), 1);
                 assert.match(await page.locator('#question pre.blocks svg').textContent(), /Choisir un nombre/);
               }
-              if (state.currentQuestionAnswerMode === 'qcm') {
+              if (question.answerCheckboxes) {
+                const boxes = page.locator('#question .answer-checkboxes input');
+                assert.deepEqual(await boxes.evaluateAll(nodes => nodes.map(node => node.value)), ['2', '3', '5', '9']);
+                assert.ok(await boxes.evaluateAll(nodes => nodes.every(node => {
+                  const box = node.getBoundingClientRect();
+                  const math = node.parentElement.querySelector('mjx-container');
+                  const number = math.getBoundingClientRect();
+                  return box.width >= 22 && box.width === box.height &&
+                    parseFloat(getComputedStyle(math).fontSize) <= 0.8 * parseFloat(getComputedStyle(node.parentElement).fontSize) &&
+                    Math.abs((box.top + box.bottom) - (number.top + number.bottom)) < 2;
+                })));
+                const screenshots = process.env.DNB_TRAINING_SCREENSHOTS;
+                if (screenshots && mode === 'direct' && presentation === 'response') {
+                  await mkdir(screenshots, { recursive: true });
+                  await page.locator('#question').screenshot({ path: join(screenshots, `divisibilite-${width}.png`) });
+                }
+                assert.equal(await page.locator('#user-answer').isVisible(), false);
+                assert.equal(await page.locator('#qcm-buttons button:visible').count(), 0);
+                if (presentation === 'response') {
+                  for (const [i, value] of ['2', '3', '5', '9'].entries()) {
+                    if (question.answerCheckboxes.includes(value)) {
+                      await page.locator('#question .answer-checkboxes label mjx-container').nth(i).click();
+                      assert.ok(await boxes.nth(i).isChecked());
+                      assert.equal(await boxes.nth(i).evaluate(node => getComputedStyle(node, '::after').borderBottomWidth), '2px');
+                    }
+                  }
+                  await boxes.last().press('Enter');
+                  for (const box of await boxes.all()) assert.equal(await box.isDisabled(), true);
+                } else {
+                  for (const box of await boxes.all()) assert.equal(await box.isDisabled(), true);
+                }
+              } else if (state.currentQuestionAnswerMode === 'qcm') {
                 const options = page.locator('#qcm-buttons button');
                 assert.deepEqual(await options.evaluateAll(nodes => nodes.map(node => node.dataset.answer)), question.possible_answers);
                 if (presentation === 'response') {
@@ -153,12 +185,13 @@ async function checkTrainingReader({ id, section, scratchSteps, professional }) 
                 }
               } else if (presentation === 'response') {
                 const field = page.locator('#user-answer');
-                await field.fill(question.answers[0]);
+                await field.fill(second && question.id === 'q1' ? question.answers[0] + '°' : question.answers[0]);
                 await field.press('Enter');
               }
               if (presentation === 'response') {
                 assert.equal((await readState(page)).score, index + 1, `${width} ${mode} ${question.id}`);
                 await checkLayout(page);
+                if (second && ['q2', 'q5', 'q6'].includes(question.id)) await checkSingleCalculation(page);
                 if (index < 8) {
                   await page.evaluate(() => document.activeElement.blur());
                   await page.keyboard.press('Enter');
@@ -175,6 +208,36 @@ async function checkTrainingReader({ id, section, scratchSteps, professional }) 
                   : null;
                 await page.keyboard.press('Enter');
                 await checkLayout(page);
+                if (second && ['q2', 'q5', 'q6'].includes(question.id)) {
+                  await checkSingleCalculation(page);
+                  assert.equal(await page.locator('#feedback .progressive-correction-counter').count(), 0);
+                }
+                if (second && ['q3', 'q7'].includes(question.id)) {
+                  const stepCount = question.id === 'q3' ? 4 : 2;
+                  const counter = page.locator('#feedback .progressive-correction-counter');
+                  assert.match(await counter.innerText(), new RegExp(`1/${stepCount}`));
+                  assert.equal(await page.locator('#feedback .step-correction-content')
+                    .evaluate(node => getComputedStyle(node).color), 'rgb(255, 138, 128)');
+                  const sides = page.locator('#question [data-triangle-side]');
+                  const highlighted = nodes => nodes.filter(node => getComputedStyle(node).stroke === 'rgb(255, 138, 128)')
+                    .map(node => node.dataset.triangleSide);
+                  if (question.id === 'q7') {
+                    assert.deepEqual(await sides.evaluateAll(highlighted), ['hypotenuse']);
+                    await page.keyboard.press('Enter');
+                    assert.equal((await sides.evaluateAll(highlighted)).length, 3);
+                    await page.keyboard.press('ArrowUp');
+                    assert.deepEqual(await sides.evaluateAll(highlighted), ['hypotenuse']);
+                  }
+                  await page.keyboard.press('Shift+Enter');
+                  assert.match(await counter.innerText(), /Correction complète/);
+                  if (question.id === 'q7') {
+                    assert.equal((await sides.evaluateAll(highlighted)).length, 3);
+                    assert.equal(await page.locator('#feedback svg').count(), 0);
+                    assert.equal(await page.locator('#feedback .dnb-pythagoras-equality mjx-container')
+                      .evaluate(node => getComputedStyle(node).color), 'rgb(255, 138, 128)');
+                  }
+                  await checkLayout(page);
+                }
                 if (question.id === 'q9') {
                   const program = page.locator('#feedback .scratch-reasoning-program svg');
                   await program.waitFor();
@@ -203,7 +266,7 @@ async function checkTrainingReader({ id, section, scratchSteps, professional }) 
               const expectedModes = mode === 'mixed' ? original.modes : original.questions.map(() => mode);
               assert.deepEqual(final.history.map(entry => entry.answerMode), expectedModes);
               for (const [index, entry] of final.history.entries()) {
-                assert.deepEqual(entry.qcmAnswersOrder, original.questions[index].possible_answers);
+                assert.deepEqual(entry.qcmAnswersOrder, original.questions[index].possible_answers ?? null);
               }
             }
             const shorterSession = width === 320 && mode === 'mixed' && presentation === 'response';
@@ -234,6 +297,13 @@ async function checkTrainingReader({ id, section, scratchSteps, professional }) 
   } finally { await browser.close(); }
 }
 
+async function checkSingleCalculation(page) {
+  const formula = page.locator('#feedback .fraction-calculation mjx-container');
+  assert.equal(await formula.count(), 1);
+  assert.equal(await formula.locator('mjx-mtable').count(), 0);
+  assert.equal(await formula.evaluate(node => getComputedStyle(node).color), 'rgb(255, 138, 128)');
+}
+
 function pdfQuestions(path, page) {
   const python = process.env.DNB_TRAINING_PDF_PYTHON;
   const script = 'import sys; from pypdf import PdfReader; print(PdfReader(sys.argv[1]).pages[int(sys.argv[2])-1].extract_text())';
@@ -245,7 +315,7 @@ function pdfQuestions(path, page) {
   return [...text.matchAll(/Question\s+(\d+)/g)].map(match => Number(match[1]));
 }
 
-async function checkTrainingPdf({ id, professional }) {
+async function checkTrainingPdf({ id, professional, second }) {
   const requestedOutput = process.env.DNB_TRAINING_PDF_OUTPUT;
   const output = requestedOutput ?? await mkdtemp(join(tmpdir(), 'dnb-training-pdf-'));
   await mkdir(output, { recursive: true });
@@ -265,7 +335,9 @@ async function checkTrainingPdf({ id, professional }) {
           await page.keyboard.press('Enter');
           for (const question of state.questions) {
             await page.keyboard.press('Enter');
-            if (question.id === 'q9') await page.keyboard.press('Shift+Enter');
+            if (question.id === 'q9' || (second && ['q3', 'q7'].includes(question.id))) {
+              await page.keyboard.press('Shift+Enter');
+            }
             await page.keyboard.press('Enter');
           }
           assert.deepEqual((await readState(page)).questions, state.questions);
@@ -275,10 +347,12 @@ async function checkTrainingPdf({ id, professional }) {
             input.value = '6';
             input.dispatchEvent(new Event('input', { bubbles: true }));
           });
-          for (const variant of ['statement', 'correction']) {
+          for (const variant of second ? ['statement', 'correction', 'archive'] : ['statement', 'correction']) {
             await page.locator('#export-evaluation').click();
-            await page.locator('input[name="export-type"][value="evaluation"]').check();
-            await page.locator(`input[name="evaluation-mode"][value="${variant}"]`).check();
+            if (variant !== 'archive') {
+              await page.locator('input[name="export-type"][value="evaluation"]').check();
+              await page.locator(`input[name="evaluation-mode"][value="${variant}"]`).check();
+            }
             const [popup] = await Promise.all([
               page.waitForEvent('popup'),
               page.locator('[data-action="export"]').click()
@@ -289,20 +363,25 @@ async function checkTrainingPdf({ id, professional }) {
               ordered: [...section.querySelectorAll('.archive-qcm > div')].flatMap(item =>
                 MathJax.startup.document.getMathItemsWithin([item]).map(math => math.math)),
               correction: !!section.querySelector('.evaluation-answer'),
-              answerSpace: !!section.querySelector('.evaluation-response-space')
+              answerSpace: !!section.querySelector('.evaluation-response-space'),
+              boxes: [...section.querySelectorAll('.answer-checkboxes input')].map(input => input.value),
+              scratch: !!section.querySelector('pre.blocks svg')
             })));
             assert.equal(sections.length, 9);
             assert.equal(await popup.locator('pre.blocks svg').count(), 1);
             assert.equal(await popup.locator('.evaluation-student-identity').count(), variant === 'statement' ? 1 : 0);
             for (const [index, section] of sections.entries()) {
               const questionMode = mode === 'mixed' ? state.modes[index] : mode;
-              assert.equal(section.correction, variant === 'correction');
-              assert.equal(section.answerSpace, variant === 'statement' && questionMode === 'direct');
+              assert.equal(section.correction, variant !== 'statement');
+              const isCheckboxQuestion = Boolean(state.questions[index].answerCheckboxes);
+              assert.equal(section.answerSpace, variant === 'statement' && questionMode === 'direct' && !isCheckboxQuestion);
+              assert.deepEqual(section.boxes, isCheckboxQuestion ? ['2', '3', '5', '9'] : []);
+              if (second && section.scratch) assert.ok(index >= 5);
               if (professional && state.questions[index].id === 'q1') {
                 assert.equal(await popup.locator('.evaluation-question').nth(index)
                   .locator('svg.cartesian-plane .selected-cartesian-point').getAttribute('data-x'), String(state.questions[index].sourceData.x));
               }
-              const optionText = questionMode === 'qcm' ? await page.evaluate(async ({ id, seed, index }) => {
+              const optionText = questionMode === 'qcm' && !isCheckboxQuestion ? await page.evaluate(async ({ id, seed, index }) => {
                 const { drawSession } = await import(`/exercices/dnb/${id}.js`);
                 return drawSession(seed).questions[index].qcmOptions.flatMap(option =>
                   option.text.split(String.raw`\(`).slice(1).map(part => part.split(String.raw`\)`)[0]));
@@ -329,6 +408,7 @@ async function checkTrainingPdf({ id, professional }) {
 
 for (const profile of [
   { id: 'automatismes_dnb_entrainement_01', label: 'Générale', section: 'dnb-training', scratchSteps: 5 },
+  { id: 'automatismes_dnb_entrainement_02', label: 'Générale n° 2', section: 'dnb-training', scratchSteps: 5, second: true },
   { id: 'automatismes_dnb_entrainement_01_pro', label: 'Professionnelle', section: 'dnb-training-pro', scratchSteps: 4, professional: true }
 ]) {
   const options = { skip: !chromium && 'Playwright requis', timeout: 240000 };

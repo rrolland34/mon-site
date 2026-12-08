@@ -235,7 +235,7 @@ export function displayCorrectionQuestion({
  *
  * @param {Object} correction
  */
-export function displayCorrectionAnswer(correction, { answerOnly = false } = {}) {
+export function displayCorrectionAnswer(correction, { answerOnly = false, answerLabel = "Solution :" } = {}) {
   if (!correction) {
     return;
   }
@@ -439,7 +439,7 @@ export function displayCorrectionAnswer(correction, { answerOnly = false } = {})
 
   clearMath(feedbackElement);
   feedbackElement.innerHTML =
-    (answerOnly ? "" : "Solution : ") + correctionHtml(displayedAnswer);
+    (answerOnly ? "" : answerLabel + " ") + correctionHtml(displayedAnswer);
 
   feedbackElement.style.color =
     CORRECTION_RED_CSS;
@@ -449,6 +449,7 @@ export function displayCorrectionAnswer(correction, { answerOnly = false } = {})
 
 // Only the recorded correct option changes when a correction is revealed or hidden.
 export function setCorrectionChoiceHighlight(correction, visible) {
+  if (!Array.isArray(correction.qcmAnswersOrder)) return;
   const correct = correction.correctQCMAnswer ?? correction.correctAnswer;
   const index = correction.qcmAnswersOrder.findIndex(answer => String(answer) === String(correct));
   const button = document.querySelectorAll("#qcm-buttons button")[index];

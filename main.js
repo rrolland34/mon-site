@@ -194,7 +194,10 @@ function setResponseLocked(locked) {
   responseLocked = locked;
   setAnswerControlsLocked(locked, {
     containers: ["user-answer", "multi-answer-container", "qcm-buttons", "math-keyboard"]
-      .map(id => document.getElementById(id)).concat(document.querySelector(".cartesian-plane")),
+      .map(id => document.getElementById(id)).concat(
+        document.querySelector(".cartesian-plane"),
+        document.querySelector("#question .answer-checkboxes")
+      ),
     submitButton: document.getElementById("submit")
   });
 }
@@ -644,8 +647,8 @@ function processAnswer(
 
   if (!isCorrect && !isNotAnswered) {
     if (
-      Array.isArray(currentQuestion.answerFields) &&
-      currentQuestion.answerFields.length > 0
+      currentQuestion.answerCheckboxes ||
+      (Array.isArray(currentQuestion.answerFields) && currentQuestion.answerFields.length > 0)
     ) {
       incorrectFeedback =
         "";
@@ -745,7 +748,8 @@ function processAnswer(
 
     userAnswer,
     showCorrectAnswer,
-    statusOnly: Boolean(currentQuestion.renderResponseCorrection)
+    statusOnly: Boolean(currentQuestion.renderResponseCorrection),
+    highlightQCM: !currentQuestion.answerCheckboxes
   });
 
   if ((isCorrect || currentQuestion.qcmClass === 'time-clock-qcm') && currentQuestion.showCorrectionOnSuccess) {
@@ -1082,7 +1086,7 @@ function displayCorrectionAnswer({ atEnd = false } = {}) {
     progressiveCorrectionPlayer.start({ atEnd });
   } else {
     const answerOnly = exercice.correctionMode === "answer-only";
-    renderCorrectionAnswer(correction, { answerOnly });
+    renderCorrectionAnswer(correction, { answerOnly, answerLabel: exercice.correctionLabel });
     if (answerOnly) container?.scrollIntoView({ block: "nearest" });
   }
 

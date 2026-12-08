@@ -64,6 +64,24 @@ export function configureQuestionControls({
   const qcmOptions =
     document.getElementById("qcm-options");
 
+  if (question.answerCheckboxes) {
+    const choices = document.querySelector("#question .answer-checkboxes");
+    choices.disabled = presentationMode === "slideshow";
+    userAnswerInput.style.display = "none";
+    multiAnswerContainer.style.display = "none";
+    qcmOptions.style.display = "none";
+    if (!choices.disabled) {
+      choices.addEventListener("keydown", event => {
+        if (event.key !== "Enter" || event.shiftKey || event.repeat) return;
+        event.preventDefault();
+        event.stopPropagation();
+        submitBtn.click();
+      });
+      choices.querySelector("input").focus();
+    }
+    return;
+  }
+
   if (answerMode !== "qcm" || Array.isArray(question.qcmPoints)) {
     const previousChoices = document.getElementById("qcm-buttons");
     clearMath(previousChoices);

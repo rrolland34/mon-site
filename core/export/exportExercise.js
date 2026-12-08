@@ -50,7 +50,7 @@ export function exportExercise({
       title:
         exercice.title,
 
-      content,
+      content: `${content}${exercice.archivePrintStyles ? `<style>${exercice.archivePrintStyles}</style>` : ""}`,
 
       afterRender({
         archiveWindow

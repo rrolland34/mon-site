@@ -1,4 +1,5 @@
 // core/answerEvaluation.js
+import { evaluateAnswerCheckboxes } from "./answerCheckboxes.js";
 
 import {
   checkAnswerSmart
@@ -14,6 +15,13 @@ export function evaluateCurrentAnswer({
   selectedQCMAnswer,
   selectedCartesianPoint
 }) {
+  if (question.answerCheckboxes) {
+    return evaluateAnswerCheckboxes(
+      question.answerCheckboxes,
+      document.querySelector("#question .answer-checkboxes")
+    );
+  }
+
   if (
     answerMode === "point"
   ) {

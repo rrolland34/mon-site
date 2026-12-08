@@ -102,7 +102,7 @@ export function createEvaluationStatement({
                 : 1;
 
             const answerSpace =
-              questionAnswerMode === "direct"
+              questionAnswerMode === "direct" && !question.answerCheckboxes
                 ? createResponseSpace(answerLines)
                 : "";
 

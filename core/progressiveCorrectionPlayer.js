@@ -60,11 +60,14 @@ export function createProgressiveCorrectionPlayer({
     slot = container.ownerDocument.createElement("section");
     slot.className = "progressive-correction";
     slot.setAttribute("aria-live", "polite");
-    const label = container.ownerDocument.createElement("p");
-    label.className = "progressive-correction-counter";
-    label.textContent = complete ? "Correction complète" : `Étape ${progression.getCurrentStepIndex() + 1}/${steps.length}`;
+    if (steps.length > 1) {
+      const label = container.ownerDocument.createElement("p");
+      label.className = "progressive-correction-counter";
+      label.textContent = complete ? "Correction complète" : `Étape ${progression.getCurrentStepIndex() + 1}/${steps.length}`;
+      slot.append(label);
+    }
     content = container.ownerDocument.createElement("div");
-    slot.append(label, content);
+    slot.append(content);
     container.replaceChildren(slot);
     render({ container: content, scene: complete
       ? createCompleteCorrectionScene(steps)
