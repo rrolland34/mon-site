@@ -16,7 +16,7 @@ function expression(tex) {
     return math(String.raw`\begin{gathered}\mathrm{B}=3{,}1\times10^2\\{}-5\times10+2{,}1\times10^{-1}\end{gathered}`);
   const parts=value.split('=');
   const ratios=parts.every(part=>part.startsWith(String.raw`\dfrac{\mathrm{`));
-  if(parts.length>1 && !ratios && (parts.length>2 && value.length>20 || value.length>32 || value.startsWith('3a-1-4(2a+3)='))) {
+  if(parts.length>1 && !ratios && (parts.length>2 && value.length>20 || value.length>32)) {
     const shortLeft=/^(?:\\mathrm\{[A-Z]+\}|[A-Za-z])$/.test(parts[0]);
     const rows=shortLeft?[parts.slice(0,2).join('='),...parts.slice(2).map(p=>'{}='+p)]
       :[parts[0],...parts.slice(1).map(p=>'{}='+p)];
@@ -49,11 +49,43 @@ const styles=`<style>
   .flash-reader:has(.dnb-reference1-question) #mixed-qcm-control { flex-basis:100%; justify-content:center; margin-left:0 !important; }
 }
 </style>`;
+const reductionStyles = `<style>
+.answer-feedback-label:has(+ .dnb-reference1-reduction) { display:inline; color:#FF8A80; }
+.dnb-reference1-reduction,
+#feedback .correction-text:has(.dnb-reference1-reduction) { color:#FF8A80; }
+.evaluation-answer:has(.dnb-reference1-reduction) { --correction-red:#FF8A80; }
+@media screen and (max-width:900px) {
+  .flash-reader .dnb-reference1-reduction {
+    display:block; container-type:inline-size; width:100%;
+  }
+  .dnb-reference1-reduction mjx-mrow.dnb-reference1-chain {
+    display:flex; flex-wrap:wrap; justify-content:center; gap:.2em 0; max-width:100cqi;
+  }
+  .dnb-reference1-chain .dnb-reference1-term { flex:none; }
+  .dnb-reference1-reduction mjx-assistive-mml {
+    width:1px !important; height:1px !important; overflow:hidden !important;
+  }
+}
+</style>`;
+
+function presentReduction(question) {
+  const terms = question.display_answer.slice(2, -2).split('=');
+  const chain = terms.map((term, index) =>
+    String.raw`\class{dnb-reference1-term}{${index ? '{}=' : ''}${term}}`).join('');
+  const correction = `<span class="dnb-reference1-reduction">${math(String.raw`\class{dnb-reference1-chain}{${chain}}`)}</span>`;
+  return {
+    display_answer: { direct: correction, qcm: correction },
+    correctionLabel: 'Réponse :',
+    renderResponseCorrection: () => correction
+  };
+}
+
 export function presentReference1Question(question) {
+  const reduction = question.id === 'q6';
   return {
     ...question,
-    question:`<div class="dnb-reference1-question">${styles}${presentReference1HTML(question.question)}</div>`,
-    display_answer:presentReference1HTML(question.display_answer),
+    question:`<div class="dnb-reference1-question">${styles}${reduction ? reductionStyles : ''}${presentReference1HTML(question.question)}</div>`,
+    ...(reduction ? presentReduction(question) : {display_answer:presentReference1HTML(question.display_answer)}),
     qcmRenderAnswer:presentReference1HTML,
     ...(question.progressiveCorrection?{progressiveCorrection:{...question.progressiveCorrection,
       steps:question.progressiveCorrection.steps.map(step=>({...step,html:presentReference1HTML(step.html)}))}}:{})

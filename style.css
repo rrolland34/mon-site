@@ -1125,6 +1125,43 @@ button {
 #dnb-count-value { min-width: 2ch; font-weight: 700; text-align: center; }
 .dnb-generator button:disabled, #dnb-count:disabled { opacity: .5; cursor: not-allowed; }
 .dnb-generator :focus-visible { outline: 2px solid #6dd5fa; outline-offset: 3px; }
+
+.dnb-pilot-question { min-width: 0; width: 100%; }
+.dnb-pilot-question .dnb-training-triangle svg {
+  display: block; width: min(100%, 300px); height: auto; margin-inline: auto;
+}
+.dnb-pilot-question .dnb-training-scratch { width: fit-content; max-width: 100%; margin-inline: auto; }
+.dnb-pilot-question .dnb-training-scratch svg,
+.flash-reader:has(.dnb-pilot-question) .scratch-reasoning-program svg {
+  display: block; max-width: 100%; height: auto;
+}
+.flash-reader:has(.dnb-pilot-question) #feedback :is(.correction-text, .step-correction-content) {
+  color: var(--correction-red);
+}
+.flash-reader:has(.dnb-pilot-question) #feedback .answer-feedback-label { color: var(--correction-red); }
+.flash-reader:has(#feedback .dnb-pythagoras-hypotenuse) .dnb-pilot-question [data-triangle-side="hypotenuse"],
+.flash-reader:has(#feedback .dnb-pythagoras-equality) .dnb-pilot-question [data-triangle-side] {
+  stroke: var(--correction-red); stroke-width: 6;
+}
+.dnb-pilot-question .answer-checkboxes {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 10px clamp(18px, 7vw, 48px);
+  min-inline-size: 0; border: 0; padding: 0; margin: 4px auto;
+}
+.dnb-pilot-question .answer-checkboxes label {
+  display: inline-flex; align-items: center; gap: 0.38em; white-space: nowrap;
+}
+.dnb-pilot-question .answer-checkboxes input {
+  inline-size: max(22px, 0.9em); block-size: max(22px, 0.9em); margin: 0;
+}
+.dnb-pilot-question .answer-checkboxes mjx-container { font-size: clamp(0.9rem, 0.55em, 1.35rem) !important; }
+.flash-reader:has(.dnb-pilot-question) .scratch-reasoning-layout {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start;
+}
+@media (max-width: 650px) {
+  .flash-reader .dnb-pilot-question { font-size: clamp(1.15rem, 5.5vw, 1.45rem); }
+  .flash-reader:has(.dnb-pilot-question) :is(#qcm-buttons, #feedback) { font-size: clamp(1rem, 5vw, 1.4rem); }
+  .flash-reader:has(.dnb-pilot-question) .scratch-reasoning-layout { grid-template-columns: minmax(0, 1fr); }
+}
 .dnb-error { color: #ff7675; }
 @media (max-width: 600px) {
   .dnb-generator { width: calc(100% - 24px); margin: 12px auto; padding: 16px; }

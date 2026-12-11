@@ -1,8 +1,9 @@
 import { createDnbBank, getDnbDomains, getDnbPools, generateDnbSeries } from "./dnbGenerator.js";
 import { getDnbSources } from "./exerciseLoader.js";
+import { customDnbQuestionGenerators, customDnbPilotPrintStyles } from "../exercices/generators/dnbCustomQuestionGenerators.js";
 
 export function initializeDnbGenerator({ onGenerate, onCountChange = () => {} }) {
-  const bank = createDnbBank(getDnbSources());
+  const bank = createDnbBank(getDnbSources(), customDnbQuestionGenerators);
   const panel = document.getElementById("dnb-generator");
   const list = panel.querySelector(".dnb-domains");
   const slider = document.getElementById("dnb-count");
@@ -10,7 +11,7 @@ export function initializeDnbGenerator({ onGenerate, onCountChange = () => {} })
   const total = panel.querySelector(".dnb-total");
   const generate = panel.querySelector(".dnb-generate");
   const error = panel.querySelector(".dnb-error");
-  const criteria = { sources: new Set(["Générale"]), domains: new Map(), count: 10 };
+  const criteria = { sources: new Set(["Générale"]), nature: "all", domains: new Map(), count: 10 };
   // Conserver le choix de l'utilisateur même lorsqu'un filtre le borne
   // temporairement, ou que la sélection devient vide.
   let requestedCount = criteria.count;
@@ -43,13 +44,8 @@ export function initializeDnbGenerator({ onGenerate, onCountChange = () => {} })
   }
 
   function render() {
-    available = getDnbDomains(bank, criteria.sources);
-    for (const [title, subtitles] of criteria.domains) {
-      if (!available.has(title)) criteria.domains.delete(title);
-      else for (const subtitle of subtitles) {
-        if (!available.get(title).subtitles.has(subtitle)) subtitles.delete(subtitle);
-      }
-    }
+    // Garder les sélections temporairement masquées par le profil ou la nature.
+    available = getDnbDomains(bank, criteria.sources, criteria.nature);
     list.replaceChildren();
     for (const [title, domain] of [...available].sort(([a], [b]) => a.localeCompare(b, "fr"))) {
       const row = document.createElement("div");
@@ -113,6 +109,12 @@ export function initializeDnbGenerator({ onGenerate, onCountChange = () => {} })
       render();
     });
   }
+  for (const input of panel.querySelectorAll("[name=dnb-nature]")) {
+    input.addEventListener("change", () => {
+      criteria.nature = input.value;
+      render();
+    });
+  }
   panel.querySelector(".dnb-select-all").addEventListener("click", () => {
     criteria.domains = new Map([...available.keys()].map(title => [title, new Set()]));
     updateCounts();
@@ -124,7 +126,14 @@ export function initializeDnbGenerator({ onGenerate, onCountChange = () => {} })
   slider.addEventListener("input", () => { requestedCount = Number(slider.value); updateCounts(); });
   function draw() {
     error.textContent = "";
-    try { onGenerate(generateDnbSeries(bank, criteria)); }
+    try {
+      const series = generateDnbSeries(bank, criteria);
+      if (series.questions.some(question => question.dataNature === "random")) {
+        series.evaluationPrintStyles = customDnbPilotPrintStyles;
+        series.archivePrintStyles = customDnbPilotPrintStyles;
+      }
+      onGenerate(series);
+    }
     catch (failure) { error.textContent = failure.message; panel.hidden = false; }
   }
   generate.addEventListener("click", draw);

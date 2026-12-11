@@ -103,7 +103,7 @@ export default {
       question: String.raw`\(\text{Réduire l'expression : }3a-1-4(2a+3)\text{.}\)`,
       answers: ['-5a-13'], answerRule: { type: 'algebra', form: 'developedAndReduced' },
       possible_answers: [String.raw`\(-5a+11\)`, String.raw`\(11a-13\)`, String.raw`\(-5a-13\)`, String.raw`\(-5a-4\)`],
-      display_answer: String.raw`\(3a-1-4(2a+3)=3a-1-8a-12\)<br>\(3a-1-4(2a+3)=-5a-13\)`
+      display_answer: String.raw`\(3a-1-4(2a+3)=3a-1-8a-12=-5a-13\)`
     },
     {
       id: 'q7', title: 'Géométrie', subtitle: 'Translation',

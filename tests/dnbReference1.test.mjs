@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { getDisplayAnswer } from '../core/answerDisplay.js';
 import assert from 'node:assert/strict';
 import { createCorrectionTestContainer } from './helpers/correctionTestDom.mjs';
 import { readFileSync } from 'node:fs';
@@ -124,7 +125,7 @@ test('formats usuels, ordre strict et réduction algébrique existante', () => {
 
 test('MathJax : tous les contenus, calculs et données officiels, sans notes enseignants', () => {
   for (const q of series.questions) {
-    for (const html of [q.question, q.display_answer, ...q.possible_answers, ...(q.progressiveCorrection?.steps.map(s => s.html) ?? [])]) {
+    for (const html of [q.question, getDisplayAnswer(q, 'direct'), getDisplayAnswer(q, 'qcm'), ...q.possible_answers, ...(q.progressiveCorrection?.steps.map(s => s.html) ?? [])]) {
       const outside = html.replace(/<style\b[\s\S]*?<\/style>/g, '').replace(/<svg\b[\s\S]*?<\/svg>/g, '').replace(/\\\([\s\S]*?\\\)/g, '').replace(/<[^>]*>/g, '').trim();
       assert.equal(outside, '', q.id);
       assert.equal((html.match(/\\\(/g) ?? []).length, (html.match(/\\\)/g) ?? []).length);
@@ -200,7 +201,7 @@ for (const answerMode of ['direct', 'qcm']) test(`session, historique, diaporama
   } });
   assert.equal(JSON.stringify(series), before);
   const userAnswers = [];
-  for (const [i,q] of series.questions.entries()) storeAnswerForCorrections({ presentationMode: 'slideshow', userAnswers, currentQuestion: q, userAnswer: good[i], correctAnswer: q.answers[0], isCorrect: true, answerMode, displayAnswer: q.display_answer, correctQCMAnswer: getCorrectQCMAnswer({ question: q }) });
+  for (const [i,q] of series.questions.entries()) storeAnswerForCorrections({ presentationMode: 'slideshow', userAnswers, currentQuestion: q, userAnswer: good[i], correctAnswer: q.answers[0], isCorrect: true, answerMode, displayAnswer: getDisplayAnswer(q, answerMode), correctQCMAnswer: getCorrectQCMAnswer({ question: q }) });
   assert.equal(userAnswers.length, 9);
   assert.deepEqual(userAnswers[6].progressiveCorrection, series.questions[6].progressiveCorrection);
   const statement = createEvaluationStatement({ exercice: series, answerMode });
@@ -214,7 +215,8 @@ for (const answerMode of ['direct', 'qcm']) test(`session, historique, diaporama
     assert.match(html,/dfrac/);
     assert.match(html,/sqrt/);
   }
-  for (const q of series.questions) assert.ok(archive.includes(q.display_answer));
+  for (const q of series.questions) assert.ok(archive.includes(getDisplayAnswer(q, answerMode)));
+  assert.ok(correction.includes(getDisplayAnswer(series.questions[5], answerMode)));
   assert.match(archive,/data-translation-scene="4"/);
   assert.match(getExportStyles(), /break-inside:\s*avoid/);
 });

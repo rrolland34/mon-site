@@ -115,6 +115,25 @@ function checkMath(metrics, width) {
   assert.deepEqual(metrics.unbracedComma, []);
 }
 
+const equalityTermCounts = { q1: 4, q2: 5, q5: 3, q7: 4 };
+
+async function checkEqualityCorrection(scope, width, id) {
+  const correction = scope.locator(".dnb-reference2-equalities");
+  await correction.locator("mjx-container").waitFor();
+  assert.equal(await correction.locator("mjx-container").count(), 1);
+  assert.match(await scope.innerText(), /Réponse :/);
+  if (id === "q7") assert.match(await correction.innerText(), /La longueur du rectangle est le périmètre du disque de base\./);
+  const terms = await correction.locator("mjx-mrow.dnb-reference2-chain > .dnb-reference2-term")
+    .evaluateAll(nodes => nodes.map(node => {
+      const { left, right, top, bottom } = node.getBoundingClientRect();
+      return { left, right, top, bottom, color: getComputedStyle(node).color };
+    }));
+  assert.equal(terms.length, equalityTermCounts[id]);
+  assert.ok(terms.every(term => term.left >= 0 && term.right <= width + 1 && term.color === "rgb(255, 138, 128)"),
+    JSON.stringify({ width, id, terms }));
+  if (width > 900) assert.ok(Math.max(...terms.map(term => term.top)) < Math.min(...terms.map(term => term.bottom)));
+}
+
 async function capture(page, name) {
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({ path: resolve(output, "captures", stage + "-" + name + ".png"), fullPage: true });
@@ -221,6 +240,9 @@ test("DNB référence 2 : vrai lecteur, saisie, QCM et corrections aux quatre la
         assert.match(await page.locator("#feedback").innerText(), correct ? /Bonne réponse/ : /Réponse incorrecte/);
         const feedbackMetrics = await measure(page);
         checkMath(feedbackMetrics, width);
+        if (!before && equalityTermCounts[state.question.id]) {
+          await checkEqualityCorrection(page.locator("#feedback"), width, state.question.id);
+        }
         await page.locator("#submit").dispatchEvent("click");
         assert.equal(await page.evaluate(() => dnb9.state().score), expectedScore);
         if (index + 1 < initial.selectedQuestionCount) await page.locator("#next").click();
@@ -278,6 +300,8 @@ test("DNB référence 2 : vrai lecteur, saisie, QCM et corrections aux quatre la
           } else {
             await page.keyboard.press('Enter');
             checkMath(await measure(page),width);
+            const id = initial.questions[index].id;
+            if (!before && equalityTermCounts[id]) await checkEqualityCorrection(page.locator("#feedback"), width, id);
             await page.keyboard.press('ArrowUp');
             assert.equal(await page.evaluate(()=>dnb9.state().correctionStep),'question');
             await page.keyboard.press('Enter');
@@ -354,6 +378,9 @@ test("DNB référence 2 : sujets, corrigés et archives PDF", {
       assert.equal(await popup.locator("#print-evaluation").isEnabled(), true);
       assert.equal(await popup.locator("mjx-merror,[data-mjx-error]").count(), 0);
       await popup.emulateMedia({ media: "print" });
+      if (!before && job.kind !== "subject") for (const id of Object.keys(equalityTermCounts)) {
+        await checkEqualityCorrection(popup.locator(".evaluation-question").nth(Number(id.slice(1)) - 1), 1280, id);
+      }
       const layout = await popup.evaluate(() => ({
         title: document.querySelector(".evaluation-header h1").textContent,
         identities: document.querySelector(".evaluation-student-identity")?.textContent,

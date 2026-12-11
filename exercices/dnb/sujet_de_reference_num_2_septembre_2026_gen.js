@@ -156,14 +156,14 @@ export default {
       question: String.raw`\(\text{Calculer : }\mathrm{A}=2{,}5-5{,}5+3\times4\)`,
       answers: ['9'], answerRule: { type: 'integer' },
       possible_answers: [String.raw`\(0\)`, String.raw`\(9\)`, String.raw`\(-9\)`, String.raw`\(-12\)`],
-      display_answer: String.raw`\(\mathrm{A}=2{,}5-5{,}5+3\times4\)<br>\(\mathrm{A}=2{,}5-5{,}5+12\)<br>\(\mathrm{A}=9\)`
+      display_answer: String.raw`\(\mathrm{A}=2{,}5-5{,}5+3\times4=2{,}5-5{,}5+12=9\)`
     },
     {
       id: 'q2', title: 'Calcul numérique', subtitle: 'Puissances',
       question: String.raw`\(\text{Écrire sous la forme d'une puissance de }10\text{ :}\)<br>\(\mathrm{B}=100^3\times10^{-2}\)`,
       answers: ['10^4'], answerRule: { type: 'power', expectedValue: 10000, expectedBase: 10 }, inputTools: ['power'],
       possible_answers: [String.raw`\(10^1\)`, String.raw`\(10^6\)`, String.raw`\(10^4\)`, String.raw`\(10^8\)`],
-      display_answer: String.raw`\(\mathrm{B}=100^3\times10^{-2}\)<br>\(\mathrm{B}=(10^2)^3\times10^{-2}\)<br>\(\mathrm{B}=10^6\times10^{-2}\)<br>\(\mathrm{B}=10^4\)`
+      display_answer: String.raw`\(\mathrm{B}=100^3\times10^{-2}=(10^2)^3\times10^{-2}=10^6\times10^{-2}=10^4\)`
     },
     {
       id: 'q3', title: 'Grandeurs et mesures', subtitle: "Aire d'un carré",
@@ -185,7 +185,7 @@ export default {
       question: String.raw`\(\text{Factoriser }9x^2-25\)`,
       answers: ['(3x-5)(3x+5)'], answerRule: { type: 'algebra', form: 'factorized' },
       possible_answers: [String.raw`\((3x-5)(3x+5)\)`, String.raw`\((9x-5)(x+5)\)`, String.raw`\((3x-5)^2\)`, String.raw`\((3x+5)^2\)`],
-      display_answer: String.raw`\(9x^2-25=(3x)^2-5^2\)<br>\(9x^2-25=(3x-5)(3x+5)\)`
+      display_answer: String.raw`\(9x^2-25=(3x)^2-5^2=(3x-5)(3x+5)\)`
     },
     {
       id: 'q6', title: 'Calcul littéral', subtitle: "Résolution d'une équation",
@@ -199,7 +199,7 @@ export default {
       question: String.raw`\(\text{Un cylindre a un rayon de }3~\mathrm{cm}\)<br>\(\text{et une hauteur de }5~\mathrm{cm}\text{.}\)<br>\(\text{Quelle est la longueur du rectangle}\)<br>\(\text{qui apparaît dans son patron ?}\)`,
       answers: ['6pi cm'], answerRule: { type: 'length', requiredUnit: 'cm', valueRule: { type: 'piMultiple' } }, inputTools: ['pi'],
       possible_answers: [String.raw`\(3\pi~\mathrm{cm}\)`, String.raw`\(6\pi~\mathrm{cm}\)`, String.raw`\(10\pi~\mathrm{cm}\)`, String.raw`\(15~\mathrm{cm}\)`],
-      display_answer: String.raw`\(\text{La longueur du rectangle est}\)<br>\(\text{le périmètre du disque de base.}\)<br>\(\mathrm{L}=2\pi r\)<br>\(\mathrm{L}=2\times\pi\times3\)<br>\(\mathrm{L}=6\pi~\mathrm{cm}\)`
+      display_answer: String.raw`La longueur du rectangle est le périmètre du disque de base.<br>\(\mathrm{L}=2\pi r=2\times\pi\times3=6\pi~\mathrm{cm}\)`
     },
     {
       id: 'q8', title: 'Géométrie', subtitle: 'Rotation',

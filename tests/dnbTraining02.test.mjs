@@ -42,6 +42,7 @@ test('1 600 graines : données, formes de réponse, options et répartition de l
     assert.deepEqual(divisors, [2, 3, 5, 9]);
     assert.deepEqual(checked, divisors.filter(d => n % d === 0));
     assert.deepEqual(q3.answerCheckboxes, checked.map(String));
+    assert.match(q3.question, /Indiquer toutes les bonnes réponses\./);
     assert.ok(checked.length > 0);
     assert.equal(q3.progressiveCorrection.steps.length, 4);
     const key = checked.join('/');

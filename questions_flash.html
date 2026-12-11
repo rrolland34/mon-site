@@ -105,13 +105,18 @@
       <label><input type="checkbox" name="dnb-source" value="Générale" checked> Générale</label>
       <label><input type="checkbox" name="dnb-source" value="Professionnelle"> Professionnelle</label>
     </fieldset>
+    <fieldset><legend>Nature des questions</legend>
+      <label><input type="radio" name="dnb-nature" value="all" checked> Toutes les questions</label>
+      <label><input type="radio" name="dnb-nature" value="random"> Données aléatoires uniquement</label>
+      <label><input type="radio" name="dnb-nature" value="fixed"> Données fixes uniquement</label>
+    </fieldset>
     <h2>Domaines et sous-domaines</h2>
     <p>Sans sous-domaine coché, toutes les questions du domaine sont admissibles.</p>
     <div class="dnb-actions">
       <button type="button" class="btn dnb-select-all">Tout sélectionner</button>
       <button type="button" class="btn dnb-select-none">Tout désélectionner</button>
     </div>
-    <p class="dnb-empty" hidden>Aucune question disponible pour ces séries sources.</p>
+    <p class="dnb-empty" hidden>Aucune question disponible avec ces filtres.</p>
     <div class="dnb-domains"></div>
     <p class="dnb-total" aria-live="polite"></p>
     <div class="control-group">

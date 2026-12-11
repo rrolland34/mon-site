@@ -492,6 +492,8 @@ function saveUnansweredQuestion() {
   userAnswers.push({
     question:
       currentQuestion.question,
+    ...(currentQuestion.correctionMode !== undefined ? { correctionMode: currentQuestion.correctionMode } : {}),
+    ...(currentQuestion.correctionLabel !== undefined ? { correctionLabel: currentQuestion.correctionLabel } : {}),
     ...(currentQuestion.showEvaluationFeedback ? { showEvaluationFeedback: true } : {}),
 
     ...(currentQuestion.progressiveCorrection !== undefined
@@ -769,8 +771,9 @@ function processAnswer(
 
   if (presentationMode === "response" && currentQuestion.renderResponseCorrection) {
     const correction = document.createElement("div");
-    const answerLabel = exercice.correctionMode === "answer-only"
-      ? '<div class="answer-feedback-label">Réponse :</div>' : "";
+    const label = currentQuestion.correctionLabel ??
+      ((currentQuestion.correctionMode ?? exercice.correctionMode) === "answer-only" ? "Réponse :" : "");
+    const answerLabel = label ? `<div class="answer-feedback-label">${label}</div>` : "";
     correction.innerHTML = answerLabel + currentQuestion.renderResponseCorrection({
       isCorrect, isNotAnswered, userAnswer, answerMode: currentQuestionAnswerMode
     });
@@ -1005,7 +1008,7 @@ function displayCorrectionQuestion() {
     index: currentCorrectionIndex,
     total: userAnswers.length
   });
-  if (exercice.correctionMode === "answer-only") window.scrollTo(0, 0);
+  if ((correction.correctionMode ?? exercice.correctionMode) === "answer-only") window.scrollTo(0, 0);
 
   correctionStep = "question";
 }
@@ -1021,13 +1024,13 @@ function displayCorrectionAnswer({ atEnd = false } = {}) {
   }
 
   const steps = getProgressiveCorrectionSteps({
-    correctionMode: exercice.correctionMode,
+    correctionMode: correction.correctionMode ?? exercice.correctionMode,
     presentationMode,
     correction
   });
   const container = document.getElementById("feedback");
   const scratch = correction.progressiveCorrection?.kind === "scratch"
-    ? getScratchCorrection({ correctionMode: exercice.correctionMode, presentationMode, correction }) : null;
+    ? getScratchCorrection({ correctionMode: correction.correctionMode ?? exercice.correctionMode, presentationMode, correction }) : null;
   if (['scratch-reasoning','invoice'].includes(correction.progressiveCorrection?.kind) && container) {
     const createAdapter = correction.progressiveCorrection.kind === 'invoice' ? createSpreadsheetCorrectionAdapter : createScratchReasoningAdapter;
     progressiveCorrectionPlayer = createAdapter({
@@ -1085,8 +1088,8 @@ function displayCorrectionAnswer({ atEnd = false } = {}) {
     });
     progressiveCorrectionPlayer.start({ atEnd });
   } else {
-    const answerOnly = exercice.correctionMode === "answer-only";
-    renderCorrectionAnswer(correction, { answerOnly, answerLabel: exercice.correctionLabel });
+    const answerOnly = (correction.correctionMode ?? exercice.correctionMode) === "answer-only";
+    renderCorrectionAnswer(correction, { answerOnly, answerLabel: correction.correctionLabel ?? exercice.correctionLabel });
     if (answerOnly) container?.scrollIntoView({ block: "nearest" });
   }
 
@@ -1216,7 +1219,7 @@ function startExercises() {
     document.querySelector(".controls").hidden = false;
     document.getElementById("slideshow-status").style.display = "flex";
   }
-  if (draw) generatedSessionSettings = { answerMode, selectedQuestionCount };
+  if (draw || isCustomDnb) generatedSessionSettings = { answerMode, selectedQuestionCount };
   currentQuestionIndex = 0;
   score = 0;
   answeredCount = 0;
@@ -1300,7 +1303,10 @@ document.addEventListener("DOMContentLoaded", function() {
             includeCorrection
           }) {
             const settings = generatedSessionSettings ?? { answerMode, selectedQuestionCount };
-            const questions = tableauSelectionne.slice(0, settings.selectedQuestionCount);
+            const questions = tableauSelectionne.slice(0, settings.selectedQuestionCount).map(question =>
+              isCustomDnb && question.qcmAnswersOrder
+                ? { ...question, possible_answers: question.qcmAnswersOrder }
+                : question);
             exportExercise({
               exercice,
               userAnswers,
@@ -1344,9 +1350,13 @@ document.addEventListener("DOMContentLoaded", function() {
 
   initializeKeyboardShortcuts({
     isProgressiveCorrectionContext() {
-      return exercice.correctionMode === "progressive" &&
-        presentationMode === "slideshow" &&
-        (waitingForCorrectionStart || inCorrectionMode || correctionStep === "final");
+      if (presentationMode !== "slideshow") return false;
+      if (inCorrectionMode) {
+        return (userAnswers[currentCorrectionIndex]?.correctionMode ?? exercice.correctionMode) === "progressive";
+      }
+      return (waitingForCorrectionStart || correctionStep === "final") &&
+        (exercice.correctionMode === "progressive" ||
+          userAnswers.some(answer => answer.correctionMode === "progressive"));
     },
     isWaitingForCorrection() {
       return waitingForCorrectionStart;

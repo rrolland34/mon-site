@@ -18,6 +18,8 @@ export function storeAnswerForCorrections({
     userAnswers.push({
       question:
         currentQuestion.question,
+      ...(currentQuestion.correctionMode !== undefined ? { correctionMode: currentQuestion.correctionMode } : {}),
+      ...(currentQuestion.correctionLabel !== undefined ? { correctionLabel: currentQuestion.correctionLabel } : {}),
       ...(currentQuestion.showEvaluationFeedback ? { showEvaluationFeedback: true } : {}),
 
       ...(currentQuestion.progressiveCorrection !== undefined

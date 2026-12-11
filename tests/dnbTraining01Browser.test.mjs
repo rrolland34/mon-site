@@ -146,6 +146,7 @@ async function checkTrainingReader({ id, section, scratchSteps, professional, se
                 assert.match(await page.locator('#question pre.blocks svg').textContent(), /Choisir un nombre/);
               }
               if (question.answerCheckboxes) {
+                assert.match(await page.locator("#question").innerText(), /Indiquer toutes les bonnes réponses\./);
                 const boxes = page.locator('#question .answer-checkboxes input');
                 assert.deepEqual(await boxes.evaluateAll(nodes => nodes.map(node => node.value)), ['2', '3', '5', '9']);
                 assert.ok(await boxes.evaluateAll(nodes => nodes.every(node => {
@@ -376,6 +377,9 @@ async function checkTrainingPdf({ id, professional, second }) {
               const isCheckboxQuestion = Boolean(state.questions[index].answerCheckboxes);
               assert.equal(section.answerSpace, variant === 'statement' && questionMode === 'direct' && !isCheckboxQuestion);
               assert.deepEqual(section.boxes, isCheckboxQuestion ? ['2', '3', '5', '9'] : []);
+              if (isCheckboxQuestion) {
+                assert.match(await popup.locator(".evaluation-question").nth(index).innerText(), /Indiquer toutes les bonnes réponses\./);
+              }
               if (second && section.scratch) assert.ok(index >= 5);
               if (professional && state.questions[index].id === 'q1') {
                 assert.equal(await popup.locator('.evaluation-question').nth(index)

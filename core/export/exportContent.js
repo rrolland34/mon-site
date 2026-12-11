@@ -109,8 +109,8 @@ export function createEvaluationContent({
             ${qcmContent}
 
             ${answerText
-              ? answerOnly
-                ? `<div class="evaluation-answer">${answerText}</div>`
+              ? answerOnly || correction.correctionLabel
+                ? `<div class="evaluation-answer">${answerOnly ? "" : correction.correctionLabel + " "}${answerText}</div>`
                 : `
                   <p class="evaluation-answer">
                     Réponse :

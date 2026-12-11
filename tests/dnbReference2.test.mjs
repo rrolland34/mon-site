@@ -16,6 +16,7 @@ import { createEvaluationContent } from '../core/export/exportContent.js';
 import { storeAnswerForCorrections } from '../core/answerHistory.js';
 import { startExerciseSession } from '../core/session.js';
 import { formatQCMAnswer } from '../core/qcm.js';
+import { getDisplayAnswer } from '../core/answerDisplay.js';
 
 const input = { value: '' }, elements = new Map();
 let fields = [];
@@ -214,11 +215,12 @@ test('MathJax dès la source et typographie habituelle sans réduction', () => {
       assert.ok(typeof answer === 'string' || (typeof answer === 'number' && Number.isFinite(answer)));
       return formatQCMAnswer(answer, q);
     });
-    for(const html of [q.question,q.display_answer,...q.possible_answers.filter(answer => typeof answer === 'string'),...formattedChoices,...(q.progressiveCorrection?.steps?.map(s=>s.html)??[])]) {
+    for(const html of [q.question,getDisplayAnswer(q,'direct'),...q.possible_answers.filter(answer => typeof answer === 'string'),...formattedChoices,...(q.progressiveCorrection?.steps?.map(s=>s.html)??[])]) {
       assert.doesNotMatch(html,/undefined|\[object Object\]|font-size:clamp|aligned|\\mathrm\{€\}/);
       assert.equal((html.match(/\\\(/g)??[]).length,(html.match(/\\\)/g)??[]).length);
       const outside=html.replace(/<style>[\s\S]*?<\/style>/g,'').replace(/<svg\b[\s\S]*?<\/svg>/g,'').replace(/<pre\b[\s\S]*?<\/pre>/g,'').replace(/\\\([\s\S]*?\\\)/g,'').replace(/<[^>]*>/g,'').trim();
-      assert.equal(outside,'',q.id);
+      assert.equal(outside,q.id === 'q7' && html === getDisplayAnswer(q,'direct')
+        ? 'La longueur du rectangle est le périmètre du disque de base.' : '',q.id);
     }
     assert.doesNotMatch(q.question,/Mobiliser|Automatiser|Interpréter une suite|cycle 4/);
   }
@@ -248,7 +250,7 @@ for(const answerMode of ['direct','qcm']) test(`session, historique et six expor
   startExerciseSession({exercice:series,selectedTime:30,isolateQuestions:true,onCloseCorrectionOverlay(){},onQuestionsReady(questions){assert.deepEqual(questions.map(q=>q.id),series.questions.map(q=>q.id));}});
   assert.equal(JSON.stringify(series),before);
   const userAnswers=[];
-  for(const [i,q] of series.questions.entries()) storeAnswerForCorrections({presentationMode:'slideshow',userAnswers,currentQuestion:q,userAnswer:good[i],correctAnswer:q.answers[0],isCorrect:true,answerMode,displayAnswer:q.display_answer,correctQCMAnswer:getCorrectQCMAnswer({question:q})});
+  for(const [i,q] of series.questions.entries()) storeAnswerForCorrections({presentationMode:'slideshow',userAnswers,currentQuestion:q,userAnswer:good[i],correctAnswer:q.answers[0],isCorrect:true,answerMode,displayAnswer:getDisplayAnswer(q,answerMode),correctQCMAnswer:getCorrectQCMAnswer({question:q})});
   assert.equal(userAnswers.length,9); assert.deepEqual(userAnswers[7].answerFields,series.questions[7].answerFields);
   for(const html of [createEvaluationStatement({exercice:series,answerMode}),createEvaluationWithCorrection({exercice:series,answerMode}),createEvaluationContent({userAnswers})]) {
     assert.equal((html.match(/<section class="evaluation-question">/g)??[]).length,9);
@@ -257,10 +259,13 @@ for(const answerMode of ['direct','qcm']) test(`session, historique et six expor
   }
   const archive=createEvaluationContent({userAnswers});
   assert.match(archive,/data-rosette-scene="4"/);
-  for(const q of series.questions) assert.ok(archive.includes(q.display_answer));
+  for(const q of series.questions) assert.ok(archive.includes(getDisplayAnswer(q,answerMode)));
   const statement=createEvaluationStatement({exercice:series,answerMode});
   assert.doesNotMatch(statement,/data-rosette-scene="4"/);
   const corrected=createEvaluationWithCorrection({exercice:series,answerMode});
+  for (const q of series.questions.filter(q => ['q1', 'q2', 'q5', 'q7'].includes(q.id))) {
+    assert.ok(corrected.includes(getDisplayAnswer(q,answerMode)),q.id);
+  }
   if(answerMode==='direct') assert.ok(corrected.includes(series.questions[7].display_answer));
   else assert.ok(corrected.includes(formatQCMAnswer(series.questions[7].qcmAnswer,series.questions[7])));
 });

@@ -5,7 +5,7 @@ import{formatQCMAnswer}from'../core/qcm.js';import{evaluateCurrentAnswer}from'..
 import{presentReference1HTML}from'../exercices/dnbReference1Presentation.js';
 const fixtures=JSON.parse(await readFile(new URL('./fixtures/dnbReference1.before.json',import.meta.url),'utf8'));
 const serial=q=>JSON.parse(JSON.stringify(q,(_,v)=>typeof v==='function'?{function:v.toString()}:v));
-const canonical=q=>Object.fromEntries(Object.entries(serial(q)).filter(([k])=>!['question','display_answer','qcmRenderAnswer','progressiveCorrection'].includes(k)));
+const canonical=q=>Object.fromEntries(Object.entries(serial(q)).filter(([k])=>!['question','display_answer','qcmRenderAnswer','progressiveCorrection',...(q.id==='q6'?['correctionLabel','renderResponseCorrection']:[])].includes(k)));
 const native=html=>String(html).match(/<svg\b[\s\S]*?<\/svg>|<pre\b[\s\S]*?<\/pre>/g)||[];
 const semantic=html=>String(html).replace(/<svg\b[\s\S]*?<\/svg>|<style\b[\s\S]*?<\/style>/g,'').replace(/<\/?[a-z][^>]*>/gi,'')
  .replace(/\\[()]/g,'').replace(/\\(?:text|mathrm)\{([^{}]*)\}/g,'$1').replace(/\\(?:begin|end)\{gathered\}|\\\\|\{\}|\\q(?:quad|uad)/g,'').replace(/[\s~]|\\ /g,'');
@@ -18,7 +18,8 @@ for(const f of fixtures)test(`Référence 1 : données, réponses, règles, ordr
  try{({default:actual}=await import(`../exercices/dnb/sujet_de_reference_num_1_septembre_2026_gen.js?lot10=${f.seed}`));}finally{Math.random=saved;}
  assert.equal(state,f.state);assert.deepEqual(Object.keys(actual),Object.keys(f.exercise));for(const k of Object.keys(actual).filter(k=>k!=='questions'))assert.deepEqual(actual[k],f.exercise[k]);
  actual.questions.forEach((q,i)=>{
-  const o=f.exercise.questions[i];assert.deepEqual(canonical(q),canonical(i===0?{...o,subtitle:'Soustraction de fractions'}:o));compareHTML(q.question,o.question);compareHTML(q.display_answer,o.display_answer);
+  const o=f.exercise.questions[i];assert.deepEqual(canonical(q),canonical(i===0?{...o,subtitle:'Soustraction de fractions'}:o));compareHTML(q.question,o.question);
+  if(q.id!=='q6')compareHTML(q.display_answer,o.display_answer);
   for(const choice of q.possible_answers)compareHTML(formatQCMAnswer(choice,q),choice);
   if(o.progressiveCorrection){assert.equal(q.progressiveCorrection.kind,o.progressiveCorrection.kind);assert.equal(q.progressiveCorrection.steps.length,o.progressiveCorrection.steps.length);q.progressiveCorrection.steps.forEach((s,j)=>compareHTML(s.html,o.progressiveCorrection.steps[j].html));}
  });
@@ -41,10 +42,20 @@ test('Calculs indépendants : fractions exactes, puissances, tri, équation, ré
  for(let a=-20;a<=20;a++)assert.equal(3*a-1-4*(2*a+3),-5*a-13);assert.equal(6*15/3,30);assert.equal(15*(100+20)/100,18);
 });
 test('Écritures composées et natifs protégés',()=>{
- for(const q of series.questions)for(const html of[q.question,q.display_answer,...q.possible_answers.map(a=>formatQCMAnswer(a,q)),...(q.progressiveCorrection?.steps||[]).map(s=>s.html)])
+ for(const q of series.questions)for(const html of[q.question,...(typeof q.display_answer==='string'?[q.display_answer]:Object.values(q.display_answer)),...q.possible_answers.map(a=>formatQCMAnswer(a,q)),...(q.progressiveCorrection?.steps||[]).map(s=>s.html)])
   assert.equal(html.replace(/<svg\b[\s\S]*?<\/svg>|<style\b[\s\S]*?<\/style>|\\\([\s\S]*?\\\)|<\/?[a-z][^>]*>/gi,'').trim(),'');
  const money=String.raw`\(3~\text{€}\)`;assert.equal(presentReference1HTML(money),money);
  const sample=String.raw`<svg><text>6 cm</text></svg>\(1+\dfrac{3}{100}<1{,}25<1{,}3<\dfrac{7}{4}\)`;compareHTML(presentReference1HTML(sample),sample);
+});
+test('Q6 : une seule chaîne d’égalités commune à la saisie, au QCM et au corrigé imprimé', () => {
+ const q=series.questions.find(question=>question.id==='q6');
+ const html=q.display_answer.direct;
+ assert.equal(q.display_answer.qcm,html);
+ assert.equal(q.renderResponseCorrection(),html);
+ assert.equal(q.correctionLabel,'Réponse :');
+ assert.equal((html.match(/\\\([\s\S]*?\\\)/g)??[]).length,1);
+ assert.deepEqual([...html.matchAll(/\\class\{dnb-reference1-term\}\{(?:\{\}=)?([^{}]+)\}/g)].map(match=>match[1]),
+   ['3a-1-4(2a+3)','3a-1-8a-12','-5a-13']);
 });
 test('Autres séries, générateurs, géométrie et moteurs strictement inchangés',async()=>{
  const hashes=JSON.parse(await readFile(new URL('./fixtures/maintenance/automatismes-lot-10/hachages-avant.json',import.meta.url),'utf8'));

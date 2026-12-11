@@ -67,7 +67,7 @@ export function createDivisibilityGenerator({
     const correction = steps.map(({ html }) => `<div>${html}</div>`).join('');
     return createQuestion({
       title: 'Arithmétique', subtitle: 'Critères de divisibilité',
-      questionText: `Parmi les nombres suivants, lesquels sont des diviseurs de ${math(number(n))}&nbsp;?<br>Cocher toutes les bonnes réponses.`,
+      questionText: `Parmi les nombres suivants, lesquels sont des diviseurs de ${math(number(n))}&nbsp;?<br>Indiquer toutes les bonnes réponses.`,
       figure: options,
       answer: checked.join(', '), answerCheckboxes: checked.map(String),
       displayAnswer: { direct: correction, qcm: correction },

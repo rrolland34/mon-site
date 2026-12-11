@@ -340,6 +340,9 @@ export function displayCorrectionAnswer(correction, { answerOnly = false, answer
       if (answerOnly) {
         feedbackElement.innerHTML = correctionHtml(correction.displayAnswer ?? correction.correctAnswer);
         renderFlashMath(feedbackElement);
+      } else if (correction.correctionLabel) {
+        feedbackElement.innerHTML = correctionHtml(`<div class="correction-text">${answerLabel} ${correction.displayAnswer ?? correction.correctAnswer}</div>`);
+        renderFlashMath(feedbackElement);
       } else {
         feedbackElement.textContent = "";
       }
