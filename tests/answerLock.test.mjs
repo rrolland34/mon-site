@@ -13,6 +13,7 @@ import { handleSlideshowCompletion } from "../core/slideshowCompletion.js";
 import { advanceQuestionProgress } from "../core/questionProgress.js";
 import { initializeAnswerInput } from "../core/inputEvents.js";
 import { initializeKeyboardShortcuts } from "../core/keyboardShortcuts.js";
+import { resolveForcedQcm } from "../core/mixedMode.js";
 
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
 const strip = source => source.replace(/^import\s[\s\S]*?from\s*["'][^"']+["'];/gm, "").replace(/^export /gm, "");
@@ -82,7 +83,7 @@ function setup({ answerMode = "direct", questions, mode = "response" } = {}) {
   const context = vm.createContext({ document, window: { location: { search: "?table=fixture" } }, URLSearchParams,
     loadExercise: () => ({ questions }), setAnswerControlsLocked,
     evaluateCurrentAnswer(options) { const result = evaluateCurrentAnswer(options); evaluations.push(result); return result; },
-    checkAnswerSmart, configureQuestionControls, updateAnswerUI,
+    checkAnswerSmart, configureQuestionControls, updateAnswerUI, resolveForcedQcm,
     storeAnswerForCorrections(options) { historyCalls.push(options); storeAnswerForCorrections(options); },
     handleSessionCompletion, handleSlideshowCompletion, advanceQuestionProgress,
     getDisplayAnswer: q => q.answers[0], getCorrectQCMAnswer: ({ question }) => question.answers[0],

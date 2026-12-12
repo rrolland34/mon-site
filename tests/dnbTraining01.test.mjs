@@ -37,7 +37,7 @@ test('Catalogue, capacité et métadonnées sans tirage, banque DNB fixe inchang
   assert.equal(training.title, 'Entraînement n° 1');
   assert.equal(training.questionCapacity, 9);
   assert.equal(training.questions, undefined);
-  assert.equal(getDnbSources().length, 16);
+  assert.equal(getDnbSources().length, 17);
   assert.ok(!getDnbSources().some(source => source.sourceId === trainingId));
   const module = new URL('../exercices/dnb/automatismes_dnb_entrainement_01.js', import.meta.url).href;
   const script = `

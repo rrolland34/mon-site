@@ -40,3 +40,15 @@ export function createMixedModeDistribution(
 
   return melangerTableau(modes, random);
 }
+
+export function resolveForcedQcm(question, answerMode) {
+  return question?.answerMode === "qcm" ? "qcm" : answerMode;
+}
+
+export function createQuestionModeDistribution(questions, qcmCount, random) {
+  const optionalCount = questions.filter(question => resolveForcedQcm(question) !== "qcm").length;
+  const forcedCount = questions.length - optionalCount;
+  const remaining = createMixedModeDistribution(optionalCount, Math.max(0, qcmCount - forcedCount), random);
+  let next = 0;
+  return questions.map(question => resolveForcedQcm(question) ?? remaining[next++]);
+}

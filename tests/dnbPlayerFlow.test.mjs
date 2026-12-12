@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import vm from "node:vm";
+import { resolveForcedQcm, createQuestionModeDistribution } from "../core/mixedMode.js";
 
 // Exécute les callbacks réels de main.js avec les dépendances UI/session isolées.
 // Le moteur et les validateurs réels sont couverts par dnbGenerator.test.mjs.
@@ -52,6 +53,7 @@ function setup(custom = true, availableCount = 1) {
     stopTimer() {}, hideTimerImmediately() { element("timer").style.display = "none"; },
     hideCorrectionOverlay() {},
     prepareStandardFinalScreen() { element("restart").style.display = "inline-block"; },
+    resolveForcedQcm, createQuestionModeDistribution,
     createMixedModeDistribution: (count, qcm) => Array.from({length:count}, (_,i)=>i<qcm?"qcm":"direct")
   });
   vm.runInContext(main, context);

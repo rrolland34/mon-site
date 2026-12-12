@@ -8,6 +8,7 @@ import {
 } from "./validators/symbolicExactValidator.js";
 
 import {
+  normalizeMathMinus,
   parseAnswer
 } from "./answerParser.js";
 
@@ -132,7 +133,7 @@ import {
  * avant la forme demandée.
  */
 export function checkAnswerSmart({
-  userInput,
+  userInput: rawUserInput,
   validAnswers,
   answerRule,
   tolerance = 1e-9
@@ -148,6 +149,11 @@ export function checkAnswerSmart({
       showCorrectAnswer: false
     };
   }
+
+  // Les règles qui analysent elles-mêmes la saisie reçoivent aussi le signe ASCII.
+  const userInput = Array.isArray(rawUserInput)
+    ? rawUserInput.map(normalizeMathMinus)
+    : normalizeMathMinus(rawUserInput);
 
   if (answerRule?.type === "integerSet") {
     const validation = validateIntegerSet({ userInput, expectedValues: answerRule.expectedValues });

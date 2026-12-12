@@ -136,8 +136,8 @@ test("panneau DNB : les neuf capacités, seuils, sélections masquées et mémoi
       assert.equal(await page.locator(".dnb-generate").isEnabled(), n > 0);
     };
     for (const [general, professional, counts] of [
-      [true, false, [103, 5, 98]],
-      [true, true, [149, 5, 144]],
+      [true, false, [112, 5, 107]],
+      [true, true, [158, 5, 153]],
       [false, true, [46, 0, 46]]
     ]) {
       if (general) await profile(page, "Générale").check();

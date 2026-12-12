@@ -1,6 +1,6 @@
 import { createQuestion } from '../../core/questionFactory.js';
 import { formatAnswer } from '../../core/answerFormatting.js';
-import { normalizeAnswer } from '../../core/answerParser.js';
+import { createExactRationalAnswerRule as exactRule } from '../../core/exactRationalAnswerRule.js';
 import { melangerTableau } from '../../core/tableaux.js';
 import { readProofRational, sameProofRational } from '../../core/proofRational.js';
 import { validateIntegerPlusDecimalFraction } from '../../core/validators/decompositionValidator.js';
@@ -34,19 +34,6 @@ function integer(min, max, random) {
 function gcd(a, b) {
   while (b) [a, b] = [b, a % b];
   return Math.abs(a);
-}
-
-function exactRule(shape, feedback) {
-  return {
-    type: 'custom',
-    validate({ userInput, validAnswers }) {
-      const value = readProofRational(normalizeAnswer(userInput));
-      return {
-        valid: shape(userInput) && validAnswers.some(answer => sameProofRational(value, readProofRational(answer))),
-        feedback
-      };
-    }
-  };
 }
 
 const exactDecimal = {

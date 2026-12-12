@@ -2,6 +2,7 @@ import { createStudentIdentity, createResponseSpace } from "./exportStudentWriti
 // core/export/exportEvaluationContent.js
 
 import { getDisplayAnswer } from "../answerDisplay.js";
+import { resolveForcedQcm } from "../mixedMode.js";
 import { correctionHtml } from '../correctionColors.js';
 
 import {
@@ -18,6 +19,8 @@ import {
 
 // Sans répartition exploitable, conserver le repli historique du générateur.
 export function getQuestionAnswerMode(answerMode, questionAnswerModes, index, question) {
+  const forcedMode = resolveForcedQcm(question);
+  if (forcedMode) return forcedMode;
   const mode = questionAnswerModes?.[index];
   const resolved = answerMode === "mixed" && (mode === "direct" || mode === "qcm" || mode === "point")
     ? mode
@@ -66,7 +69,7 @@ export function createEvaluationStatement({
             )
               ? `
                   <div class="archive-qcm">
-                    ${question.possible_answers
+                    ${(resolveForcedQcm(question) ? question.qcmAnswersOrder ?? question.possible_answers : question.possible_answers)
                       .map(
                         (
                           answer,
@@ -167,7 +170,7 @@ export function createEvaluationWithCorrection({
           )
             ? `
                 <div class="archive-qcm">
-                  ${question.possible_answers
+                    ${(resolveForcedQcm(question) ? question.qcmAnswersOrder ?? question.possible_answers : question.possible_answers)
                     .map(
                       (
                         answer,

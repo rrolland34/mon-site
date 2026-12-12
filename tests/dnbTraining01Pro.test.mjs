@@ -19,7 +19,7 @@ test('Série professionnelle différée, hors banque DNB et autonome à l’impo
   assert.equal(training.series, 'Professionnelle');
   assert.equal(training.questionCapacity, 9);
   assert.equal(training.questions, undefined);
-  assert.equal(getDnbSources().length, 16);
+  assert.equal(getDnbSources().length, 17);
   assert.ok(!getDnbSources().some(source => source.sourceId === trainingId));
   const url = new URL('../exercices/dnb/' + trainingId + '.js', import.meta.url).href;
   execFileSync(process.execPath, ['--input-type=module', '-e', `

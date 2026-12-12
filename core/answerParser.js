@@ -1,5 +1,10 @@
 // core/answerParser.js
 
+// Le signe moins typographique représente le même opérateur que le moins ASCII.
+export function normalizeMathMinus(value) {
+  return typeof value === "string" ? value.replaceAll("\u2212", "-") : value;
+}
+
 /**
  * Normalise une réponse saisie par l'utilisateur.
  *
@@ -14,7 +19,7 @@ export function normalizeAnswer(value) {
     return "";
   }
 
-  return String(value)
+  return normalizeMathMinus(String(value))
     .toLowerCase()
     .trim()
     .replace(/\s+/g, "")

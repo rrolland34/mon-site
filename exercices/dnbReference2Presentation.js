@@ -1,4 +1,5 @@
 import { decimalFractionText, formatDecimalFractionAnswer } from './decimalFractionPresentation.js';
+import { equalityWrapStyles, formatEqualityChain } from './equalityChainPresentation.js';
 
 // Présentateur réservé au sujet DNB de référence n° 2. Les valeurs de
 // validation, les options natives, les programmes et les SVG sont préservés.
@@ -49,27 +50,14 @@ const equalityStyles = `<style>
 .dnb-reference2-equalities,
 #feedback .correction-text:has(.dnb-reference2-equalities) { color:#FF8A80; }
 .evaluation-answer:has(.dnb-reference2-equalities) { --correction-red:#FF8A80; }
-@media screen and (max-width:900px) {
-  .flash-reader .dnb-reference2-formula {
-    display:block; container-type:inline-size; width:100%;
-  }
-  .dnb-reference2-formula mjx-mrow.dnb-reference2-chain {
-    display:flex; flex-wrap:wrap; justify-content:center; gap:.2em 0; max-width:100cqi;
-  }
-  .dnb-reference2-chain .dnb-reference2-term { flex:none; }
-  .dnb-reference2-formula mjx-assistive-mml {
-    width:1px !important; height:1px !important; overflow:hidden !important;
-  }
-}
+${equalityWrapStyles('dnb-reference2')}
 </style>`;
 
 function presentEqualityCorrection(html) {
   const formulaStart = html.indexOf(String.raw`\(`);
   const prose = html.slice(0, formulaStart);
   const terms = html.slice(formulaStart + 2, -2).split('=');
-  const chain = terms.map((term, index) =>
-    String.raw`\class{dnb-reference2-term}{${index ? '{}=' : ''}${term}}`).join('');
-  const formula = math(String.raw`\class{dnb-reference2-chain}{${chain}}`);
+  const formula = formatEqualityChain(terms, 'dnb-reference2');
   const correction = `<span class="dnb-reference2-equalities">${prose}<span class="dnb-reference2-formula">${formula}</span></span>`;
   return {
     display_answer: { direct: correction, qcm: correction },

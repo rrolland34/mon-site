@@ -1,5 +1,7 @@
 // Le lecteur des démonstrations accepte des coefficients sans unité.
 // On garde les décimaux et les opérations sous forme de fractions d'entiers.
+import { normalizeMathMinus } from "./answerParser.js";
+
 function readDecimal(value, acceptPower = true) {
   const power = acceptPower && /^(-?)10\^(-?\d+)$/.exec(value);
   if (power) {
@@ -29,9 +31,10 @@ export function multiplyProofRationals(left, right) {
 
 export function readProofRational(input, { acceptExpression = true } = {}) {
   if (typeof input !== "string" || input.length > 1024) return null;
-  if (!acceptExpression) return readDecimal(input.replace(",", "."), false);
+  const normalizedInput = normalizeMathMinus(input);
+  if (!acceptExpression) return readDecimal(normalizedInput.replace(",", "."), false);
 
-  const expression = input
+  const expression = normalizedInput
     .toLowerCase()
     .replace(/\s+/g, "")
     .replace(/\{,\}|,/g, ".")

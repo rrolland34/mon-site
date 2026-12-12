@@ -109,6 +109,7 @@ import sujetDeReferenceNum1Septembre2026Gen
   from "../exercices/dnb/sujet_de_reference_num_1_septembre_2026_gen.js";
 import sujetDeReferenceNum2Septembre2026Gen
   from "../exercices/dnb/sujet_de_reference_num_2_septembre_2026_gen.js";
+import ameriqueDuSudNovembre2026Gen from "../exercices/dnb/amerique_du_sud_novembre_2026_gen.js";
 import automatismesDnbEntrainement01
   from "../exercices/dnb/automatismes_dnb_entrainement_01.js";
 import automatismesDnbEntrainement02
@@ -144,6 +145,7 @@ const exercises = {
   tableur_factures: tableurFactures,
   comprendre_programme_scratch: comprendreScratch,
   sujet_de_reference_num_2_septembre_2026_gen: sujetDeReferenceNum2Septembre2026Gen,
+  amerique_du_sud_novembre_2026_gen: ameriqueDuSudNovembre2026Gen,
   sujet_de_reference_num_1_septembre_2026_gen: sujetDeReferenceNum1Septembre2026Gen,
   scratch_reconnaitre_figures: scratchFigures,
   remediation_evaluations_nationales_6e_serie_6: remediationSerie6,

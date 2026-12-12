@@ -112,7 +112,9 @@ import {
 } from "./core/mathKeyboard.js";
 
 import {
-  createMixedModeDistribution
+  createMixedModeDistribution,
+  createQuestionModeDistribution,
+  resolveForcedQcm
 } from "./core/mixedMode.js";
 
 import {
@@ -250,7 +252,7 @@ function displayQuestion() {
 
   setResponseLocked(false);
 
-  currentQuestionAnswerMode =
+  currentQuestionAnswerMode = resolveForcedQcm(q) ?? (
 
     q.answerMode === "point" &&
     answerMode !== "qcm"
@@ -265,7 +267,7 @@ function displayQuestion() {
               ]
 
             : answerMode
-        );
+        ));
 
   updateMathKeyboard(
     q,
@@ -1225,7 +1227,9 @@ function startExercises() {
   answeredCount = 0;
   userAnswers = [];
 
-  if (answerMode === "mixed") {
+  const mixWithForcedQcm = answerMode === "mixed" &&
+    exercice.questions.some(question => resolveForcedQcm(question) === "qcm");
+  if (answerMode === "mixed" && !mixWithForcedQcm) {
     mixedModeDistribution =
       createMixedModeDistribution(
         selectedQuestionCount,
@@ -1261,6 +1265,11 @@ function startExercises() {
 
     onQuestionsReady(questions) {
       tableauSelectionne = questions;
+      if (mixWithForcedQcm) {
+        mixedModeDistribution = createQuestionModeDistribution(
+          questions.slice(0, selectedQuestionCount), selectedMixedQCMCount, draw?.mixedRandom
+        );
+      }
       displayQuestion();
     }
   });

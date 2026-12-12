@@ -84,7 +84,7 @@ test("figures : repère existant et dix secteurs équiprobables avec aiguille",(
  assert.match(oldStyle,/fill="none"/);
 });
 const bank=createDnbBank(getDnbSources());
-for(const [names,size] of [[['Professionnelle'],46],[['Générale'],98],[['Générale','Professionnelle'],144]]) {
+for(const [names,size] of [[['Professionnelle'],46],[['Générale'],107],[['Générale','Professionnelle'],153]]) {
  test(`banque réelle ${names.join(' + ')} : ${size} questions, sans mutation ni doublon`,()=>{
   const sources=new Set(names);
   const domains=getDnbDomains(bank,sources);
@@ -107,7 +107,7 @@ test("domaine commun : Générale et Professionnelle participent sans quota de s
  const generated=generateDnbSeries(bank,{sources,domains:new Map([['Probabilités',new Set()]]),count:pool.length});
  const counts={Générale:0,Professionnelle:0};
  for(const q of generated.questions) counts[bank.find(e=>e.question===q).source]++;
- assert.deepEqual(counts,{Générale:5,Professionnelle:1});
+ assert.deepEqual(counts,{Générale:6,Professionnelle:1});
 });
 test("série enregistrée dans le catalogue unique et ordre original stable",()=>{
  assert.equal(loadExercise('sujet_0_num_1_decembre_2025_pro'),series);

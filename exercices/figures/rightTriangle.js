@@ -826,7 +826,7 @@ export function createRightTriangleSVG({
           rotate(
             ${sides.hypotenuse.label === "?"
               ? 0
-              : hypotenuseLabel.angle}
+              : sides.hypotenuse.labelRotation ?? hypotenuseLabel.angle}
             ${hypotenuseLabel.x}
             ${hypotenuseLabel.y}
           )
@@ -847,7 +847,7 @@ export function createRightTriangleSVG({
           rotate(
             ${sides.leg1.label === "?"
               ? 0
-              : leg1Label.angle}
+              : sides.leg1.labelRotation ?? leg1Label.angle}
             ${leg1Label.x}
             ${leg1Label.y}
           )
@@ -868,7 +868,7 @@ export function createRightTriangleSVG({
           rotate(
             ${sides.leg2.label === "?"
               ? 0
-              : leg2Label.angle}
+              : sides.leg2.labelRotation ?? leg2Label.angle}
             ${leg2Label.x}
             ${leg2Label.y}
           )

@@ -23,9 +23,9 @@ function seeded(state) {
 }
 
 for (const [profiles, counts] of [
-  [["Générale"], [103, 5, 98]],
+  [["Générale"], [112, 5, 107]],
   [["Professionnelle"], [46, 0, 46]],
-  [["Générale", "Professionnelle"], [149, 5, 144]]
+  [["Générale", "Professionnelle"], [158, 5, 153]]
 ]) {
   for (const [index, nature] of ["all", "random", "fixed"].entries()) {
     test(`réservoir ${profiles.join(" + ")} / ${nature}`, () => {
@@ -185,6 +185,7 @@ test("les cinq descripteurs conservent les données, règles, propositions et co
 
 test("l’import et le filtrage ne tirent rien et l’import préalable conserve le flux des autres séries", () => {
   const script = `
+    const {createHash} = await import("node:crypto");
     let calls = 0, state = 17;
     Math.random = () => {
       calls++;
@@ -204,7 +205,8 @@ test("l’import et le filtrage ne tirent rien et l’import préalable conserve
     const { loadExercise, getDnbSources } = await import("./core/exerciseLoader.js");
     const trainings = ["01", "02", "01_pro"].map(name =>
       loadExercise("automatismes_dnb_entrainement_" + name).drawSession(17).questions);
-    console.log(JSON.stringify({ calls, state, sources: getDnbSources(), trainings }));
+    const content = createHash("sha256").update(JSON.stringify({ sources: getDnbSources(), trainings })).digest("hex");
+    console.log(JSON.stringify({ calls, state, content }));
   `;
   const run = name => execFileSync(process.execPath, ["--input-type=module", "-e", script, name], {
     cwd: new URL("../", import.meta.url)

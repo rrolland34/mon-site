@@ -92,9 +92,9 @@ test('audit de tous les fichiers et métadonnées DNB',async()=>{
   const fixedSources = files.filter(file => file.endsWith('.js'))
     .map(file => file.slice(0, -3)).filter(id => !loadExercise(id).training);
   assert.deepEqual(sources.map(source => source.sourceId).sort(), fixedSources.sort());
-  assert.equal(realBank.length,144);
+  assert.equal(realBank.length,153);
   for(const {sourceId,exercise} of sources) assert.equal(loadExercise(sourceId),exercise);
-  assert.equal(new Set(realBank.map(e=>e.generatorId)).size,144);
+  assert.equal(new Set(realBank.map(e=>e.generatorId)).size,153);
   assert.throws(()=>createDnbBank([{sourceId:'x',exercise:{series:'Générale',questions:[{}]}}]));
 });
 test('80 objets originaux et toutes leurs propriétés conservées, sans mutation',()=>{
