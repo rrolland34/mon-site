@@ -1,15 +1,21 @@
-import { createSupplementaryAngleQuestion } from "./supplementaryAngle.js";
+import { createAngleGenerator } from "./supplementaryAngle.js";
 import { createDivisibilityGenerator } from "./divisibilityCriteria.js";
-import { createFractionMultiplicationQuestion } from "./fractionMultiplication.js";
-import { createPythagorasEqualityQuestion } from "./pythagorasEquality.js";
-import { createScratchSquareProductQuestion } from "./scratchSquareProduct.js";
+import { createFractionOperationGenerator } from "./fractionMultiplication.js";
+import { createPythagorasGenerator } from "./pythagorasEquality.js";
+import { createScratchNumberGenerator } from "./scratchSquareProduct.js";
+import { calculationProfiles } from "./calculationProfiles.js";
 
-const profiles = Object.freeze(["Générale"]);
+const profiles = Object.freeze(["Générale", "Professionnelle"]);
+const dnbCalculationProfiles = Object.freeze(calculationProfiles.filter(profile => profile !== "calculator"));
+const dnbCalculation = Object.freeze({ calculationProfile: "written-easy" });
 
-function pilot(id, title, subtitle, build) {
+function pilot(id, title, subtitle, configure, supportedProfiles) {
+  let build;
   return Object.freeze({
     id, profiles, title, subtitle, nature: "random",
+    ...(supportedProfiles ? { calculationProfiles: supportedProfiles, ...dnbCalculation } : {}),
     generate(random) {
+      build ??= configure();
       const question = build(random);
       const wrap = html => `<div class="dnb-pilot-question">${html}</div>`;
       return {
@@ -24,25 +30,21 @@ function pilot(id, title, subtitle, build) {
   });
 }
 
-function buildScratchPilot(random) {
-  const question = createScratchSquareProductQuestion(random);
-  // Le corrigé statique réemploie le raisonnement projeté, y compris la soustraction.
-  const correction = question.progressiveCorrection.steps.slice(1).map(({ html }) => html).join("<br>");
-  return {
-    ...question,
-    display_answer: { direct: correction, qcm: correction },
-    renderResponseCorrection: () => '<div class="explanation correction-text">' + correction + '</div>'
-  };
-}
-
 export const customDnbQuestionGenerators = Object.freeze([
-  pilot("dnb.supplementary-angle", "Géométrie", "Angle supplémentaire", createSupplementaryAngleQuestion),
-  pilot("dnb.divisibility-criteria", "Arithmétique", "Critères de divisibilité", random =>
-    createDivisibilityGenerator({ divisors: [2, 3, 5, 9], minDigits: 4, maxDigits: 6 })(random)),
-  pilot("dnb.fraction-multiplication", "Calcul numérique", "Produit de fractions", random =>
-    createFractionMultiplicationQuestion(random, { sameDenominator: true, excludeUnitFractions: true })),
-  pilot("dnb.pythagoras-equality", "Géométrie", "Égalité de Pythagore", createPythagorasEqualityQuestion),
-  pilot("dnb.scratch-square-product", "Algorithmique et programmation", "Programme Scratch", buildScratchPilot)
+  pilot("dnb.supplementary-angle", "Géométrie", "Angle supplémentaire",
+    () => createAngleGenerator("supplementary", dnbCalculation), dnbCalculationProfiles),
+  pilot("dnb.divisibility-criteria", "Arithmétique", "Critères de divisibilité",
+    () => createDivisibilityGenerator({ allowNone: true })),
+  pilot("dnb.fraction-multiplication", "Calcul numérique", "Produit de fractions",
+    () => createFractionOperationGenerator(dnbCalculation), dnbCalculationProfiles),
+  pilot("dnb.pythagoras-equality", "Géométrie", "Égalité de Pythagore",
+    () => createPythagorasGenerator({ rightAnglePosition: "random" })),
+  pilot("dnb.scratch-square-product", "Algorithmique et programmation", "Programme Scratch",
+    () => createScratchNumberGenerator({ ...dnbCalculation, sequence: ["square", "multiply", "subtract"] }), dnbCalculationProfiles),
+  pilot("dnb.complementary-angle", "Géométrie", "Angle complémentaire",
+    () => createAngleGenerator("complementary", dnbCalculation), dnbCalculationProfiles),
+  pilot("dnb.fraction-division", "Calcul numérique", "Quotient de fractions",
+    () => createFractionOperationGenerator({ ...dnbCalculation, allowedOperations: ["divide"] }), dnbCalculationProfiles)
 ]);
 
 export const customDnbPilotPrintStyles = `

@@ -4,11 +4,6 @@ import { execFileSync } from "node:child_process";
 import { createDnbBank, getDnbDomains, getDnbPools, generateDnbSeries } from "../core/dnbGenerator.js";
 import { getDnbSources } from "../core/exerciseLoader.js";
 import { customDnbQuestionGenerators } from "../exercices/generators/dnbCustomQuestionGenerators.js";
-import { createDivisibilityGenerator } from "../exercices/generators/divisibilityCriteria.js";
-import { createFractionMultiplicationQuestion } from "../exercices/generators/fractionMultiplication.js";
-import { createPythagorasEqualityQuestion } from "../exercices/generators/pythagorasEquality.js";
-import { createScratchSquareProductQuestion } from "../exercices/generators/scratchSquareProduct.js";
-import { createSupplementaryAngleQuestion } from "../exercices/generators/supplementaryAngle.js";
 
 const sources = getDnbSources();
 const fixedBank = createDnbBank(sources);
@@ -23,9 +18,9 @@ function seeded(state) {
 }
 
 for (const [profiles, counts] of [
-  [["Générale"], [112, 5, 107]],
-  [["Professionnelle"], [46, 0, 46]],
-  [["Générale", "Professionnelle"], [158, 5, 153]]
+  [["Générale"], [114, 7, 107]],
+  [["Professionnelle"], [53, 7, 46]],
+  [["Générale", "Professionnelle"], [160, 7, 153]]
 ]) {
   for (const [index, nature] of ["all", "random", "fixed"].entries()) {
     test(`réservoir ${profiles.join(" + ")} / ${nature}`, () => {
@@ -150,35 +145,29 @@ test("Recommencer renouvelle chaque modèle sans nouveau choix ni changement d�
   }
 });
 
-test("les cinq descripteurs conservent les données, règles, propositions et corrections des fabriques", () => {
-  const originals = [
-    createSupplementaryAngleQuestion,
-    createDivisibilityGenerator({ divisors: [2, 3, 5, 9], minDigits: 4, maxDigits: 6 }),
-    random => createFractionMultiplicationQuestion(random, { excludeUnitFractions: true }),
-    createPythagorasEqualityQuestion,
-    createScratchSquareProductQuestion
-  ];
+test("les sept modèles ont une identité stable, des métadonnées et une question complète", () => {
   assert.deepEqual(pilots.map(pilot => pilot.id), [
     "dnb.supplementary-angle", "dnb.divisibility-criteria", "dnb.fraction-multiplication",
-    "dnb.pythagoras-equality", "dnb.scratch-square-product"
+    "dnb.pythagoras-equality", "dnb.scratch-square-product", "dnb.complementary-angle", "dnb.fraction-division"
   ]);
-  for (const [i, pilot] of pilots.entries()) {
+  for (const pilot of pilots) {
     assert.equal(pilot.nature, "random");
+    assert.deepEqual(pilot.profiles, ["Générale", "Professionnelle"]);
+    const entry = bank.find(({ generatorId }) => generatorId === pilot.id);
+    assert.equal(entry.calculationProfiles, pilot.calculationProfiles);
+    assert.notEqual(entry.calculationProfile, "calculator");
+    assert.ok(!entry.calculationProfiles?.includes("calculator"));
     for (const seed of [0, 17, 2026, 98765]) {
-      const expected = originals[i](seeded(seed));
-      const { question, preserveQcmOrder, correctionMode, correctionLabel, ...actual } = pilot.generate(seeded(seed));
-      assert.equal(question, `<div class="dnb-pilot-question">${expected.question}</div>`);
+      const actual = pilot.generate(seeded(seed));
+      assert.match(actual.question, /^<div class="dnb-pilot-question">/);
       assert.equal(actual.title, pilot.title);
       assert.equal(actual.subtitle, pilot.subtitle);
-      assert.equal(preserveQcmOrder, true);
-      assert.equal(correctionMode, expected.progressiveCorrection ? "progressive" : undefined);
-      assert.equal(correctionLabel, "Réponse :");
-      if (pilot.id === "dnb.scratch-square-product") {
-        const complete = expected.progressiveCorrection.steps.slice(1).map(step => step.html).join("<br>");
-        assert.deepEqual(actual.display_answer, { direct: complete, qcm: complete });
-        expected.display_answer = { direct: complete, qcm: complete };
-      }
-      assert.deepEqual(JSON.parse(JSON.stringify(actual)), JSON.parse(JSON.stringify({ ...expected, question: undefined })));
+      assert.equal(actual.preserveQcmOrder, true);
+      assert.equal(actual.correctionMode, actual.progressiveCorrection ? "progressive" : undefined);
+      assert.equal(actual.correctionLabel, "Réponse :");
+      assert.ok(actual.display_answer.direct);
+      assert.ok(actual.answerCheckboxes ?? actual.qcmOptions);
+      assert.deepEqual(JSON.parse(JSON.stringify(actual)), JSON.parse(JSON.stringify(pilot.generate(seeded(seed)))));
     }
   }
 });

@@ -1,4 +1,5 @@
 import {clearMath} from "./mathRendering.js";
+import { configureExclusiveCheckbox } from "./answerCheckboxes.js";
 // core/questionControls.js
 
 import { displayQCMOptions }
@@ -71,6 +72,9 @@ export function configureQuestionControls({
     multiAnswerContainer.style.display = "none";
     qcmOptions.style.display = "none";
     if (!choices.disabled) {
+      if (question.exclusiveAnswerCheckbox !== undefined) {
+        configureExclusiveCheckbox(choices, question.exclusiveAnswerCheckbox);
+      }
       choices.addEventListener("keydown", event => {
         if (event.key !== "Enter" || event.shiftKey || event.repeat) return;
         event.preventDefault();

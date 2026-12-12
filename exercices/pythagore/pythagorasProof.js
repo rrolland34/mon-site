@@ -186,7 +186,7 @@ export function createPythagorasReasoning(exercise) {
   const [A] = vertices;
 
   const triangleName =
-    vertices.join("");
+    (exercise.triangleOrder ?? vertices).join("");
 
   const hypotenuse =
     formatLengthName(

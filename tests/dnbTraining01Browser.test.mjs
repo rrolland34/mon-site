@@ -348,7 +348,7 @@ async function checkTrainingPdf({ id, professional, second }) {
             input.value = '6';
             input.dispatchEvent(new Event('input', { bubbles: true }));
           });
-          for (const variant of second ? ['statement', 'correction', 'archive'] : ['statement', 'correction']) {
+          for (const variant of ['statement', 'correction', 'archive']) {
             await page.locator('#export-evaluation').click();
             if (variant !== 'archive') {
               await page.locator('input[name="export-type"][value="evaluation"]').check();
@@ -395,10 +395,17 @@ async function checkTrainingPdf({ id, professional, second }) {
             const path = join(output, `${id}-${seed}-${mode}-${variant}.pdf`);
             await popup.pdf({ path, preferCSSPageSize: true, printBackground: true });
             const info = execFileSync('pdfinfo', [path], { encoding: 'utf8' });
-            assert.match(info, /^Pages:\s+2\s*$/m, path + '\\n' + info);
             assert.match(info, /^Page size:.*\(A4\)/m);
-            assert.deepEqual(pdfQuestions(path, 1), [1, 2, 3, 4, 5]);
-            assert.deepEqual(pdfQuestions(path, 2), [6, 7, 8, 9]);
+            if (variant !== 'archive' || second) {
+              assert.match(info, /^Pages:\s+2\s*$/m, path + '\n' + info);
+              assert.deepEqual(pdfQuestions(path, 1), [1, 2, 3, 4, 5]);
+              assert.deepEqual(pdfQuestions(path, 2), [6, 7, 8, 9]);
+            } else {
+              // L’archive historique du premier entraînement est paginée différemment du sujet et du corrigé.
+              const pages = Number(/^Pages:\s+(\d+)$/m.exec(info)[1]);
+              const questions = Array.from({ length: pages }, (_, index) => pdfQuestions(path, index + 1)).flat();
+              assert.deepEqual(questions, [1, 2, 3, 4, 5, 6, 7, 8, 9]);
+            }
             await popup.close();
           }
         } finally { await context.close(); }
@@ -417,5 +424,5 @@ for (const profile of [
 ]) {
   const options = { skip: !chromium && 'Playwright requis', timeout: 240000 };
   test(`${profile.label} — lecteur aux trois largeurs et dans les six modes`, options, () => checkTrainingReader(profile));
-  test(`${profile.label} — PDF A4 du sujet et du corrigé dans les trois modes`, options, () => checkTrainingPdf(profile));
+  test(`${profile.label} — PDF A4 Sujet, Correction et Archive dans les trois modes`, options, () => checkTrainingPdf(profile));
 }

@@ -1154,6 +1154,21 @@ button {
   inline-size: max(22px, 0.9em); block-size: max(22px, 0.9em); margin: 0;
 }
 .dnb-pilot-question .answer-checkboxes mjx-container { font-size: clamp(0.9rem, 0.55em, 1.35rem) !important; }
+.flash-reader .dnb-pilot-question .answer-checkboxes:has(input[value="none"]) {
+  inline-size: 100%;
+  font-size: clamp(0.9rem, 0.55em, 1.35rem);
+  line-height: 1.15;
+  gap: 12px clamp(12px, 4vw, 36px);
+}
+.flash-reader .dnb-pilot-question .answer-checkboxes:has(input[value="none"]) mjx-container {
+  font-size: 1em !important;
+}
+.flash-reader .dnb-pilot-question .answer-checkboxes:has(input[value="none"]) input {
+  flex: none;
+}
+.flash-reader .dnb-pilot-question .answer-checkboxes label:has(input[value="none"]) {
+  flex-basis: 100%; justify-content: center; white-space: normal;
+}
 .flash-reader:has(.dnb-pilot-question) .scratch-reasoning-layout {
   display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start;
 }

@@ -81,6 +81,145 @@ L'utilisation de `Math.random()` dans les fonctions de génération reste autori
 
 **Charger un exercice ne doit jamais modifier le comportement d'un autre exercice.**
 
+### 4.2. Paramètres de génération, de validation et de présentation
+
+Distinguer systématiquement les paramètres qui déterminent les données mathématiques,
+les exigences de validation des réponses et la présentation des énoncés et des corrections.
+Prévoir des réglages indépendants lorsque cela présente un intérêt pédagogique.
+
+La consigne, les propositions du QCM et les corrections doivent respecter les paramètres
+retenus. Par exemple, exiger une fraction irréductible à la saisie et choisir des données
+pour lesquelles le calcul nécessite effectivement une simplification sont deux réglages
+distincts, l'un de validation et l'autre de génération.
+
+### 4.3. Justesse mathématique et forme de la réponse
+
+Distinguer la justesse mathématique du respect de la forme demandée. Un même générateur
+doit pouvoir servir avec des exigences de forme différentes, selon la consigne :
+
+- Exiger une fraction irréductible ou accepter toute fraction équivalente.
+- Exiger une écriture décimale canonique ou accepter les zéros inutiles.
+- Imposer une unité ou accepter les unités équivalentes.
+- Exiger une forme algébrique donnée ou accepter les expressions équivalentes.
+
+Réutiliser en priorité les validateurs et les réglages de validation existants.
+Ne créer un validateur que si aucun mécanisme équivalent n'existe.
+
+### 4.4. Mutualisation et profils DNB
+
+Distinguer les modèles pédagogiques proposés dans le catalogue des modules qui les
+produisent. Un même module indépendant peut alimenter plusieurs modèles, séries et
+niveaux scolaires. Mutualiser les générateurs lorsque leurs différences peuvent être
+exprimées par des paramètres.
+
+Lorsqu'un modèle convient aux profils Général et Professionnel, utiliser le même
+générateur et les mêmes paramètres pour les deux profils. Réserver les configurations
+distinctes aux besoins pédagogiques identifiés.
+
+### 4.5. Compatibilité des paramètres
+
+L'ajout d'un paramètre, notamment par sa valeur par défaut, doit préserver le comportement
+des questions et des séries existantes. Toute évolution d'un générateur ou d'un validateur
+partagé doit être couverte par des tests de non-régression adaptés.
+
+### 4.6. Généralisation des modèles issus des sujets officiels
+
+Partir des questions officielles pour identifier les compétences mathématiques à
+travailler. Concevoir les générateurs au-delà de la structure exacte et des
+caractéristiques numériques de la question d'origine.
+
+Prévoir dès la conception des paramètres qui permettent d'activer ou de désactiver
+les extensions mathématiques et pédagogiques utiles. Ces réglages doivent permettre
+d'adapter un même générateur aux séries, aux niveaux scolaires et aux objectifs visés
+tout en maîtrisant précisément la difficulté des questions produites.
+
+Choisir les extensions en fonction des programmes scolaires, des compétences
+travaillées et des conditions de passation. Pour les automatismes du DNB, les
+questions produites doivent être réalisables sans calculatrice. Écarter les
+généralisations qui complexifient le code sans bénéfice pédagogique identifié.
+
+### 4.7. Référentiels pédagogiques
+
+S'appuyer sur les sujets officiels du DNB et sur les programmes de mathématiques
+en vigueur. Prendre aussi en compte les nouveaux programmes dont la mise en
+application est progressive, selon le calendrier applicable à chaque niveau.
+Distinguer les automatismes des objectifs d'apprentissage propres à chaque
+niveau scolaire.
+
+Prévoir une progression pédagogique par paramétrage en réutilisant les modules
+existants lorsque cela est possible.
+
+Une évolution des programmes ne déclenche aucune modification automatique des
+séries existantes ou de leur classification. Toute modification de cette nature
+requiert une validation pédagogique préalable.
+
+### 4.8. Composition des générateurs
+
+Séparer la construction des objets mathématiques de leur présentation sous
+forme de questions. Concevoir les traitements mathématiques comme des composants
+combinables et les réutiliser entre générateurs. Par exemple, un générateur
+d'équations doit pouvoir exploiter les composants de développement, de
+réduction, de factorisation et d'identités remarquables.
+
+Assembler les étapes de correction à partir des données et des résultats
+intermédiaires des composants. Vérifier que leur combinaison conserve la
+difficulté visée, l'exactitude des calculs et la reproductibilité des tirages.
+
+### 4.9. Profils de calcul et maîtrise de la difficulté
+
+Distinguer systématiquement la complexité mathématique de la question de celle
+des calculs numériques qu'elle demande. Paramétrer ces deux dimensions
+indépendamment lorsque la nature de la question le permet.
+
+Pour les générateurs concernés, prévoir cinq profils de calcul :
+
+- **Calcul mental** — calculs réalisables mentalement grâce aux automatismes
+  et aux propriétés des nombres et des opérations.
+- **Calcul posé facile** — opérations simples et peu nombreuses, avec des
+  données numériques bien choisies.
+- **Calcul posé intermédiaire** — opérations moins immédiates qui exigent une
+  bonne maîtrise des techniques opératoires.
+- **Calcul posé difficile** — opérations plus exigeantes, éventuellement en
+  plusieurs étapes ou avec des décimaux, qui restent raisonnablement
+  réalisables sans calculatrice.
+- **Calculatrice** — données numériques moins contraintes, pouvant demander
+  des calculs plus complexes ou des arrondis.
+
+#### Règles de conception
+
+- Utiliser des configurations paramétrables d'un même générateur. Retenir
+  uniquement les profils pertinents pour la question. Une question sans calcul
+  numérique peut se passer de profil de calcul.
+- Définir les contraintes numériques selon la nature des opérations, le nombre
+  d'étapes, le niveau des élèves et le temps imparti. Évaluer la difficulté
+  d'après la taille et les propriétés des nombres, leurs relations, les
+  simplifications possibles et les stratégies de calcul mobilisables.
+- Tenir compte du calcul posé parmi les stratégies autorisées sans calculatrice.
+- Permettre de sélectionner un ou plusieurs profils à la configuration d'une
+  série. Assurer leur compatibilité avec les autres paramètres mathématiques
+  et pédagogiques du générateur.
+- Garder les profils extensibles afin de pouvoir les ajouter, les modifier ou
+  les affiner sans refonte du moteur.
+- Traiter les profils de calcul, les niveaux scolaires et les catégories DNB
+  Général et Professionnel comme des réglages distincts.
+
+#### Application aux automatismes du DNB
+
+- Exclure les tirages nécessitant une calculatrice.
+- Privilégier les profils « Calcul mental » et « Calcul posé facile ».
+- Autoriser le profil « Calcul posé intermédiaire » lorsque la difficulté et
+  la durée sont compatibles avec les conditions de l'épreuve.
+- Réserver principalement le profil « Calcul posé difficile » aux séries
+  thématiques et aux entraînements sans calculatrice plus approfondis.
+
+#### Application progressive
+
+Appliquer ces règles aux futurs générateurs et aux générateurs existants lors
+de leur réutilisation ou de leur adaptation. L'introduction de ces profils ne
+justifie pas à elle seule une refonte générale des générateurs existants.
+Prévoir à terme leur utilisation comme critères de sélection dans les séries
+personnalisées.
+
 ## 5. Modes de fonctionnement
 
 Le site utilise notamment :

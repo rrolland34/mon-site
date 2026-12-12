@@ -15,13 +15,16 @@ export function createDnbBank(sources, generators = []) {
       });
     }
   }
-  for (const { id, title, subtitle, profiles, generate } of generators) {
+  for (const { id, title, subtitle, profiles, generate, calculationProfile, calculationProfiles } of generators) {
     if (![id, title, subtitle].every(value => typeof value === "string" && value.trim()) ||
         !Array.isArray(profiles) || !profiles.length || typeof generate !== "function") {
       throw new Error(`Métadonnées de générateur DNB incomplètes : ${id ?? "sans id"}`);
     }
     if (bank.has(id)) throw new Error(`Identité DNB répétée : ${id}`);
-    bank.set(id, { generatorId: id, title, subtitle, profiles, nature: "random", generate });
+    bank.set(id, {
+      generatorId: id, title, subtitle, profiles, nature: "random", generate,
+      ...(calculationProfiles ? { calculationProfile, calculationProfiles } : {})
+    });
   }
   return [...bank.values()];
 }

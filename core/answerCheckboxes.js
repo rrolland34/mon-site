@@ -18,3 +18,19 @@ export function evaluateAnswerCheckboxes(expected, container) {
     result: { correct, feedback: "" }
   };
 }
+
+export function configureExclusiveCheckbox(container, value) {
+  const inputs = [...container.querySelectorAll('input[type="checkbox"]')];
+  const exclusive = inputs.find(input => input.value === value);
+  if (!exclusive) return;
+  container.onchange = ({ target }) => {
+    if (!target.checked || !inputs.includes(target)) return;
+    if (target === exclusive) {
+      for (const input of inputs) {
+        if (input !== exclusive) input.checked = false;
+      }
+    } else {
+      exclusive.checked = false;
+    }
+  };
+}

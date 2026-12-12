@@ -84,8 +84,8 @@ async function chooseSubdomain(page, domain, subtitle) {
 
 async function draw(page, mixedNatures) {
   for (const [domain, subtitle] of [
-    ["Géométrie", "Angle supplémentaire"], ["Géométrie", "Égalité de Pythagore"],
-    ["Arithmétique", "Critères de divisibilité"], ["Calcul numérique", "Produit de fractions"],
+    ["Géométrie", "Angle supplémentaire"], ["Géométrie", "Angle complémentaire"], ["Géométrie", "Égalité de Pythagore"],
+    ["Arithmétique", "Critères de divisibilité"], ["Calcul numérique", "Produit de fractions"], ["Calcul numérique", "Quotient de fractions"],
     ["Algorithmique et programmation", "Programme Scratch"]
   ]) await chooseSubdomain(page, domain, subtitle);
   if (mixedNatures) await chooseSubdomain(page, "Fonctions", "Image par une fonction affine");
@@ -136,9 +136,9 @@ test("panneau DNB : les neuf capacités, seuils, sélections masquées et mémoi
       assert.equal(await page.locator(".dnb-generate").isEnabled(), n > 0);
     };
     for (const [general, professional, counts] of [
-      [true, false, [112, 5, 107]],
-      [true, true, [158, 5, 153]],
-      [false, true, [46, 0, 46]]
+      [true, false, [114, 7, 107]],
+      [true, true, [160, 7, 153]],
+      [false, true, [53, 7, 46]]
     ]) {
       if (general) await profile(page, "Générale").check();
       if (professional) await profile(page, "Professionnelle").check();
@@ -157,8 +157,8 @@ test("panneau DNB : les neuf capacités, seuils, sélections masquées et mémoi
     await page.locator(".dnb-select-all").click();
     await range(page, "dnb-count", 21);
     await nature(page, "random");
-    await capacity(5);
-    assert.equal(await page.locator("#dnb-count").inputValue(), "5");
+    await capacity(7);
+    assert.equal(await page.locator("#dnb-count").inputValue(), "7");
     await nature(page, "fixed");
     assert.equal(await page.locator("#dnb-count").inputValue(), "21");
     await page.locator(".dnb-select-none").click();
@@ -173,7 +173,7 @@ test("panneau DNB : les neuf capacités, seuils, sélections masquées et mémoi
     assert.ok(await page.getByRole("checkbox", { name: "Angle supplémentaire (1)", exact: true }).isChecked());
     await profile(page, "Professionnelle").check();
     await profile(page, "Générale").uncheck();
-    await capacity(0);
+    await capacity(1);
     await profile(page, "Générale").check();
     await capacity(1);
   } finally { await context.close(); }
@@ -265,6 +265,37 @@ async function restart(page) {
     `Chronomètre après redémarrage : ${seconds}/${duration} s`);
 }
 
+async function checkDivisibilityLayout(page) {
+  const layout = await page.locator("#question .answer-checkboxes").evaluate(fieldset => {
+    const labels = [...fieldset.querySelectorAll("label")];
+    const inputs = labels.map(label => label.querySelector("input"));
+    const math = labels.slice(0, -1).map(label => label.querySelector("mjx-container"));
+    const other = labels.at(-1);
+    const rects = labels.slice(0, -1).map(label => label.getBoundingClientRect());
+    const center = rect => (rect.left + rect.right) / 2;
+    return {
+      sizes: [...math, other].map(node => getComputedStyle(node).fontSize),
+      mathDigits: math.every(node => node.querySelector("mjx-mn")),
+      boxSizes: inputs.map(input => [input.offsetWidth, input.offsetHeight]),
+      aligned: inputs.every((input, index) => {
+        const label = labels[index].getBoundingClientRect();
+        const box = input.getBoundingClientRect();
+        return Math.abs((label.top + label.bottom - box.top - box.bottom) / 2) <= 1;
+      }),
+      firstRow: rects.every(rect => Math.abs(rect.top - rects[0].top) <= 1),
+      firstCenter: (rects[0].left + rects.at(-1).right) / 2,
+      secondCenter: center(other.getBoundingClientRect()),
+      center: center(fieldset.getBoundingClientRect()),
+      gap: other.getBoundingClientRect().top - Math.max(...rects.map(rect => rect.bottom))
+    };
+  });
+  assert.equal(new Set(layout.sizes).size, 1, JSON.stringify(layout));
+  assert.ok(layout.mathDigits && layout.aligned && layout.firstRow, JSON.stringify(layout));
+  assert.equal(new Set(layout.boxSizes.map(String)).size, 1);
+  assert.ok(Math.abs(layout.firstCenter - layout.center) <= 1 && Math.abs(layout.secondCenter - layout.center) <= 1);
+  assert.ok(Math.abs(layout.gap - 12) <= 1, JSON.stringify(layout));
+}
+
 for (const width of [320, 375, 1440]) {
   test("lecteur DNB personnalisé à " + width + " px, Direct/QCM/Mixte et Réponse/Diaporama", options, async () => {
     const { context, page, errors } = await openReader(width);
@@ -276,15 +307,16 @@ for (const width of [320, 375, 1440]) {
           await draw(page, false);
           await start(page, mode, presentation);
           const initial = await readSession(page);
-          assert.equal(initial.questions.length, 5);
+          assert.equal(initial.questions.length, 7);
           for (const [i, question] of initial.questions.entries()) {
             const state = await readSession(page);
             assert.equal(state.index, i);
             await checkLayout(page);
             const buttons = page.locator("#qcm-buttons button:visible");
             if (question.answerCheckboxes) {
+              await checkDivisibilityLayout(page);
               assert.match(await page.locator("#question").innerText(), /Indiquer toutes les bonnes réponses\./);
-              assert.deepEqual(await page.locator("#question .answer-checkboxes input").evaluateAll(nodes => nodes.map(node => node.value)), ["2", "3", "5", "9"]);
+              assert.deepEqual(await page.locator("#question .answer-checkboxes input").evaluateAll(nodes => nodes.map(node => node.value)), ["2", "3", "5", "9", "none"]);
               assert.equal(await buttons.count(), 0);
               assert.equal(await page.locator("#user-answer").isVisible(), false);
             } else if (state.mode === "qcm") {
@@ -295,7 +327,7 @@ for (const width of [320, 375, 1440]) {
               assert.equal((await readSession(page)).score, i + 1);
               await checkLayout(page);
               assert.match(await page.locator("#feedback").innerText(), /Réponse :/);
-              if (i < 4) {
+              if (i + 1 < initial.questions.length) {
                 await page.evaluate(() => document.activeElement.blur());
                 await page.keyboard.press("Enter");
               }
@@ -311,7 +343,7 @@ for (const width of [320, 375, 1440]) {
             }
           }
           if (presentation === "slideshow") {
-            assert.equal((await readSession(page)).history.length, 5);
+            assert.equal((await readSession(page)).history.length, initial.questions.length);
             await progressSlideshow(page, initial.questions);
           }
           await restart(page);
@@ -363,6 +395,68 @@ test("deux redémarrages successifs par nature, modalité et présentation", opt
   } finally { await context.close(); }
 });
 
+test("« Aucun de ces critères » est exclusif et seul un choix volontaire rapporte un point", options, async () => {
+  const { context, page, errors } = await openReader(320);
+  try {
+    for (const [mode, presentation, submit] of [
+      ["direct", "response", true], ["qcm", "response", false], ["mixed", "slideshow", false]
+    ]) {
+      await reset(page);
+      await nature(page, "random");
+      await chooseSubdomain(page, "Arithmétique", "Critères de divisibilité");
+      await page.evaluate(async () => {
+        const { createDnbBank, generateDnbSeries } = await import("/core/dnbGenerator.js");
+        const { customDnbQuestionGenerators } = await import("/exercices/generators/dnbCustomQuestionGenerators.js");
+        const bank = createDnbBank([], customDnbQuestionGenerators);
+        const criteria = {
+          sources: new Set(["Générale"]), domains: new Map([["Arithmétique", new Set()]]), nature: "random", count: 1
+        };
+        for (let seed = 0; seed < 100; seed++) {
+          const random = () => seed / 100;
+          if (generateDnbSeries(bank, criteria, random).questions[0].answerCheckboxes[0] === "none") {
+            Math.random = random;
+            return;
+          }
+        }
+        throw Error("Témoin « Aucun de ces critères » introuvable");
+      });
+      await page.locator(".dnb-generate").click();
+      await start(page, mode, presentation);
+      const boxes = page.locator("#question .answer-checkboxes");
+      const none = boxes.getByRole("checkbox", { name: "Aucun de ces critères" });
+      const other = boxes.locator('input[value="2"]');
+      assert.deepEqual((await readSession(page)).questions[0].answerCheckboxes, ["none"]);
+      if (presentation === "response") {
+        await boxes.locator('label:has(input[value="2"]) mjx-container').click();
+        assert.ok(await other.isChecked());
+        await boxes.locator('label:has(input[value="none"])').click();
+        assert.ok(await none.isChecked());
+        assert.equal(await other.isChecked(), false);
+        await other.check();
+        assert.equal(await none.isChecked(), false);
+        await other.uncheck();
+        if (submit) {
+          await none.check();
+          await none.press("Enter");
+          assert.equal((await readSession(page)).score, 1);
+        } else {
+          await page.evaluate(() => window.expirePilotQuestion());
+          assert.equal((await readSession(page)).score, 0);
+          assert.match(await page.locator("#feedback").innerText(), /Réponse non saisie/);
+        }
+      } else {
+        assert.ok(await none.isDisabled());
+        await page.evaluate(() => window.expirePilotQuestion());
+        const { history, score } = await readSession(page);
+        assert.equal(score, 0);
+        assert.equal(history[0].userAnswer, "Pas de réponse");
+        assert.equal(history[0].isCorrect, false);
+      }
+    }
+    assert.deepEqual(errors, []);
+  } finally { await context.close(); }
+});
+
 async function pdfOutput() {
   const output = resolve(process.env.DNB_CUSTOM_PDF_OUTPUT || await realpath(tmpdir()));
   for (const directory of [root, process.env.OneDrive, process.env.OneDriveConsumer, process.env.OneDriveCommercial].filter(Boolean)) {
@@ -391,7 +485,7 @@ test("neuf PDF A4 de la série personnalisée, exactement les questions et l’o
       await reset(page);
       await draw(page, true);
       const drawn = (await readSession(page)).drawn;
-      assert.equal(drawn.filter(q => q.dataNature === "random").length, 5);
+      assert.equal(drawn.filter(q => q.dataNature === "random").length, 7);
       assert.ok(drawn.some(q => q.dataNature !== "random"));
       await start(page, mode, "slideshow");
       for (let round = 0; round < 2; round++) {
