@@ -1,0 +1,156 @@
+import { getDisplayAnswer } from "../../core/answerDisplay.js";
+import { getQuestionText } from "../../core/questionDisplay.js";
+import { formatQCMAnswer } from "../../core/qcm.js";
+import { customDnbQuestionGenerators, customDnbPilotPrintStyles } from "../../exercices/generators/dnbCustomQuestionGenerators.js";
+import { createAngleGenerator } from "../../exercices/generators/supplementaryAngle.js";
+import { createDivisibilityGenerator } from "../../exercices/generators/divisibilityCriteria.js";
+import { createFractionOperationGenerator } from "../../exercices/generators/fractionMultiplication.js";
+import { createPythagorasGenerator } from "../../exercices/generators/pythagorasEquality.js";
+import { createScratchNumberGenerator } from "../../exercices/generators/scratchSquareProduct.js";
+import { createMarbleProbabilityQuestion, createPythagorasClassificationQuestion } from "../../exercices/generators/dnbProfessionalTrainingQuestions.js";
+import { createSpreadsheetQuestion } from "../../exercices/formules_tableur.js";
+import { sourceManifest } from "../helpers/mathJaxConformity.mjs";
+
+export const seeds = [17, 2026, 98765];
+export const widths = [320, 375, 1440];
+export const modes = ["direct", "qcm", "mixed"];
+export const presentations = ["response", "slideshow"];
+
+// Une entrée peut viser les identifiants modifiés, ou les positions si la série
+// ne publie pas d'identifiant. Sans filtre, chaque question est examinée.
+export const suites = [
+  { id: "g1", module: "dnb/automatismes_dnb_entrainement_01" },
+  { id: "p1", module: "dnb/automatismes_dnb_entrainement_01_pro" },
+  { id: "g2", module: "dnb/automatismes_dnb_entrainement_02" },
+  { id: "sud", module: "dnb/amerique_du_sud_novembre_2026_gen" },
+  { id: "ref1", module: "dnb/sujet_de_reference_num_1_septembre_2026_gen", filter: ["q6"] },
+  { id: "ref2", module: "dnb/sujet_de_reference_num_2_septembre_2026_gen", filter: ["q1", "q2", "q5", "q7"] },
+  { id: "perso", build: customBank },
+  { id: "stats", module: "statistiques" },
+  { id: "arrondis", module: "arrondis_nombres_decimaux" },
+  { id: "tableur", module: "formules_tableur", spreadsheet: true },
+  { id: "longueurs", module: "perimetres_et_longueurs", filter: ["q5"] },
+  { id: "scientifique", module: "puissances/ecriture_scientifique" },
+  { id: "reperage", module: "reperage/reperage_repere_orthonorme" },
+  { id: "vitesse", module: "vitesse_moyenne" }
+];
+
+export const parameterCases = [
+  { id: "variantes", build: parameterBank },
+  { id: "tableur-vertical", build: verticalSpreadsheet, spreadsheet: true }
+];
+
+export function seeded(seed) {
+  return () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 2 ** 32;
+  };
+}
+
+export async function buildCase(suite, seed) {
+  const saved = Math.random;
+  Math.random = seeded(seed);
+  try {
+    if (suite.build) return suite.build(seed);
+    // Deux anciens modules tirent tout ou partie de leurs données à l'import.
+    // Une URL par graine rend également ces cas reproductibles dans Node.
+    const url = new URL(`../../exercices/${suite.module}.js`, import.meta.url);
+    url.searchParams.set("mathjax-fixture", String(seed));
+    const module = await import(url);
+    const exercise = module.default;
+    const questions = exercise.drawSession?.(seed).questions ??
+      exercise.generateQuestions?.(Math.random) ?? exercise.questions;
+    if (!Array.isArray(questions) || !questions.length) throw new Error(`Banque vide : ${suite.id}`);
+    return { ...exercise, questions: questions.map((question, index) => ({ ...question, id: question.id ?? `q${index + 1}` })) };
+  } finally {
+    Math.random = saved;
+  }
+}
+
+function customBank(seed) {
+  return {
+    title: "Automatismes DNB — Série personnalisée",
+    preserveQcmOrder: true,
+    evaluationPrintStyles: customDnbPilotPrintStyles,
+    archivePrintStyles: customDnbPilotPrintStyles,
+    questions: customDnbQuestionGenerators.map((model, index) => ({
+      ...model.generate(seeded(seed + index * 100)), id: model.id
+    }))
+  };
+}
+
+function parameterBank(seed) {
+  const builders = [
+    ["angle-decimal", createAngleGenerator("supplementary", {
+      calculationProfile: "written-hard", measures: [83.47], requireDegree: false, explain: false
+    })],
+    ["complement-decimal", createAngleGenerator("complementary", { calculationProfile: "written-intermediate", measures: [27.6] })],
+    ["angle-egal", createAngleGenerator("supplementary", { measures: [90] })],
+    ["divisibilite-aucun", createDivisibilityGenerator({ allowNone: true, min: 1001, max: 1001, divisors: [2, 3, 5, 9, 10] })],
+    ["divisibilite-dix", createDivisibilityGenerator({ min: 1020, max: 1020, divisors: [2, 3, 5, 9, 10] })],
+    ["fraction-entiere", createFractionOperationGenerator({ allowedOperations: ["divide"], equalProbabilities: { divide: 1 } })],
+    ["fraction-equivalente", createFractionOperationGenerator({ requireIrreducible: false, acceptIntegerAnswer: false })],
+    ["fraction-negative", createFractionOperationGenerator({
+      numerators: [-2, 3], denominators: [5], allowNegativeOperands: true, equalProbabilities: { multiply: 0 }
+    })],
+    ["pythagore-texte", createPythagorasGenerator({ showFigure: false, rightAnglePosition: 1, allowTransposedEquality: true })],
+    ["scratch-six", createScratchNumberGenerator({
+      sequence: ["add", "subtract", "multiply", "divide", "square", "cube"], initial: [4], defaultOperands: [2],
+      minFinal: -100000, maxFinal: 100000
+    })],
+    ["scratch-decimal", createScratchNumberGenerator({
+      calculationProfile: "written-intermediate", sequence: ["add", "divide", "cube"], initial: [2.5],
+      operands: { add: [2.5], divide: [2] }, maxDecimals: 3
+    })],
+    ["pro-pythagore-oui", () => createPythagorasClassificationQuestion(() => 0.1)],
+    ["pro-pythagore-non", () => createPythagorasClassificationQuestion(() => 0.9)],
+    ["pro-probabilite-sac", createMarbleProbabilityQuestion]
+  ];
+  return {
+    title: "Variantes DNB", correctionMode: "progressive", preserveQcmOrder: true,
+    questions: builders.map(([id, build], index) => {
+      const question = build(seeded(seed + index * 100));
+      const wrap = html => `<div class="dnb-pilot-question">${html}</div>`;
+      return {
+        ...question, id,
+        question: typeof question.question === "string" ? wrap(question.question)
+          : Object.fromEntries(Object.entries(question.question).map(([mode, html]) => [mode, wrap(html)]))
+      };
+    })
+  };
+}
+
+function verticalSpreadsheet(seed) {
+  return {
+    title: "Formules de tableur — orientation verticale", correctionMode: "answer-only",
+    questions: Array.from({ length: 10 }, (_, index) => createSpreadsheetQuestion(index + 1, seeded(seed + index), "vertical"))
+  };
+}
+
+export function fieldsFor(question, mode) {
+  return mode === "direct" ? (question.answerFields ?? []).flatMap(field => [field.label, ...(field.options ?? []).map(option => option.label)]) : [];
+}
+
+export function fragmentsFor(question, mode, selected) {
+  const statement = getQuestionText(question, mode);
+  const correction = getDisplayAnswer(question, mode, selected);
+  const choices = mode === "qcm" && !question.answerCheckboxes && !question.qcmPoints
+    ? (question.qcmAnswersOrder ?? question.possible_answers ?? []).map(value => formatQCMAnswer(value, question)) : [];
+  const descriptor = question.progressiveCorrection;
+  return { statement, correction, choices, fields: fieldsFor(question, mode),
+    steps: descriptor?.steps?.map(step => step.html).filter(html => html != null) ?? [],
+    conclusion: descriptor?.conclusion };
+}
+
+export function sourceSurfaces(question, mode, options) {
+  const { statement, correction, choices, fields, steps, conclusion } = fragmentsFor(question, mode);
+  const output = {};
+  const labels = [...statement.matchAll(/<label\b[^>]*>([\s\S]*?)<\/label>/gi)];
+  output.statement = sourceManifest(statement.replace(/<label\b[^>]*>[\s\S]*?<\/label>/gi, ""), options);
+  for (const [prefix, items] of [["checkbox", labels.map(match => match[1])], ["choice", choices], ["field", fields], ["step", steps]]) {
+    items.forEach((html, index) => { output[`${prefix}:${index + 1}`] = sourceManifest(html, options); });
+  }
+  if (correction != null) output.correction = sourceManifest(correction, options);
+  if (conclusion != null) output.conclusion = sourceManifest(conclusion, options);
+  return output;
+}

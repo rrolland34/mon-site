@@ -35,6 +35,50 @@ suites qui peuvent exiger des variables d'environnement propres à leur scénari
 Les résultats, captures, journaux et PDF sont écrits dans `output/`, exclu de Git.
 Les témoins nécessaires sont conservés sous `tests/fixtures/` et sont versionnés.
 
+## Conformité MathJax des contenus pédagogiques
+
+Les tests du détecteur restent indépendants de la dette actuelle du catalogue.
+Ils couvrent la prose HTML ou hybride, un contenu attendu disparu, le rendu des
+figures, des blocs Scratch, des contrôles et les formules de tableur en Latin
+Modern Mono.
+
+```powershell
+node --test tests/mathJaxConformity.test.mjs
+node --test tests/mathJaxConformityBrowser.test.mjs
+```
+
+Les contrôles suivants qualifient les contenus réels. Le contrôle source
+inspecte le HTML produit pour les graines de la fixture, sans Chromium. Le
+contrôle navigateur passe par le lecteur à 320, 375 et 1 440 px et effectue la
+comparaison avec le contenu attendu. Le contrôle PDF passe par les trois exports
+réels, contrôle le DOM prêt à imprimer et vérifie le format A4 du PDF en mémoire.
+Les suites existantes de pagination et de restitution des figures restent
+complémentaires.
+
+```powershell
+node tests/helpers/checkMathJaxConformity.mjs source
+node tests/helpers/checkMathJaxConformity.mjs browser
+node tests/helpers/checkMathJaxConformity.mjs pdf
+```
+
+Ces commandes renvoient 1 lorsqu’elles constatent des écarts et 2 en cas
+d’échec de la sonde navigateur ou d’export. Les écarts constatés lors de l’audit
+restent signalés. Pour rejouer un sous-ensemble, utiliser `--suite perso`,
+`--seed 17` et, pour le lecteur, `--width 320`. Les options sont répétables.
+`--output` enregistre le rapport JSON dans un dossier choisi hors du dépôt et
+des dossiers synchronisés. Son dossier parent doit déjà exister. Pour Chromium,
+utiliser les mêmes variables Playwright que les autres suites.
+
+Pour ajouter un cas, enregistrer la route dans
+[la fixture commune](fixtures/mathJaxCases.mjs), choisir des graines et fournir
+une fabrique déterministe pour chaque branche pédagogique particulière.
+Prévoir un témoin indépendant des éléments essentiels du contenu, puis lancer
+le contrôle source ciblé. Rejouer le lecteur et les exports lorsque le
+présentateur, les choix, un support ou la correction changent. Les exceptions
+portent sur les éléments natifs eux-mêmes. Le marquage `spreadsheet` concerne
+une série tableur et protège le code et la grille native sans exempter son
+énoncé ni ses explications.
+
 ## Distribution de Q3
 
 ```powershell

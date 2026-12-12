@@ -30,20 +30,71 @@ Avant toute intervention, examiner les fichiers concernés et leurs dépendances
 
 ## 3. Conventions mathématiques
 
-### 3.1. Affichage MathJax
+### 3.1. Affichage intégral en MathJax
 
-Les expressions mathématiques des énoncés, des propositions QCM et des corrections doivent être composées en MathJax.
+L'intégralité du contenu pédagogique des questions doit être composée en MathJax, et non uniquement les expressions mathématiques.
+
+Cette règle concerne :
+
+Les énoncés complets, y compris les phrases et les consignes.
+
+Les propositions des QCM, y compris les propositions textuelles.
+
+Les libellés pédagogiques associés aux contrôles de réponse.
+
+Les corrections statiques.
+
+Les corrections progressives.
+
+Les explications et les démonstrations mathématiques.
+
+Utiliser \text{...} pour les parties textuelles au sein des expressions MathJax.
+
+Privilégier un bloc MathJax unique pour chaque énoncé, proposition ou étape de correction, en permettant un retour naturel à la ligne.
+
+Ne pas juxtaposer du texte HTML et des fragments MathJax pour constituer une même phrase pédagogique.
 
 Conventions :
-- Utiliser `String.raw` lorsque cela facilite l'écriture des expressions TeX en JavaScript.
-- Privilégier `\dfrac` pour les fractions.
-- Utiliser `{,}` pour les virgules décimales dans les expressions mathématiques.
-- Respecter les espaces des milliers.
-- Conserver les zéros significatifs des écritures décimales.
-- Éviter les expressions mathématiques réparties entre plusieurs fragments HTML.
-- Ne pas afficher de commandes TeX brutes.
 
-Les contrôles interactifs, boutons, champs de saisie et messages généraux de l'interface restent en HTML.
+Utiliser String.raw lorsque cela facilite l'écriture des expressions TeX en JavaScript.
+
+Privilégier \dfrac pour les fractions.
+
+Utiliser {,} pour les virgules décimales dans les expressions mathématiques.
+
+Respecter les espaces des milliers.
+
+Conserver les zéros significatifs lorsqu'ils présentent un intérêt pédagogique.
+
+Respecter les conventions typographiques mathématiques.
+
+Ne pas afficher de commandes TeX brutes.
+
+Garantir une typographie homogène entre le texte et les expressions mathématiques.
+
+Préserver la lisibilité et le retour à la ligne sur les petits écrans.
+
+Les éléments structurels HTML, les figures SVG, les blocs Scratch, les tableaux, les contrôles interactifs, les boutons, les champs de saisie et les messages généraux de l'interface conservent leurs mécanismes de rendu appropriés.
+
+Cette exception ne dispense pas de composer en MathJax les contenus pédagogiques textuels et mathématiques associés à ces éléments, lorsque cela est techniquement applicable.
+
+Réutiliser en priorité les mécanismes de présentation MathJax déjà établis lors du chantier d'harmonisation des automatismes.
+
+Toute création ou adaptation d'un générateur doit faire l'objet d'une vérification explicite de la conformité à cette règle, dans le lecteur et dans les exports PDF.
+
+La seule présence d'éléments MathJax dans un énoncé ne constitue pas une preuve de conformité.
+
+#### Exception spécifique aux séries tableur
+
+Les formules de tableur doivent conserver leur rendu spécifique en police Latin Modern Mono, qu'elles apparaissent dans les énoncés, les propositions QCM ou les corrections.
+
+Ne pas convertir les formules de tableur, les cellules et les tableaux natifs en MathJax.
+
+Les énoncés, les consignes, les explications et les expressions mathématiques accompagnant ces éléments restent intégralement composés en MathJax.
+
+Préserver les mécanismes de rendu et les réglages typographiques spécifiques aux séries tableur, dans le lecteur comme dans les exports PDF.
+
+Les tests automatisés de conformité MathJax doivent prendre explicitement en compte cette exception et ne pas signaler ces contenus comme des anomalies.
 
 ### 3.2. Rigueur mathématique
 
@@ -317,6 +368,32 @@ Placer toute copie temporaire du dépôt utilisée pour les tests dans un dossie
 Ne jamais annoncer qu'un test a réussi s'il n'a pas réellement été exécuté.
 
 Distinguer les erreurs nouvelles des anomalies préexistantes.
+
+### 10.1. Contrôles automatisés de conformité MathJax
+
+Toute création ou adaptation d'une série, d'un générateur ou d'un composant de présentation doit être accompagnée des contrôles automatisés de conformité MathJax pertinents.
+
+Réutiliser les mécanismes de contrôle mutualisés documentés dans `tests/README.md`.
+
+Lors de la création ou de l'adaptation d'un générateur :
+
+- Enregistrer les modèles et les branches de présentation concernés dans les fixtures de conformité.
+- Utiliser des graines reproductibles.
+- Fournir des témoins indépendants des contenus pédagogiques attendus.
+- Vérifier les énoncés, les consignes, les propositions, les libellés pédagogiques et les corrections statiques et progressives.
+- Exécuter systématiquement le contrôle rapide des sources sur les contenus concernés.
+- Exécuter les contrôles Chromium et PDF pertinents lorsque la présentation pédagogique est créée ou modifiée.
+- Vérifier les consommateurs des composants partagés susceptibles d'être affectés.
+
+Respecter strictement les exceptions définies dans la section 3.1, notamment le rendu spécifique des séries tableur en police Latin Modern Mono.
+
+Ne jamais affaiblir les assertions, supprimer un contrôle ou ajouter une exception injustifiée dans le seul but de faire réussir les tests.
+
+Toute modification du détecteur de conformité doit être accompagnée de tests vérifiant son efficacité sur des contenus conformes et non conformes.
+
+Effectuer une campagne complète de conformité du catalogue avant toute publication importante.
+
+Les tests automatisés complètent la validation mathématique, pédagogique et visuelle. Ils ne s'y substituent pas.
 
 ## 11. Organisation des chantiers
 
