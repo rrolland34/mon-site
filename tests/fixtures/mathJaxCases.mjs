@@ -5,6 +5,7 @@ import { customDnbQuestionGenerators, customDnbPilotPrintStyles } from "../../ex
 import { createAngleGenerator } from "../../exercices/generators/supplementaryAngle.js";
 import { createDivisibilityGenerator } from "../../exercices/generators/divisibilityCriteria.js";
 import { createFractionOperationGenerator } from "../../exercices/generators/fractionMultiplication.js";
+import { createFractionSumGenerator } from "../../exercices/generators/fractionSum.js";
 import { createPythagorasGenerator } from "../../exercices/generators/pythagorasEquality.js";
 import { createScratchNumberGenerator } from "../../exercices/generators/scratchSquareProduct.js";
 import { createMarbleProbabilityQuestion, createPythagorasClassificationQuestion } from "../../exercices/generators/dnbProfessionalTrainingQuestions.js";
@@ -37,6 +38,7 @@ export const suites = [
 
 export const parameterCases = [
   { id: "variantes", build: parameterBank },
+  { id: "fractions-sommes-variantes", build: fractionSumVariants },
   { id: "tableur-vertical", build: verticalSpreadsheet, spreadsheet: true }
 ];
 
@@ -125,6 +127,45 @@ function verticalSpreadsheet(seed) {
     ...spreadsheet,
     title: "Formules de tableur — orientation verticale",
     questions: Array.from({ length: 10 }, (_, index) => createSpreadsheetQuestion(index + 1, seeded(seed + index), "vertical"))
+  };
+}
+
+function fractionSumVariants(seed) {
+  const signed = { allowNegativeOperands: true, allowNegativeResult: true };
+  const variants = [
+    ["addition-memes-denominateurs", {
+      allowedOperations: ["add"], allowedDenominators: [4], numeratorRange: [1, 1],
+      requireSimplification: true, allowIntegerResult: false
+    }],
+    ["soustraction-multiple", {
+      ...signed, allowedOperations: ["subtract"], denominatorRelations: ["multiple"], signPatterns: ["+-"],
+      allowedDenominators: [3, 6], requireIrreducible: false
+    }],
+    ["soustraction-premiers-entre-eux", {
+      ...signed, allowedOperations: ["subtract"], denominatorRelations: ["coprime"], signPatterns: ["-+"],
+      allowedDenominators: [4, 5]
+    }],
+    ["addition-diviseur-commun", {
+      ...signed, allowedOperations: ["add"], denominatorRelations: ["non-coprime"], signPatterns: ["--"],
+      allowedDenominators: [8, 12], calculationProfile: "written-easy"
+    }],
+    ["addition-second-negatif", {
+      ...signed, allowedOperations: ["add"], denominatorRelations: ["coprime"], signPatterns: ["+-"],
+      allowedDenominators: [4, 5], allowIntegerResult: false
+    }],
+    ["resultat-entier", { allowedOperations: ["add"], allowedDenominators: [3], numeratorRange: [3, 3], irreducibleOperands: false }],
+    ["resultat-nul-fractionnaire", {
+      allowedOperations: ["subtract"], allowedDenominators: [7], numeratorRange: [2, 2],
+      allowZeroResult: true, allowIntegerResult: false, requireIrreducible: false
+    }]
+  ];
+  return {
+    title: "Addition et soustraction de fractions — variantes",
+    correctionMode: "progressive", preserveQcmOrder: true,
+    questions: variants.map(([id, parameters], index) => {
+      const question = createFractionSumGenerator(parameters)(seeded(seed + index * 100));
+      return { ...question, id, correctionLabel: "Réponse :" };
+    })
   };
 }
 

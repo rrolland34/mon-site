@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { createDnbBank, getDnbDomains, getDnbPools, generateDnbSeries } from "../core/dnbGenerator.js";
 import { getDnbSources } from "../core/exerciseLoader.js";
 import { customDnbQuestionGenerators } from "../exercices/generators/dnbCustomQuestionGenerators.js";
@@ -18,9 +19,9 @@ function seeded(state) {
 }
 
 for (const [profiles, counts] of [
-  [["Générale"], [114, 7, 107]],
-  [["Professionnelle"], [53, 7, 46]],
-  [["Générale", "Professionnelle"], [160, 7, 153]]
+  [["Générale"], [116, 9, 107]],
+  [["Professionnelle"], [55, 9, 46]],
+  [["Générale", "Professionnelle"], [162, 9, 153]]
 ]) {
   for (const [index, nature] of ["all", "random", "fixed"].entries()) {
     test(`réservoir ${profiles.join(" + ")} / ${nature}`, () => {
@@ -145,10 +146,11 @@ test("Recommencer renouvelle chaque modèle sans nouveau choix ni changement d�
   }
 });
 
-test("les sept modèles ont une identité stable, des métadonnées et une question complète", () => {
+test("les neuf modèles ont une identité stable, des métadonnées et une question complète", () => {
   assert.deepEqual(pilots.map(pilot => pilot.id), [
     "dnb.supplementary-angle", "dnb.divisibility-criteria", "dnb.fraction-multiplication",
-    "dnb.pythagoras-equality", "dnb.scratch-square-product", "dnb.complementary-angle", "dnb.fraction-division"
+    "dnb.pythagoras-equality", "dnb.scratch-square-product", "dnb.complementary-angle", "dnb.fraction-division",
+    "dnb.fraction-addition", "dnb.fraction-subtraction"
   ]);
   for (const pilot of pilots) {
     assert.equal(pilot.nature, "random");
@@ -172,6 +174,19 @@ test("les sept modèles ont une identité stable, des métadonnées et une quest
   }
 });
 
+test("les sept modèles historiques conservent leurs données, choix, corrections et consommation aléatoire", () => {
+  const previous = pilots.slice(0, 7).map(model =>
+    [model.id, [0, 17, 2026, 98765, 2434534].map(seed => {
+      const random = seeded(seed);
+      let consumed = 0;
+      const question = model.generate(() => { consumed++; return random(); });
+      return { question, consumed };
+    })]);
+  // Témoin du commit 298af637 avant l'intégration de la somme de fractions.
+  assert.equal(createHash("sha256").update(JSON.stringify(previous)).digest("hex"),
+    "f655a1c42e25d24d5e1ed546cf1f48480031e4c8015938dc96510b369d9f735f");
+});
+
 test("l’import et le filtrage ne tirent rien et l’import préalable conserve le flux des autres séries", () => {
   const script = `
     const {createHash} = await import("node:crypto");
@@ -192,9 +207,12 @@ test("l’import et le filtrage ne tirent rien et l’import préalable conserve
       if (calls) throw Error("Tirage à la lecture des métadonnées");
     }
     const { loadExercise, getDnbSources } = await import("./core/exerciseLoader.js");
-    const trainings = ["01", "02", "01_pro"].map(name =>
-      loadExercise("automatismes_dnb_entrainement_" + name).drawSession(17).questions);
+    const trainings = ["01", "02", "01_pro"].map(name => [17, 2026, 98765].map(seed =>
+      loadExercise("automatismes_dnb_entrainement_" + name).drawSession(seed).questions));
     const content = createHash("sha256").update(JSON.stringify({ sources: getDnbSources(), trainings })).digest("hex");
+    if (content !== "840bf6047a8bdf64b0847c75cada70aa7d7caab386254ae261ec567d32236065") {
+      throw Error("Tirages historiques différents du témoin 298af637.");
+    }
     console.log(JSON.stringify({ calls, state, content }));
   `;
   const run = name => execFileSync(process.execPath, ["--input-type=module", "-e", script, name], {

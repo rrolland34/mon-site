@@ -5,6 +5,7 @@ import { createRequire } from "node:module";
 import { execFileSync } from "node:child_process";
 import { extname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { tmpdir } from "node:os";
+import { getCorrectQCMAnswer } from "../core/answerEvaluation.js";
 import { renderedMathJaxProse } from "./helpers/dnbMathJaxProse.mjs";
 
 const require = createRequire(import.meta.url);
@@ -87,6 +88,7 @@ async function draw(page, mixedNatures) {
   for (const [domain, subtitle] of [
     ["Géométrie", "Angle supplémentaire"], ["Géométrie", "Angle complémentaire"], ["Géométrie", "Égalité de Pythagore"],
     ["Arithmétique", "Critères de divisibilité"], ["Calcul numérique", "Produit de fractions"], ["Calcul numérique", "Quotient de fractions"],
+    ["Calcul numérique", "Addition de fractions"], ["Calcul numérique", "Soustraction de fractions"],
     ["Algorithmique et programmation", "Programme Scratch"]
   ]) await chooseSubdomain(page, domain, subtitle);
   if (mixedNatures) await chooseSubdomain(page, "Fonctions", "Image par une fonction affine");
@@ -137,9 +139,9 @@ test("panneau DNB : les neuf capacités, seuils, sélections masquées et mémoi
       assert.equal(await page.locator(".dnb-generate").isEnabled(), n > 0);
     };
     for (const [general, professional, counts] of [
-      [true, false, [114, 7, 107]],
-      [true, true, [160, 7, 153]],
-      [false, true, [53, 7, 46]]
+      [true, false, [116, 9, 107]],
+      [true, true, [162, 9, 153]],
+      [false, true, [55, 9, 46]]
     ]) {
       if (general) await profile(page, "Générale").check();
       if (professional) await profile(page, "Professionnelle").check();
@@ -158,8 +160,8 @@ test("panneau DNB : les neuf capacités, seuils, sélections masquées et mémoi
     await page.locator(".dnb-select-all").click();
     await range(page, "dnb-count", 21);
     await nature(page, "random");
-    await capacity(7);
-    assert.equal(await page.locator("#dnb-count").inputValue(), "7");
+    await capacity(9);
+    assert.equal(await page.locator("#dnb-count").inputValue(), "9");
     await nature(page, "fixed");
     assert.equal(await page.locator("#dnb-count").inputValue(), "21");
     await page.locator(".dnb-select-none").click();
@@ -189,8 +191,10 @@ async function answer(page, question, mode) {
     assert.ok(await page.locator("#question .answer-checkboxes input").evaluateAll(nodes => nodes.every(node => node.matches(":disabled"))));
   } else if (mode === "qcm") {
     const buttons = page.locator("#qcm-buttons button");
-    const correct = String(question.qcmAnswer ?? question.answers[0]);
-    await buttons.nth(question.qcmAnswersOrder.map(String).indexOf(correct)).click();
+    const correct = String(getCorrectQCMAnswer({ question }));
+    const position = question.qcmAnswersOrder.map(String).indexOf(correct);
+    assert.ok(position >= 0, `Proposition correcte introuvable pour ${question.id} : ${correct}`);
+    await buttons.nth(position).click();
     await page.locator("#submit").click();
   } else {
     const field = page.locator("#user-answer");
@@ -308,7 +312,7 @@ for (const width of [320, 375, 1440]) {
           await draw(page, false);
           await start(page, mode, presentation);
           const initial = await readSession(page);
-          assert.equal(initial.questions.length, 7);
+          assert.equal(initial.questions.length, 9);
           for (const [i, question] of initial.questions.entries()) {
             const state = await readSession(page);
             assert.equal(state.index, i);
@@ -364,18 +368,26 @@ test("deux redémarrages successifs par nature, modalité et présentation", opt
           await reset(page);
           await nature(page, kind);
           if (kind !== "random") await chooseSubdomain(page, "Fonctions", "Image par une fonction affine");
-          if (kind !== "fixed") await chooseSubdomain(page, "Géométrie", "Angle supplémentaire");
+          if (kind !== "fixed") {
+            await chooseSubdomain(page, "Calcul numérique", "Addition de fractions");
+            await chooseSubdomain(page, "Calcul numérique", "Soustraction de fractions");
+          }
+          await range(page, "dnb-count", "max");
           await page.locator(".dnb-generate").click();
           await start(page, mode, presentation);
           for (let round = 0; round < 3; round++) {
-            const count = (await readSession(page)).questions.length;
-            assert.equal(count, kind === "all" ? 2 : 1);
+            const { questions: selection } = await readSession(page);
+            const count = selection.length;
+            assert.equal(count, { fixed: 1, random: 2, all: 5 }[kind]);
+            assert.deepEqual(selection.filter(q => q.dataNature === "random").map(q => q.id).sort(), kind === "fixed" ? []
+              : ["dnb.fraction-addition", "dnb.fraction-subtraction"]);
             for (let position = 0; position < count; position++) {
               const { questions, index, mode } = await readSession(page);
               assert.equal(index, position);
               if (presentation === "response") {
                 await answer(page, questions[index], mode);
-                assert.equal((await readSession(page)).score, position + 1);
+                assert.equal((await readSession(page)).score, position + 1,
+                  `${kind} / ${mode} / ${presentation} / essai ${round + 1} / ${questions[index].id}`);
                 if (position + 1 < count) {
                   await page.evaluate(() => document.activeElement.blur());
                   await page.keyboard.press("Enter");
@@ -486,7 +498,7 @@ test("neuf PDF A4 de la série personnalisée, exactement les questions et l’o
       await reset(page);
       await draw(page, true);
       const drawn = (await readSession(page)).drawn;
-      assert.equal(drawn.filter(q => q.dataNature === "random").length, 7);
+      assert.equal(drawn.filter(q => q.dataNature === "random").length, 9);
       assert.ok(drawn.some(q => q.dataNature !== "random"));
       await start(page, mode, "slideshow");
       for (let round = 0; round < 2; round++) {

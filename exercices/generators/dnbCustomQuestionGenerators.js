@@ -1,13 +1,24 @@
 import { createAngleGenerator } from "./supplementaryAngle.js";
 import { createDivisibilityGenerator } from "./divisibilityCriteria.js";
 import { createFractionOperationGenerator } from "./fractionMultiplication.js";
+import { createFractionSumGenerator } from "./fractionSum.js";
 import { createPythagorasGenerator } from "./pythagorasEquality.js";
 import { createScratchNumberGenerator } from "./scratchSquareProduct.js";
 import { calculationProfiles } from "./calculationProfiles.js";
+import { pick } from "./generatedQuestion.js";
 
 const profiles = Object.freeze(["Générale", "Professionnelle"]);
 const dnbCalculationProfiles = Object.freeze(calculationProfiles.filter(profile => profile !== "calculator"));
 const dnbCalculation = Object.freeze({ calculationProfile: "written-easy" });
+const dnbSumProfiles = Object.freeze(["mental", "written-easy"]);
+
+function createDnbFractionSum(operation) {
+  const generators = dnbSumProfiles.map(calculationProfile => createFractionSumGenerator({
+    calculationProfile, allowedOperations: [operation], allowImproperFractions: true,
+    allowNegativeOperands: true, allowNegativeResult: true
+  }));
+  return random => pick(generators, random)(random);
+}
 
 function pilot(id, title, subtitle, configure, supportedProfiles) {
   let build;
@@ -44,7 +55,11 @@ export const customDnbQuestionGenerators = Object.freeze([
   pilot("dnb.complementary-angle", "Géométrie", "Angle complémentaire",
     () => createAngleGenerator("complementary", dnbCalculation), dnbCalculationProfiles),
   pilot("dnb.fraction-division", "Calcul numérique", "Quotient de fractions",
-    () => createFractionOperationGenerator({ ...dnbCalculation, allowedOperations: ["divide"] }), dnbCalculationProfiles)
+    () => createFractionOperationGenerator({ ...dnbCalculation, allowedOperations: ["divide"] }), dnbCalculationProfiles),
+  pilot("dnb.fraction-addition", "Calcul numérique", "Addition de fractions",
+    () => createDnbFractionSum("add"), dnbSumProfiles),
+  pilot("dnb.fraction-subtraction", "Calcul numérique", "Soustraction de fractions",
+    () => createDnbFractionSum("subtract"), dnbSumProfiles)
 ]);
 
 export const customDnbPilotPrintStyles = `
