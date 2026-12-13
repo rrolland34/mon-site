@@ -8,6 +8,7 @@ import { formatCoordinatesAnswer } from '../coordinatesPresentation.js';
 import { decimalFractionPrompt } from '../decimalFractionPresentation.js';
 import { formatPowersAnswer } from '../powersPresentation.js';
 import { formatSpeedTimeAnswer } from '../speedTimePresentation.js';
+import { remediationMathPresentation as presentText } from '../remediationMathPresentation.js';
 import { createOrthonormalPlane, createQCMCoordinates, figureConfig, generateCoordinatePoint } from './coordinateReading.js';
 import { median } from './median.js';
 import { createPythagorasConverseExercise } from './pythagorasConverseGenerator.js';
@@ -51,11 +52,11 @@ export function createCoordinateReadingQuestion(random) {
   const choices = createQCMCoordinates(point, givenPoint.name);
   return question('q1', random, {
     title: 'Repérage', subtitle: 'Coordonnées d’un point',
-    questionText: `Déterminer les coordonnées du point ${math(String.raw`\mathrm{A}`)} placé dans le repère.`,
+    questionText: presentText(`Déterminer les coordonnées du point ${math(String.raw`\mathrm{A}`)} placé dans le repère.`),
     figure: createOrthonormalPlane(), figureConfig, givenPoint, exportCartesianFigure: true,
     answer: choices[0], choices, formatChoice: formatCoordinatesAnswer,
     answerRule: { type: 'coordinates', valueRule: { type: 'integer' } },
-    correction: `L’abscisse de ${math(String.raw`\mathrm{A}`)} est ${math(point.x)} et son ordonnée est ${math(point.y)}.<br>Donc ${formatCoordinatesAnswer(choices[0])}.`,
+    correction: presentText(`L’abscisse de ${math(String.raw`\mathrm{A}`)} est ${math(point.x)} et son ordonnée est ${math(point.y + '.')}<br>Donc ${formatCoordinatesAnswer(choices[0])}.`),
     sourceData: point
   });
 }
@@ -92,9 +93,9 @@ export function createFourNoteMedianQuestion(random) {
     .filter(value => value >= 0 && value <= 20))].slice(0, 4);
   return question('q3', random, {
     title: 'Statistiques', subtitle: 'Médiane',
-    questionText: `Voici quatre notes ${math(list(notes) + '.')}<br>Quelle est la médiane de cette série&nbsp;?`,
+    questionText: presentText(`Voici quatre notes ${math(list(notes) + '.')}<br>Quelle est la médiane de cette série\u00a0?`),
     answer: result, answerRule: exactDecimal, choices, formatChoice: value => math(number(value)),
-    correction: `Dans l’ordre croissant, on obtient ${math(list(sorted) + '.')}<br>La médiane est ${math(String.raw`\dfrac{${a}+${b}}{2}=${number(result)}.`)}`,
+    correction: presentText(`Dans l’ordre croissant, on obtient ${math(list(sorted) + '.')}<br>La médiane est ${math(String.raw`\dfrac{${a}+${b}}{2}=${number(result)}.`)}`),
     sourceData: { notes, result }
   });
 }
@@ -114,9 +115,9 @@ export function createLargeIntegerScientificQuestion(random, bank = scientificEx
   const value = answerRule.expectedValue;
   return question('q4', null, {
     title: 'Calcul numérique', subtitle,
-    questionText: `Quelle est l’écriture scientifique de ${math(number(value))}&nbsp;?`,
+    questionText: presentText(`Quelle est l’écriture scientifique de ${math(number(value) + String.raw`\;?`)}`),
     answer, answerRule, choices, correctChoice: answer, formatChoice: formatPowersAnswer, inputTools,
-    correction: `On déplace la virgule de ${math(exponent)} rangs vers la gauche.<br>On obtient ${math(String.raw`${number(coefficient)}\times 10^{${exponent}}.`)}`,
+    correction: presentText(`On déplace la virgule de ${math(exponent)} rangs vers la gauche.<br>On obtient ${math(String.raw`${number(coefficient)}\times 10^{${exponent}}.`)}`),
     sourceData: { coefficient, exponent, value }
   });
 }
@@ -134,7 +135,7 @@ const fractionProbability = {
 
 export function createMarbleProbabilityQuestion(random, bank = marbleCounts, {
   container = 'Un sac opaque', singular = 'bille', colors: palette = colors,
-  present = html => html
+  present = presentText
 } = {}) {
   const counts = melangerTableau(choose(bank, random), random);
   const colorIndex = integer(0, 2, random);
@@ -152,7 +153,7 @@ export function createMarbleProbabilityQuestion(random, bank = marbleCounts, {
   }
   const description = counts.map((count, index) =>
     `${math(count)} ${singular}${count > 1 ? 's' : ''} ${palette[index]}${count > 1 ? 's' : ''}`);
-  const prompt = `${container} contient ${description[0]}, ${description[1]} et ${description[2]}, indiscernables au toucher.<br>On tire une ${singular} au hasard. Quelle est la probabilité d’obtenir une ${singular} ${palette[colorIndex]}&nbsp;?`;
+  const prompt = `${container} contient ${description[0]}, ${description[1]} et ${description[2]}, indiscernables au toucher.<br>On tire une ${singular} au hasard. Quelle est la probabilité d’obtenir une ${singular} ${palette[colorIndex]}\u00a0?`;
   return question('q5', random, {
     title: 'Probabilités', subtitle: `Tirage d’une ${singular}`,
     questionText: { direct: present(prompt + '<br>Donner la réponse sous forme de fraction.'), qcm: present(prompt) },
@@ -167,9 +168,11 @@ const rightTriangles = [[3, 4, 5], [6, 8, 10]];
 const otherTriangles = [[3, 4, 6], [6, 8, 9]];
 const verticesABC = ['A', 'B', 'C'];
 const triangleChoices = ['A', 'B', 'C', 'non rectangle'];
-const triangleChoiceText = value => value === 'non rectangle'
-  ? `Le triangle ${math(String.raw`\mathrm{ABC}`)} n’est pas rectangle.`
-  : `Le triangle ${math(String.raw`\mathrm{ABC}`)} est rectangle en ${math(String.raw`\mathrm{${value}}`)}.`;
+const triangleChoiceText = value => {
+  const verdict = value === 'non rectangle' ? String.raw`\text{n’est pas rectangle.}`
+    : String.raw`\text{est rectangle en }\mathrm{${value}}.`;
+  return `${math(String.raw`\text{Le triangle }\mathrm{ABC}`)} ${math(verdict)}`;
+};
 
 export function createPythagorasClassificationQuestion(random, { right = rightTriangles, other = otherTriangles } = {}) {
   const answer = choose(triangleChoices, random);
@@ -198,14 +201,14 @@ export function createPythagorasClassificationQuestion(random, { right = rightTr
   return question('q6', random, {
     title: 'Géométrie', subtitle: 'Réciproque et contraposée de Pythagore',
     questionText: {
-      direct: statement + '<br>Donner le sommet de l’angle droit ou écrire « non rectangle ».',
-      qcm: statement + '<br>Que peut-on affirmer&nbsp;?'
+      direct: presentText(statement + '<br>Donner le sommet de l’angle droit ou écrire « non rectangle ».'),
+      qcm: presentText(statement + '<br>Que peut-on affirmer\u00a0?')
     },
     answers: isRight ? [answer, `en ${answer}`, `rectangle en ${answer}`, `ABC est rectangle en ${answer}`]
       : [answer, 'pas rectangle', 'ABC n’est pas rectangle', "ABC n'est pas rectangle"],
     choices: triangleChoices, correctChoice: answer, formatChoice: triangleChoiceText,
     answerRule: { type: 'symbolicExact' },
-    correction: `${proof[0].correct}<br>${proof[1].correct} et ${proof[2].correct}.<br>${proof[3].correct}. ${proof[4].correct} ${proof[5].correct}`,
+    correction: presentText(`${proof[0].correct}<br>${proof[1].correct} et ${proof[2].correct}.<br>${proof[3].correct}. ${proof[4].correct} ${proof[5].correct}`),
     sourceData: { bySide, isRight, answer }
   });
 }
@@ -219,12 +222,12 @@ export function createLitreConversionQuestion(random, bank = litreValues) {
   const from = measure(litres, String.raw`\mathrm{L}`);
   return question('q7', random, {
     title: 'Grandeurs et mesures', subtitle: 'Conversion de volumes',
-    questionText: `Convertir ${math(from)} en ${math(cubicMeters)}. Donner le résultat avec son unité.`,
+    questionText: presentText(`Convertir ${math(from)} en ${math(cubicMeters + '.')} Donner le résultat avec son unité.`),
     answer: `${result} m3`, choices: [result, litres / 100, litres / 10, litres / 10000],
     formatChoice: value => math(measure(value, cubicMeters)),
     answerRule: { type: 'volume', requiredUnit: 'm3', valueRule: { type: 'exactDecimal' } },
     inputTools: ['power'],
-    correction: `Comme ${math(String.raw`1\,\mathrm{m}^3=1\,000\,\mathrm{L}`)}, on divise par ${math(number(1000))}.<br>${math(`${from}=${measure(result, cubicMeters)}.`)}`,
+    correction: presentText(`Comme ${math(String.raw`1\,\mathrm{m}^3=1\,000\,\mathrm{L},`)} on divise par ${math(number(1000) + '.')}<br>${math(`${from}=${measure(result, cubicMeters)}.`)}`),
     sourceData: { litres, result }
   });
 }
@@ -247,9 +250,9 @@ export function createMotorwayDistanceQuestion(random, speeds = [60, 80, 100, 12
     : String.raw`\begin{gathered}${operation}\\{}=${speed}\times${Math.floor(duration)}+${speed / 2}=${number(result)}.\end{gathered}`;
   return question('q8', random, {
     title: 'Grandeurs et mesures', subtitle: 'Vitesse, distance et durée',
-    questionText: `Un automobiliste roule sur une autoroute à la vitesse moyenne de ${math(String.raw`${number(speed)}~\mathrm{km/h}.`)}<br>Combien de kilomètres parcourra-t-il en ${durations[index]}&nbsp;? Donner le résultat avec son unité.`,
+    questionText: presentText(`Un automobiliste roule sur une autoroute à la vitesse moyenne de ${math(String.raw`${number(speed)}~\mathrm{km/h}.`)}<br>Combien de kilomètres parcourra-t-il en ${durations[index]}\u00a0? Donner le résultat avec son unité.`),
     answers, answerRule, choices, formatChoice: formatSpeedTimeAnswer,
-    correction: `On multiplie la vitesse par la durée en heures.<br>${math(calculation)}<br>Il parcourt ${formatSpeedTimeAnswer(result + ' km')}.`,
+    correction: presentText(`On multiplie la vitesse par la durée en heures.<br>${math(calculation)}<br>Il parcourt ${formatSpeedTimeAnswer(result + ' km')}.`),
     sourceData: { speed, duration, result }
   });
 }
@@ -273,12 +276,12 @@ dire (regrouper [Le résultat est ] et (résultat))`;
     { active: ['square'], html: `« résultat » prend la valeur ${squareCalculation}.` },
     { active: ['multiply'], html: `« résultat » prend la valeur ${multiplication}.` },
     { active: ['say'], html: `Le lutin dit « Le résultat est ${math(result)} ».` }
-  ];
+  ].map(step => ({ ...step, html: presentText(step.html) }));
   const choices = [...new Set([result, square, start * multiplier, square + multiplier, start, result * 2])].slice(0, 4);
-  const correction = `On calcule ${squareCalculation}, puis ${multiplication}.<br>Le résultat affiché est ${math(result)}.`;
+  const correction = presentText(`On calcule ${squareCalculation}, puis ${multiplication}.<br>Le résultat affiché est ${math(result + '.')}`);
   return question('q9', random, {
     title: 'Algorithmique et programmation', subtitle: 'Programme Scratch',
-    questionText: `Quelle valeur retourne ce script lorsque le nombre choisi est ${math(start)}&nbsp;?`,
+    questionText: presentText(`Quelle valeur retourne ce script lorsque le nombre choisi est ${math(start + String.raw`\;?`)}`),
     figure: `<div class="dnb-pro-scratch"><pre class="blocks">${source}</pre></div>`,
     answer: result, answerRule: { type: 'integer', numberOnly: true }, choices,
     formatChoice: value => math(number(value)), correction,

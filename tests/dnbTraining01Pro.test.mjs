@@ -158,6 +158,13 @@ test('1 000 graines, exactitude des neuf questions et couverture des cas', () =>
           assert.ok(a + b > c && c <= 10);
           expected = a ** 2 + b ** 2 === c ** 2 ? 'ABC'.replace(new RegExp('[' + side + ']', 'g'), '') : 'non rectangle';
           assert.ok(correct(q, expected === 'non rectangle' ? 'pas rectangle' : 'en ' + expected));
+          const proof = q.display_answer.direct;
+          assert.ok(proof.includes(String.raw`[\mathrm{${side}}]`));
+          assert.ok(proof.includes(String.raw`\boxed{${c ** 2}}`));
+          assert.ok(proof.includes(String.raw`\boxed{${a ** 2 + b ** 2}}`));
+          assert.match(proof, expected === 'non rectangle' ? /\\neq.*contraposée/ : /réciproque.*est rectangle/);
+          const negativeChoice = q.qcmOptions.find(option => option.value === 'non rectangle');
+          assert.match(negativeChoice.text, /\\text\{[^}]*n’est pas rectangle\./);
           coverage.q6.add(expected);
           break;
         }

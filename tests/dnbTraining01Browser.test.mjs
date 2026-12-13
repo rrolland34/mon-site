@@ -382,6 +382,16 @@ async function checkTrainingPdf({ id, professional, second }) {
                 assert.match(await renderedMathJaxProse(popup.locator(".evaluation-question").nth(index)), /Indiquer toutes les bonnes réponses\./);
               }
               if (second && section.scratch) assert.ok(index >= 5);
+              if (!professional && !second && variant !== 'statement') {
+                const question = state.questions[index];
+                if (question.id === 'q3' || question.id === 'q6') {
+                  const annotation = question.id === 'q3' ? '.training-pool' : '.training-translation';
+                  const answer = popup.locator('.evaluation-question').nth(index).locator('.evaluation-answer');
+                  assert.ok(await answer.locator(`${annotation}.training-annotated svg`).isVisible());
+                  assert.match(await renderedMathJaxProse(answer),
+                    question.id === 'q3' ? /La droite coupe l’axe du temps à/ : /Le déplacement de/);
+                }
+              }
               if (professional && state.questions[index].id === 'q1') {
                 assert.equal(await popup.locator('.evaluation-question').nth(index)
                   .locator('svg.cartesian-plane .selected-cartesian-point').getAttribute('data-x'), String(state.questions[index].sourceData.x));

@@ -18,7 +18,10 @@ export function poolFigure(xStep, yStep, corrected = false) {
       { x: 0.12 * xStep, y: 2.13 * yStep, text: 'Volume en m³', anchor: 'start', fontSize: 16 }
     ]
   });
-  return `<div class="training-pool${corrected ? ' training-annotated' : ''}">${svg.replace('aria-label="Repère cartésien"', 'aria-label="Volume d’eau de la piscine en fonction du temps"')}</div>`;
+  const graph = svg.replace('aria-label="Repère cartésien"', 'aria-label="Volume d’eau de la piscine en fonction du temps"');
+  // Les corrections de l’Archive s’insèrent dans un paragraphe.
+  return corrected ? `<span class="training-pool training-annotated">${graph}</span>`
+    : `<div class="training-pool">${graph}</div>`;
 }
 
 export const translationPoints = Object.freeze([
@@ -49,7 +52,9 @@ export function translationFigure(movements = []) {
     points: translationPoints.map(([name, x, y]) => ({ name, x, y, markerSize: 10, nameOffset: 8 })),
     polylines: movements.flatMap(([from, to]) => arrow(from, to))
   });
-  return `<div class="training-translation${movements.length ? ' training-annotated' : ''}">${svg.replace('aria-label="Repère cartésien"', 'aria-label="Douze points nommés de A à L"')}</div>`;
+  const graph = svg.replace('aria-label="Repère cartésien"', 'aria-label="Douze points nommés de A à L"');
+  return movements.length ? `<span class="training-translation training-annotated">${graph}</span>`
+    : `<div class="training-translation">${graph}</div>`;
 }
 
 export function cylinderFigure(radius, height) {
@@ -72,6 +77,7 @@ export const trainingStyles = `<style>
   .training-translation { width:min(100%, 256px); }
   .training-cylinder { width:min(100%, 210px); }
   .training-pool,.training-translation,.training-cylinder,.training-scratch { margin: 6px auto; }
+  .training-annotated { display:block; }
   .training-pool svg,.training-translation svg,.training-cylinder,.training-scratch svg,
   body:has(.dnb-training-question) .scratch-reasoning-program svg { display:block; max-width:100%; height:auto; }
   .training-pool polyline { stroke:#2581ce; }

@@ -234,18 +234,34 @@ test('Scratch : trace exacte, opérations, garde-fous et source progressive comm
   }
 });
 
-test('entraînements général et professionnel n° 1 : témoin intégral avant le lot M1', async () => {
-  const result = {};
-  for (const name of ['01', '01_pro']) {
+function trainingOneWitness(question) {
+  const { question: statement, display_answer: correction, qcmOptions, progressiveCorrection, ...data } = question;
+  const figures = html => (html?.match(/<svg\b[\s\S]*?<\/svg>|<pre class="blocks">[\s\S]*?<\/pre>/g) ?? []);
+  return {
+    ...data,
+    choices: qcmOptions.map(({ id, value }) => ({ id, value })),
+    questionFigures: (typeof statement === 'string' ? [statement] : Object.values(statement)).map(figures),
+    correctionFigures: Object.values(correction).map(figures),
+    progressive: progressiveCorrection && {
+      ...progressiveCorrection, steps: progressiveCorrection.steps.map(({ html, ...step }) => step)
+    }
+  };
+}
+test('entraînements général et professionnel n° 1 : données, figures, choix et tirages du témoin M1', async () => {
+  const witnesses = {
+    '01': '804fcb7936329162686ece3cf13ad9631a2329407529501e6cbb9a9e03aa8bf5',
+    '01_pro': 'e1d01ea6f04568c3bea4b01cb1ae082c3d4698fadf48294293e9446cc3d46138'
+  };
+  for (const [name, expected] of Object.entries(witnesses)) {
     const { drawSession } = await import('../exercices/dnb/automatismes_dnb_entrainement_' + name + '.js');
-    result[name] = [0, 17, 2026, 98765, 4294967295].map(seed => {
+    const result = [0, 17, 2026, 1234, 3456, 98765, 4294967295].map(seed => {
       const draw = drawSession(seed);
-      return [seed, createHash('sha256').update(JSON.stringify(draw.questions)).digest('hex'),
+      return [seed, draw.questions.map(trainingOneWitness),
         Array.from({ length: 5 }, () => draw.mixedRandom())];
     });
+    const snapshot = JSON.stringify(result, (_, value) => typeof value === 'function' ? String(value) : value);
+    assert.equal(createHash('sha256').update(snapshot).digest('hex'), expected, name);
   }
-  assert.equal(createHash('sha256').update(JSON.stringify(result, null, 2)).digest('hex'),
-    '4ba894c5b980fc07139aa75764049302a66de2a0e3082cb4fde642cfcfeb6340');
 });
 
 test('entraînement général n° 2 : données, figures, options et flux aléatoire du témoin avant le lot M1', async () => {

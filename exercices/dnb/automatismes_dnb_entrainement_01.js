@@ -6,6 +6,7 @@ import { readProofRational, sameProofRational } from '../../core/proofRational.j
 import { validateIntegerPlusDecimalFraction } from '../../core/validators/decompositionValidator.js';
 import { validateFractionFormat } from '../../core/validators/fractionValidator.js';
 import { median } from '../generators/median.js';
+import { remediationMathPresentation as present } from '../remediationMathPresentation.js';
 import {
   cylinderFigure, evaluationPrintStyles, poolFigure, trainingStyles, translationFigure, translationPoints
 } from '../figures/entrainement01Figures.js';
@@ -48,8 +49,10 @@ function question(random, {
   id, title, subtitle, prompt, figure, answer, answerRule, correction, choices, sourceData, ...properties
 }) {
   const options = choices.map(({ value, tex }, index) => ({ id: `choix-${index + 1}`, value, text: math(tex) }));
+  const questionText = typeof prompt === 'string' ? present(prompt)
+    : { direct: present(prompt.direct), qcm: present(prompt.qcm) };
   return createQuestion({
-    id: `q${id}`, title, subtitle, questionText: prompt, figure, answer: String(answer), answerRule,
+    id: `q${id}`, title, subtitle, questionText, figure, answer: String(answer), answerRule,
     qcm: { options: melangerTableau(options, random), correctId: options[0].id },
     displayAnswer: { direct: correction, qcm: correction },
     ...(figure && { renderResponseCorrection: () => `<div class="dnb-training-explanation">${correction}</div>` }),
@@ -68,7 +71,7 @@ function decomposition(random) {
   const correct = sum(whole, remainder, denominator);
   return question(random, {
     id: 1, title: 'Calcul numérique', subtitle: 'Décomposition d’une fraction décimale',
-    prompt: `Écrire la fraction ${math(fraction)} sous forme d’une somme d’un nombre entier et d’une fraction inférieure&nbsp;à&nbsp;${math('1.')}`,
+    prompt: `Écrire la fraction ${math(fraction)} sous forme d’une somme d’un nombre entier et d’une fraction inférieure\u00a0à\u00a0${math('1.')}`,
     answer: `${whole}+${remainder}/${denominator}`,
     answerRule: exactRule(input => validateIntegerPlusDecimalFraction(input, { decimalDenominator: false }).valid,
       'Une somme égale à la fraction, formée d’un entier et d’une fraction inférieure à 1, est attendue.'),
@@ -93,7 +96,7 @@ function medianQuestion(random) {
     id: 2, title: 'Statistiques', subtitle: 'Médiane',
     prompt: `Quelle est la médiane des six notes suivantes ?<br>${math(list(notes) + '.')}`,
     answer: result, answerRule: exactDecimal,
-    correction: `Dans l’ordre croissant, on obtient ${math(list(sorted) + '.')} La médiane est ${math(frac(`${sorted[2]}+${sorted[3]}`, 2) + '=' + number(result) + '.')}`,
+    correction: present(`Dans l’ordre croissant, on obtient ${math(list(sorted) + '.')} La médiane est ${math(frac(`${sorted[2]}+${sorted[3]}`, 2) + '=' + number(result) + '.')}`),
     choices: numericOptions(values), sourceData: { notes, result }
   });
 }
@@ -108,7 +111,7 @@ function pool(random) {
     prompt: 'On a représenté le volume d’eau d’une piscine qui se vide, en fonction du temps.<br>Au bout de combien de temps n’y a-t-il plus d’eau dans la piscine ?',
     figure: poolFigure(xStep, yStep),
     answer: `${duration} min`, answerRule: { type: 'duration' },
-    correction: `${poolFigure(xStep, yStep, true)}La droite coupe l’axe du temps à ${math(minutes(duration) + '.')}`,
+    correction: poolFigure(xStep, yStep, true) + present(`La droite coupe l’axe du temps à ${math(minutes(duration) + '.')}`),
     choices: [duration, 5 * xStep, 6 * xStep, 24 * xStep / 5].map(value => ({ value, tex: minutes(value) })),
     sourceData: { xStep, yStep, duration }
   });
@@ -140,7 +143,7 @@ function fractionAddition(random) {
     answer: `${numerator}/${denominator}`,
     answerRule: exactRule(input => validateFractionFormat(input).valid, 'Une fraction égale au résultat est attendue.'),
     correction: `<span class="training-fraction-steps"><span>${math(`${sum}=${options[0].tex}.`)}</span>
-      <span>On obtient ${math(`${frac(numerator, denominator)}${simplified}.`)}</span></span>`,
+      <span>${present(`On obtient ${math(`${frac(numerator, denominator)}${simplified}.`)}`)}</span></span>`,
     choices: options, sourceData: { a, b }
   });
 }
@@ -162,7 +165,7 @@ function factorization(random) {
     id: 5, title: 'Calcul littéral', subtitle: 'Factorisation',
     prompt: `Factoriser l’expression ${math(expression + '.')}`,
     answer: factored, answerRule: { type: 'algebra', form: 'factorized' },
-    correction: `On met ${math('x')} en facteur ${math(`${expression}=${factored}.`)}`,
+    correction: present(`On met ${math('x')} en facteur ${math(`${expression}=${factored}.`)}`),
     choices: choices.map(value => ({ value, tex: value })), sourceData: { a, b }
   });
 }
@@ -188,7 +191,8 @@ function translation(random) {
     prompt: `Quelle est l’image du point ${math(label(object[0]))} par la translation qui transforme ${math(label(from[0]))} en ${math(label(to[0]))} ?`,
     figure: translationFigure(),
     answer: image[0], answerRule: { type: 'symbolicExact' },
-    correction: `${translationFigure([[from, to], [object, image]])}Le déplacement de ${math(label(from[0]))} vers ${math(label(to[0]))} envoie ${math(label(object[0]))} sur ${math(label(image[0]) + '.')}`,
+    correction: translationFigure([[from, to], [object, image]]) +
+      present(`Le déplacement de ${math(label(from[0]))} vers ${math(label(to[0]))} envoie ${math(label(object[0]))} sur ${math(label(image[0]) + '.')}`),
     choices: [...candidates].map(([value]) => ({ value, tex: label(value) })),
     sourceData: { from: from[0], to: to[0], object: object[0], image: image[0], dx, dy }
   });
@@ -210,7 +214,7 @@ function volumeConversion(random) {
     prompt: `Convertir ${math(cm3)} en ${math(String.raw`\mathrm{m}^3`)}. Donner le résultat avec son unité.`,
     answer: `${result} m3`, answerRule: { type: 'volume', requiredUnit: 'm3', valueRule: { type: 'exactDecimal' } },
     inputTools: ['power'],
-    correction: `Comme ${math(String.raw`1\,\mathrm{m}^3=10^6\,\mathrm{cm}^3`)}, on obtient ${math(`${cm3}=${m3(result)}.`)}`,
+    correction: present(`Comme ${math(String.raw`1\,\mathrm{m}^3=10^6\,\mathrm{cm}^3,`)} on obtient ${math(`${cm3}=${m3(result)}.`)}`),
     choices: [result, exactDecimalString(original, 3), exactDecimalString(original, 5), exactDecimalString(original, 7)]
       .map(value => ({ value, tex: m3(value) })),
     sourceData: { original, result }
@@ -228,8 +232,8 @@ function cylinder(random) {
     figure: cylinderFigure(radius, height),
     answer: `${result}pi cm3`, answerRule: { type: 'volume', requiredUnit: 'cm3', valueRule: { type: 'piMultiple' } },
     inputTools: ['pi', 'power'],
-    correction: `La formule est ${math(String.raw`V=\pi r^2h`)}. ${math(`V=\\pi\\times${radius}^2\\times${height}`)}.
-      On obtient ${math(volume(result) + '.')}`,
+    correction: present(`La formule est ${math(String.raw`V=\pi r^2h.`)} ${math(`V=\\pi\\times${radius}^2\\times${height}.`)}
+      On obtient ${math(volume(result) + '.')}`),
     choices: [result, radius * height, (2 * radius) ** 2 * height, radius ** 2]
       .filter((value, index, values) => values.indexOf(value) === index)
       .concat([result * 2]).slice(0, 4).map(value => ({ value, tex: volume(value) })),
@@ -260,14 +264,14 @@ function scratch(random) {
     { active: ['square'], html: `« résultat » prend la valeur ${math(square + '.')}` },
     { active: ['subtract'], html: `« résultat » prend la valeur ${math(final + '.')}` },
     { active: ['say'], html: `Le lutin dit « J’obtiens comme résultat ${math(number(result))} ».` }
-  ];
+  ].map(step => ({ ...step, html: present(step.html) }));
   const values = [...new Set([result, product - 150, squared, 4 * start ** 2 - 150, squared + 150, product])].slice(0, 4);
   return question(random, {
     id: 9, title: 'Algorithmique et programmation', subtitle: 'Programme Scratch',
     prompt: `On considère le programme suivant. Quel résultat obtient-on si l’on choisit ${math(number(start))} comme nombre de départ ?`,
     figure: `<div class="training-scratch"><pre class="blocks">${scratchSource}</pre></div>`,
     answer: result, answerRule: { type: 'integer', numberOnly: true },
-    correction: `« variable » vaut ${math(number(start))}. « résultat » prend les valeurs ${math(number(product))}, ${math(number(squared))}, puis ${math(final + '.')}`,
+    correction: present(`« variable » vaut ${math(number(start) + '.')} « résultat » prend les valeurs ${math(number(product) + ',')} ${math(number(squared) + ',')} puis ${math(final + '.')}`),
     choices: numericOptions(values), sourceData: { start, product, squared, result },
     progressiveCorrection: { kind: 'scratch-reasoning', source: scratchSource, blockIds: scratchBlockIds, steps }
   });
