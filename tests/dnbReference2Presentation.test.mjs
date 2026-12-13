@@ -3,6 +3,7 @@ import test from 'node:test';import assert from 'node:assert/strict';import{read
 import series from '../exercices/dnb/sujet_de_reference_num_2_septembre_2026_gen.js';
 import{formatQCMAnswer}from'../core/qcm.js';import{presentReference2HTML}from'../exercices/dnbReference2Presentation.js';
 import { getDisplayAnswer } from '../core/answerDisplay.js';
+import { mathJaxProse } from './helpers/dnbMathJaxProse.mjs';
 const fixtures=JSON.parse(await readFile(new URL('./fixtures/dnbReference2.before.json',import.meta.url),'utf8'));
 const serial=q=>JSON.parse(JSON.stringify(q,(_,v)=>typeof v==='function'?{function:v.toString()}:v));
 const equalityCorrections = {
@@ -38,11 +39,18 @@ for (const [id, expected] of Object.entries(equalityCorrections)) test(`${id} : 
  assert.equal(getDisplayAnswer(question,'qcm'),direct);
  assert.equal(question.renderResponseCorrection(),direct);
  assert.equal(question.correctionLabel,'Réponse :');
- const blocks = [...direct.matchAll(/\\\((.*?)\\\)/g)];
+ const formula = /<span class="dnb-reference2-formula">([\s\S]*?)<\/span>/.exec(direct);
+ assert.ok(formula);
+ const blocks = [...formula[1].matchAll(/\\\((.*?)\\\)/g)];
  assert.equal(blocks.length,1);
  const chain = blocks[0][1].replace(/^\\class\{dnb-reference2-chain\}\{(.*)\}$/,'$1');
  const terms = chain.split(String.raw`\class{dnb-reference2-term}{`).slice(1);
  assert.equal(terms.map(term => term.slice(0,-1).replace(/^{}=/,'=')).join(''),expected);
+ if (id === 'q7') {
+  const preamble = direct.slice(0,formula.index);
+  assert.equal(mathJaxProse([...preamble.matchAll(/\\\((.*?)\\\)/g)].map(match=>match[1])),
+   'La longueur du rectangle est le périmètre du disque de base.');
+ }
 });
 test('Calculs indépendants : priorités, puissances, carré, factorisation, équation et cylindre',()=>{
  assert.equal(2.5-5.5+3*4,Number(series.questions[0].answers[0]));assert.equal(100**3*10**-2,10**4);assert.equal(7**2,49);
@@ -53,8 +61,7 @@ test('Contenus natifs préservés et protection du groupement mathématique',()=
  compareHTML(presentReference2HTML(html),html);
  for(const q of series.questions){
   for(const html of[q.question,getDisplayAnswer(q,'direct'),...q.possible_answers.map(a=>formatQCMAnswer(a,q)),...(q.progressiveCorrection?.steps||[]).map(s=>s.html)]){
-   assert.equal(html.replace(/<svg\b[\s\S]*?<\/svg>|<pre\b[\s\S]*?<\/pre>|<style\b[\s\S]*?<\/style>|\\\([\s\S]*?\\\)|<[^>]+>/g,'').trim(),
-    q.id === 'q7' && html === getDisplayAnswer(q,'direct') ? 'La longueur du rectangle est le périmètre du disque de base.' : '');
+   assert.equal(html.replace(/<svg\b[\s\S]*?<\/svg>|<pre\b[\s\S]*?<\/pre>|<style\b[\s\S]*?<\/style>|\\\([\s\S]*?\\\)|<[^>]+>/g,'').trim(),'');
   }
  }
 });

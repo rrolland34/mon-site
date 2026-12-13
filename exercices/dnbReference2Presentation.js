@@ -55,7 +55,7 @@ ${equalityWrapStyles('dnb-reference2')}
 
 function presentEqualityCorrection(html) {
   const formulaStart = html.indexOf(String.raw`\(`);
-  const prose = html.slice(0, formulaStart);
+  const prose = presentReference2HTML(html.slice(0, formulaStart));
   const terms = html.slice(formulaStart + 2, -2).split('=');
   const formula = formatEqualityChain(terms, 'dnb-reference2');
   const correction = `<span class="dnb-reference2-equalities">${prose}<span class="dnb-reference2-formula">${formula}</span></span>`;

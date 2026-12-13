@@ -6,13 +6,14 @@ import { equalityWrapStyles, formatEqualityChain } from '../equalityChainPresent
 import { createCartesianPlaneSVG } from '../figures/cartesianPlaneFigure.js';
 import { createRightTriangleSVG } from '../figures/rightTriangle.js';
 import { median } from '../generators/median.js';
+import { remediationMathPresentation } from '../remediationMathPresentation.js';
 import { formatSpeedTimeAnswer } from '../speedTimePresentation.js';
 
 const math = tex => String.raw`\(${tex}\)`;
 const number = value => formatAnswer(value, 'math');
 const equality = (...terms) => `<span class="dnb-sud-formula">${formatEqualityChain(terms, 'dnb-sud')}</span>`;
 const numbers = (values, highlights = []) => `<div class="dnb-sud-list">${values.map((value, index) =>
-  `<span${highlights.includes(index) ? ' class="dnb-sud-highlight"' : ''}>${math(number(value))}${index < values.length - 1 ? ' ;' : ''}</span>`
+  `<span${highlights.includes(index) ? ' class="dnb-sud-highlight"' : ''}>${math(number(value) + (index < values.length - 1 ? String.raw`\,;` : ''))}</span>`
 ).join('')}</div>`;
 
 const styles = `<style>
@@ -95,19 +96,27 @@ const symmetryFigure = `<div class="dnb-sud-figure dnb-sud-symmetry-figure">${cr
   ]
 }).replace('aria-label="Repère cartésien"', 'aria-label="Triangles ABC et EDF"')}</div>`;
 
+function composeProse(html) {
+  // Garder les paragraphes, les SVG et les chaînes TeX déjà composées.
+  return html.split(/(<svg\b[\s\S]*?<\/svg>|\\\([\s\S]*?\\\)|<[^>]+>)/g)
+    .map(part => part.startsWith('<') || part.startsWith(String.raw`\(`) ? part : remediationMathPresentation(part))
+    .join('');
+}
+
 function present({question, correction, figure = '', reveal = '', stages, ...definition}) {
   const wrap = (html, state = '') => `<div class="dnb-sud-answer ${state}">${html}</div>`;
   const showFigure = figure && reveal;
-  const staticCorrection = wrap((showFigure ? figure : '') + correction, reveal);
+  const correctionContent = composeProse(correction);
+  const staticCorrection = wrap((showFigure ? figure : '') + correctionContent, reveal);
   return {
     ...definition,
-    question:`<div class="dnb-sud-question">${styles}${question}</div>`,
+    question:`<div class="dnb-sud-question">${styles}${composeProse(question)}</div>`,
     correctionLabel:'Réponse :',
     display_answer:{direct:staticCorrection,qcm:staticCorrection},
-    renderResponseCorrection:() => wrap(correction,reveal),
+    renderResponseCorrection:() => wrap(correctionContent,reveal),
     ...(stages && {
       correctionMode:'progressive',
-      progressiveCorrection:{kind:'steps',steps:stages.map(({html,state}) => ({html:wrap(html,state)}))}
+      progressiveCorrection:{kind:'steps',steps:stages.map(({html,state}) => ({html:wrap(composeProse(html),state)}))}
     })
   };
 }
@@ -164,6 +173,7 @@ export default {
         <p>Sur la copie, recopier la réponse correcte parmi les propositions suivantes :</p>`,
       answers:['Une symétrie centrale.'],answerRule:{type:'symbolicExact'},
       possible_answers:['Une symétrie centrale.','Une symétrie axiale.','Une translation.'],
+      qcmRenderAnswer:value => math(String.raw`\text{${value}}`),
       figure:symmetryFigure,reveal:'dnb-sud-symmetry-reveal',correction:symmetryWork+`<p>${symmetryConclusion}</p>`,
       stages:[
         {html:symmetryWork,state:'dnb-sud-symmetry-reveal'},

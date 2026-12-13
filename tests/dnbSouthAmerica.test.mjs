@@ -6,6 +6,7 @@ import series from '../exercices/dnb/amerique_du_sud_novembre_2026_gen.js';
 import { loadExercise, getDnbSources } from '../core/exerciseLoader.js';
 import { createDnbBank } from '../core/dnbGenerator.js';
 import { evaluateCurrentAnswer, getCorrectQCMAnswer } from '../core/answerEvaluation.js';
+import { formatQCMAnswer } from '../core/qcm.js';
 import { checkAnswerSmart } from '../core/correcteur.js';
 import { createMixedModeDistribution, createQuestionModeDistribution } from '../core/mixedMode.js';
 import { getQuestionAnswerMode, createEvaluationStatement, createEvaluationWithCorrection } from '../core/export/exportEvaluationContent.js';
@@ -64,7 +65,10 @@ test('QCM imposés dans le quota Mixte, y compris au-delà du quota', () => {
 
 test('Sujet et Sujet corrigé : les choix de Q4 et leur ordre de session, même en Direct', () => {
   const q = series.questions[3];
+  assert.deepEqual(q.possible_answers, ['Une symétrie centrale.','Une symétrie axiale.','Une translation.']);
   const order = [...q.possible_answers].reverse();
+  const displays = order.map(value => formatQCMAnswer(value,q));
+  assert.deepEqual(displays,order.map(value => String.raw`\(\text{${value}}\)`));
   for (const answerMode of ['direct','qcm','mixed']) {
     for (const build of [createEvaluationStatement,createEvaluationWithCorrection]) {
       const question = {...q,qcmAnswersOrder:order};
@@ -73,8 +77,9 @@ test('Sujet et Sujet corrigé : les choix de Q4 et leur ordre de session, même 
       assert.match(html,/class="archive-qcm"/);
       assert.doesNotMatch(html,/evaluation-response-space/);
       const content = html.slice(html.indexOf('class="archive-qcm"'));
-      assert.ok(content.indexOf(order[0]) < content.indexOf(order[1]) &&
-        content.indexOf(order[1]) < content.indexOf(order[2]));
+      assert.ok(displays.every(display => content.includes(display)));
+      assert.ok(content.indexOf(displays[0]) < content.indexOf(displays[1]) &&
+        content.indexOf(displays[1]) < content.indexOf(displays[2]));
     }
   }
 });

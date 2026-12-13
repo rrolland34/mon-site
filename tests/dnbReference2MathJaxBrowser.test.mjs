@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { renderedMathJaxProse } from "./helpers/dnbMathJaxProse.mjs";
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { resolve, extname, sep } from "node:path";
@@ -119,10 +120,12 @@ const equalityTermCounts = { q1: 4, q2: 5, q5: 3, q7: 4 };
 
 async function checkEqualityCorrection(scope, width, id) {
   const correction = scope.locator(".dnb-reference2-equalities");
-  await correction.locator("mjx-container").waitFor();
-  assert.equal(await correction.locator("mjx-container").count(), 1);
+  const formula = correction.locator(".dnb-reference2-formula mjx-container");
+  await formula.waitFor();
+  assert.equal(await formula.count(), 1);
   assert.match(await scope.innerText(), /Réponse :/);
-  if (id === "q7") assert.match(await correction.innerText(), /La longueur du rectangle est le périmètre du disque de base\./);
+  if (id === "q7") assert.equal(await renderedMathJaxProse(correction),
+    "La longueur du rectangle est le périmètre du disque de base.");
   const terms = await correction.locator("mjx-mrow.dnb-reference2-chain > .dnb-reference2-term")
     .evaluateAll(nodes => nodes.map(node => {
       const { left, right, top, bottom } = node.getBoundingClientRect();

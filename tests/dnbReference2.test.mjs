@@ -219,8 +219,7 @@ test('MathJax dès la source et typographie habituelle sans réduction', () => {
       assert.doesNotMatch(html,/undefined|\[object Object\]|font-size:clamp|aligned|\\mathrm\{€\}/);
       assert.equal((html.match(/\\\(/g)??[]).length,(html.match(/\\\)/g)??[]).length);
       const outside=html.replace(/<style>[\s\S]*?<\/style>/g,'').replace(/<svg\b[\s\S]*?<\/svg>/g,'').replace(/<pre\b[\s\S]*?<\/pre>/g,'').replace(/\\\([\s\S]*?\\\)/g,'').replace(/<[^>]*>/g,'').trim();
-      assert.equal(outside,q.id === 'q7' && html === getDisplayAnswer(q,'direct')
-        ? 'La longueur du rectangle est le périmètre du disque de base.' : '',q.id);
+      assert.equal(outside,'',q.id);
     }
     assert.doesNotMatch(q.question,/Mobiliser|Automatiser|Interpréter une suite|cycle 4/);
   }
