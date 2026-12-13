@@ -5,6 +5,7 @@ import { createRequire } from "node:module";
 import { execFileSync } from "node:child_process";
 import { extname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { tmpdir } from "node:os";
+import { renderedMathJaxProse } from "./helpers/dnbMathJaxProse.mjs";
 
 const require = createRequire(import.meta.url);
 let chromium;
@@ -269,13 +270,13 @@ async function checkDivisibilityLayout(page) {
   const layout = await page.locator("#question .answer-checkboxes").evaluate(fieldset => {
     const labels = [...fieldset.querySelectorAll("label")];
     const inputs = labels.map(label => label.querySelector("input"));
-    const math = labels.slice(0, -1).map(label => label.querySelector("mjx-container"));
+    const math = labels.map(label => label.querySelector("mjx-container"));
     const other = labels.at(-1);
     const rects = labels.slice(0, -1).map(label => label.getBoundingClientRect());
     const center = rect => (rect.left + rect.right) / 2;
     return {
       sizes: [...math, other].map(node => getComputedStyle(node).fontSize),
-      mathDigits: math.every(node => node.querySelector("mjx-mn")),
+      mathDigits: math.slice(0, -1).every(node => node.querySelector("mjx-mn")),
       boxSizes: inputs.map(input => [input.offsetWidth, input.offsetHeight]),
       aligned: inputs.every((input, index) => {
         const label = labels[index].getBoundingClientRect();
@@ -315,7 +316,7 @@ for (const width of [320, 375, 1440]) {
             const buttons = page.locator("#qcm-buttons button:visible");
             if (question.answerCheckboxes) {
               await checkDivisibilityLayout(page);
-              assert.match(await page.locator("#question").innerText(), /Indiquer toutes les bonnes réponses\./);
+              assert.match(await renderedMathJaxProse(page.locator("#question")), /Indiquer toutes les bonnes réponses\./);
               assert.deepEqual(await page.locator("#question .answer-checkboxes input").evaluateAll(nodes => nodes.map(node => node.value)), ["2", "3", "5", "9", "none"]);
               assert.equal(await buttons.count(), 0);
               assert.equal(await page.locator("#user-answer").isVisible(), false);
@@ -526,7 +527,7 @@ test("neuf PDF A4 de la série personnalisée, exactement les questions et l’o
             const { subject, choices, answerSpace } = expected;
             const printed = await renderedQuestion(section.locator(":scope > div").first());
             assert.deepEqual(printed, subject, [mode, variant, index + 1].join(" "));
-            if (subject.boxes.length) assert.match(await section.innerText(), /Indiquer toutes les bonnes réponses\./);
+            if (subject.boxes.length) assert.match(await renderedMathJaxProse(section), /Indiquer toutes les bonnes réponses\./);
             const exportedChoices = await section.locator(".archive-qcm > div").allInnerTexts();
             assert.deepEqual(exportedChoices.map(text => text.replace(/^[A-Z]\.\s*/, "")), choices);
             assert.equal(await section.locator(".evaluation-response-space").count(), Number(variant === "statement" && answerSpace));

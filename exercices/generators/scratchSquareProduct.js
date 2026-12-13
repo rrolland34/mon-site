@@ -1,6 +1,7 @@
 import { createGeneratedQuestion, math, pick } from './generatedQuestion.js';
 import { addRational, compareRational, invertRational, multiplyRational, rational, readExactDecimal, reduceRational, toExactDecimal } from '../../core/rationalArithmetic.js';
 import { getCalculationPreset } from './calculationProfiles.js';
+import { remediationMathPresentation } from '../remediationMathPresentation.js';
 
 const negate = value => rational(-value.numerator, value.denominator);
 const operations = {
@@ -68,14 +69,22 @@ export function createScratchSquareProductQuestion(random) {
   const choices = [...new Set([result, product, product + subtract, (start * multiplier) ** 2 - subtract, square - subtract])].slice(0, 4);
   return createGeneratedQuestion(random, {
     title: 'Algorithmique et programmation', subtitle: 'Programme Scratch',
-    questionText: `Quel résultat le lutin affiche-t-il si on choisit ${math(start)} comme nombre de départ&nbsp;?`,
+    questionText: scratchPrompt(start),
     figure: `<div class="dnb-training-scratch"><pre class="blocks">${source}</pre></div>`,
     answer: result, answerRule: { type: 'integer', numberOnly: true },
     choices,
-    correction: `${calculateSquare}, puis ${calculateProduct}.<br>Le lutin affiche ${calculateResult}.`,
-    progressiveCorrection: { kind: 'scratch-reasoning', source, blockIds, steps },
+    correction: remediationMathPresentation(`${calculateSquare}, puis ${calculateProduct}.<br>Le lutin affiche ${calculateResult}.`),
+    progressiveCorrection: { kind: 'scratch-reasoning', source, blockIds, steps: presentScratchSteps(steps) },
     sourceData: { start, multiplier, subtract, square, product, result }
   });
+}
+
+function scratchPrompt(start) {
+  return remediationMathPresentation(`Quel résultat le lutin affiche-t-il si on choisit ${math(start)} comme nombre de départ\u00a0?`);
+}
+
+function presentScratchSteps(steps) {
+  return steps.map(step => ({ ...step, html: remediationMathPresentation(step.html) }));
 }
 
 const profiles = {
@@ -230,7 +239,7 @@ function renderScratchQuestion(random, program, settings) {
   const parenthesized = value => value.numerator < 0n ? `(${format(value)})` : format(value);
   const source = scratchSource(program);
   const blockIds = ['flag', 'ask', 'input', ...trace.map((_, index) => `operation-${index + 1}`), 'say'];
-  const steps = [
+  const steps = presentScratchSteps([
     { active: ['ask', 'input'], html: `On choisit ${math(format(program.initial))}.` },
     ...trace.map(({ operation, operand, input, result }, index) => {
       const { tex, power, verb } = operations[operation];
@@ -238,10 +247,10 @@ function renderScratchQuestion(random, program, settings) {
       return { active: [blockIds[index + 3]], html: `${verb} ${math(`${formula}=${format(result)}`)}.` };
     }),
     { active: ['say'], html: `Le lutin affiche ${math(format(result))}.` }
-  ];
+  ]);
   return createGeneratedQuestion(random, {
     title: 'Algorithmique et programmation', subtitle: 'Programme Scratch',
-    questionText: `Quel résultat le lutin affiche-t-il si on choisit ${math(format(program.initial))} comme nombre de départ&nbsp;?`,
+    questionText: scratchPrompt(format(program.initial)),
     figure: `<div class="dnb-training-scratch"><pre class="blocks">${source}</pre></div>`,
     answer: toExactDecimal(result),
     answerRule: { type: settings.finalNature === 'integer' ? 'integer' : 'decimal', numberOnly: true },

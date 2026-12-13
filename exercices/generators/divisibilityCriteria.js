@@ -1,4 +1,5 @@
 import { createAnswerCheckboxes } from '../../core/answerCheckboxes.js';
+import { remediationMathPresentation } from '../remediationMathPresentation.js';
 import { createQuestion } from '../../core/questionFactory.js';
 import { integer, math, number, pick } from './generatedQuestion.js';
 
@@ -55,7 +56,7 @@ export function createDivisibilityGenerator({
   }
   const profiles = [...new Set(allowed)].map(profile => byProfile.get(profile));
   const choices = values.map(value => ({ value, label: math(value) }));
-  if (allowNone) choices.push({ value: 'none', label: 'Aucun de ces critères' });
+  if (allowNone) choices.push({ value: 'none', label: math(String.raw`\text{Aucun de ces critères}`) });
   const options = createAnswerCheckboxes(choices);
 
   const naturalClasses = distribution === 'natural' ? profiles.flatMap(({ checked, sizes }) =>
@@ -99,12 +100,14 @@ export function createDivisibilityGenerator({
         `La somme des chiffres est ${math(`${digits.join('+')}=${sum}`)}, ${yes ? 'multiple' : 'qui n’est pas un multiple'} de ${math(divisor)}.`;
       return `Par ${math(divisor)} : <strong>${yes ? 'Oui' : 'Non'}.</strong> ${reason}`;
     };
-    const steps = values.map(divisor => ({ html: step(divisor) }));
-    if (!checked.length) steps.push({ html: 'Aucun de ces critères.' });
+    const steps = values.map(divisor => ({ html: remediationMathPresentation(step(divisor)) }));
+    if (!checked.length) steps.push({ html: math(String.raw`\text{Aucun de ces critères.}`) });
     const correction = steps.map(({ html }) => `<div>${html}</div>`).join('');
     return createQuestion({
       title: 'Arithmétique', subtitle: 'Critères de divisibilité',
-      questionText: `Parmi les nombres suivants, lesquels sont des diviseurs de ${math(number(n))}&nbsp;?<br>Indiquer toutes les bonnes réponses.`,
+      questionText: remediationMathPresentation(
+        `Parmi les nombres suivants, lesquels sont des diviseurs de ${math(number(n) + String.raw`\;?`)}<br>Indiquer toutes les bonnes réponses.`
+      ),
       figure: options,
       answer: checked.length ? checked.join(', ') : 'Aucun de ces critères',
       answerCheckboxes: checked.length ? checked.map(String) : ['none'],

@@ -3,6 +3,7 @@ import { createExactRationalAnswerRule } from '../../core/exactRationalAnswerRul
 import { validateIntegerFormat } from '../../core/validators/integerValidator.js';
 import { compareRational, gcd, invertRational, isExactFraction, multiplyRational, rational, reduceRational } from '../../core/rationalArithmetic.js';
 import { equalityWrapStyles, formatEqualityChain } from '../equalityChainPresentation.js';
+import { remediationMathPresentation } from '../remediationMathPresentation.js';
 import { getCalculationPreset } from './calculationProfiles.js';
 import { createGeneratedQuestion, fraction, integer, math, pick } from './generatedQuestion.js';
 
@@ -36,7 +37,7 @@ export function createFractionMultiplicationQuestion(random, { sameDenominator =
   const calculation = `${expression}=${fraction(`${a}\\times${c}`, `${b}\\times${d}`)}=${tex(result)}.`;
   return createGeneratedQuestion(random, {
     title: 'Calcul numérique', subtitle: 'Produit de fractions',
-    questionText: `Calculer ${math(expression)}. Donner le résultat sous forme d’une fraction.`,
+    questionText: remediationMathPresentation(`Calculer ${math(expression + '.')} Donner le résultat sous forme d’une fraction.`),
     answer: value(result), answerRule: { type: 'fraction' }, inputTools: ['fraction'],
     choices, formatChoice: pair => math(tex(pair)),
     correction: `<span class="fraction-calculation">${math(calculation)}</span>`,
@@ -192,7 +193,8 @@ function renderFractionOperation(random, { operation, left, right, factor, raw, 
   if (divide) terms.push(intermediate);
   terms.push(products, asTex(raw));
   if (terms.at(-1) !== asAnswer(answer)) terms.push(asAnswer(answer));
-  const calculation = `<span class="dnb-fractions-formula">${formatEqualityChain(terms, 'dnb-fractions')}</span>.`;
+  terms[terms.length - 1] += '.';
+  const calculation = `<span class="dnb-fractions-formula">${formatEqualityChain(terms, 'dnb-fractions')}</span>`;
   const form = requireIrreducible ? 'une fraction irréductible' : 'une fraction';
   const instruction = `Donner le résultat sous forme d’${form}${acceptIntegerAnswer ? ' ou d’un nombre entier' : ''}.`;
   const alternatives = divide ? [
@@ -216,7 +218,7 @@ function renderFractionOperation(random, { operation, left, right, factor, raw, 
   );
   return createGeneratedQuestion(random, {
     title: 'Calcul numérique', subtitle,
-    questionText: `<style>${equalityWrapStyles('dnb-fractions')}</style>Calculer ${math(expression)}. ${instruction}`,
+    questionText: `<style>${equalityWrapStyles('dnb-fractions')}</style>${remediationMathPresentation(`Calculer ${math(expression + '.')} ${instruction}`)}`,
     answer: acceptIntegerAnswer && answer.denominator === 1n ? String(answer.numerator) : pair(answer).join('/'),
     answerRule: createExactRationalAnswerRule(shape), inputTools: ['fraction'],
     choices: choices.map(value => asAnswer(value)), formatChoice: math, correction: calculation,

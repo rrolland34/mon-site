@@ -61,6 +61,8 @@ test("les paramètres de la fixture produisent les variantes annoncées", async 
   assert.equal(byId["fraction-entiere"].answers[0], "1");
   assert.equal(byId["scratch-six"].sourceData.steps.length, 6);
   const parts = sourceSurfaces(byId["divisibilite-aucun"], "direct");
-  assert.equal(sourceIssues(parts["checkbox:6"])[0].code, "html-pedagogy");
-  assert.ok(parts["step:6"].plain.join(" ").includes("Aucun de ces critères"));
+  assert.deepEqual(parts["checkbox:6"].tex, [String.raw`\text{Aucun de ces critères}`]);
+  assert.deepEqual(parts["step:6"].tex, [String.raw`\text{Aucun de ces critères.}`]);
+  assert.deepEqual(sourceIssues(parts["checkbox:6"]), []);
+  assert.deepEqual(sourceIssues(parts["step:6"]), []);
 });

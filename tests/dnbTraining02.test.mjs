@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import { sourceManifest } from './helpers/mathJaxConformity.mjs';
+import { mathJaxProse } from './helpers/dnbMathJaxProse.mjs';
 import { checkAnswerSmart } from '../core/correcteur.js';
 import { evaluateAnswerCheckboxes } from '../core/answerCheckboxes.js';
 import { createMixedModeDistribution } from '../core/mixedMode.js';
@@ -42,7 +44,7 @@ test('1 600 graines : données, formes de réponse, options et répartition de l
     assert.deepEqual(divisors, [2, 3, 5, 9]);
     assert.deepEqual(checked, divisors.filter(d => n % d === 0));
     assert.deepEqual(q3.answerCheckboxes, checked.map(String));
-    assert.match(q3.question, /Indiquer toutes les bonnes réponses\./);
+    assert.match(mathJaxProse(sourceManifest(q3.question).tex), /Indiquer toutes les bonnes réponses\./);
     assert.ok(checked.length > 0);
     assert.equal(q3.progressiveCorrection.steps.length, 4);
     const key = checked.join('/');

@@ -3,6 +3,7 @@ import { normalizeMathMinus } from '../../core/answerParser.js';
 import { createRightTriangleSVG } from '../figures/rightTriangle.js';
 import { createRightTriangleFigureOptions } from '../figures/rightTriangleConfigurations.js';
 import { createPythagorasReasoning } from '../pythagore/pythagorasProof.js';
+import { remediationMathPresentation } from '../remediationMathPresentation.js';
 import { createGeneratedQuestion, math } from './generatedQuestion.js';
 
 function segment(name) {
@@ -82,10 +83,11 @@ function renderQuestion(random, vertices, triangleOrder, figureOptions, showFigu
     math(`${segmentTex(hypotenuse)}=${segmentTex(leg1)}+${segmentTex(leg2)}`)
   ];
   const correction = `${hypothesis.correct}<br><span class="dnb-pythagoras-equality">${theorem.correct} ${equality.correct}</span>`;
+  const prompt = showFigure ? 'Écrire l’égalité de Pythagore pour le triangle rectangle représenté.'
+    : `${math(segmentTex(triangleOrder.join('')))} est un triangle rectangle en ${math(segmentTex(a) + '.')} Écrire l’égalité de Pythagore.`;
   return createGeneratedQuestion(random, {
     title: 'Géométrie', subtitle: 'Égalité de Pythagore',
-    questionText: showFigure ? 'Écrire l’égalité de Pythagore pour le triangle rectangle représenté.'
-      : `${math(segmentTex(triangleOrder.join('')))} est un triangle rectangle en ${math(segmentTex(a))}. Écrire l’égalité de Pythagore.`,
+    questionText: remediationMathPresentation(prompt),
     hasFigure: showFigure, figure: figure && `<div class="dnb-training-triangle">${figure}</div>`,
     answer: `${hypotenuse}^2=${leg1}^2+${leg2}^2`,
     answerRule: { type: 'custom', validate: ({ userInput }) => ({ valid: validatePythagorasEquality(userInput, sideNames, { allowTransposedEquality }) }) },

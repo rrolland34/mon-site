@@ -8,10 +8,14 @@ import { createQuadraticEvaluationQuestion } from '../generators/quadraticEvalua
 import { createPythagorasEqualityQuestion } from '../generators/pythagorasEquality.js';
 import { createCubeVolumeQuestion } from '../generators/cubeVolume.js';
 import { createScratchSquareProductQuestion } from '../generators/scratchSquareProduct.js';
+import { remediationMathPresentation } from '../remediationMathPresentation.js';
 
 const divisibility = createDivisibilityGenerator({ divisors: [2, 3, 5, 9], minDigits: 4, maxDigits: 6 });
 const urnCounts = [[2, 3, 4], [3, 4, 8], [2, 4, 6], [3, 5, 7], [2, 3, 5], [2, 5, 5]];
-const urn = { container: 'Une urne opaque', singular: 'boule', colors: ['blanche', 'jaune', 'rouge'] };
+const urn = {
+  container: 'Une urne opaque', singular: 'boule', colors: ['blanche', 'jaune', 'rouge'],
+  present: html => remediationMathPresentation(html.replaceAll('&nbsp;', '\u00a0'))
+};
 const generators = [
   createSupplementaryAngleQuestion, createClassPercentageQuestion, divisibility,
   random => createMarbleProbabilityQuestion(random, urnCounts, urn),

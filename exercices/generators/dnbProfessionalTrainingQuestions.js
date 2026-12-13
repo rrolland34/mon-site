@@ -133,7 +133,8 @@ const fractionProbability = {
 };
 
 export function createMarbleProbabilityQuestion(random, bank = marbleCounts, {
-  container = 'Un sac opaque', singular = 'bille', colors: palette = colors
+  container = 'Un sac opaque', singular = 'bille', colors: palette = colors,
+  present = html => html
 } = {}) {
   const counts = melangerTableau(choose(bank, random), random);
   const colorIndex = integer(0, 2, random);
@@ -154,10 +155,10 @@ export function createMarbleProbabilityQuestion(random, bank = marbleCounts, {
   const prompt = `${container} contient ${description[0]}, ${description[1]} et ${description[2]}, indiscernables au toucher.<br>On tire une ${singular} au hasard. Quelle est la probabilité d’obtenir une ${singular} ${palette[colorIndex]}&nbsp;?`;
   return question('q5', random, {
     title: 'Probabilités', subtitle: `Tirage d’une ${singular}`,
-    questionText: { direct: prompt + '<br>Donner la réponse sous forme de fraction.', qcm: prompt },
+    questionText: { direct: present(prompt + '<br>Donner la réponse sous forme de fraction.'), qcm: present(prompt) },
     answer, answerRule: fractionProbability, choices,
     formatChoice: value => math(fraction(...value.split('/'))),
-    correction: `Il y a ${math(`${counts.join('+')}=${total}`)} ${singular}s, dont ${math(favorable)} de la couleur demandée.<br>La probabilité est ${math(fraction(favorable, total) + '.')}`,
+    correction: present(`Il y a ${math(`${counts.join('+')}=${total}`)} ${singular}s, dont ${math(favorable)} de la couleur demandée.<br>La probabilité est ${math(fraction(favorable, total) + '.')}`),
     sourceData: { counts, colorIndex, favorable, total }
   });
 }

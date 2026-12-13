@@ -3,6 +3,7 @@ import { checkAnswerSmart } from '../../core/correcteur.js';
 import { addRational, rational, readExactDecimal, toExactDecimal } from '../../core/rationalArithmetic.js';
 import { formatEqualityChain, equalityWrapStyles } from '../equalityChainPresentation.js';
 import { getCalculationPreset } from './calculationProfiles.js';
+import { remediationMathPresentation } from '../remediationMathPresentation.js';
 
 const presets = {
   mental: { step: 5 },
@@ -15,7 +16,7 @@ function renderAngleQuestion(random, { angle, result, total, choices, requireDeg
   const supplementary = total === 180;
   const adjective = supplementary ? 'supplémentaire' : 'complémentaire';
   const degrees = value => String.raw`${String(value).replace('.', '{,}')}^\circ`;
-  const statement = `Donner la mesure de l’angle ${adjective} à un angle de ${math(degrees(angle))}.`;
+  const statement = `Donner la mesure de l’angle ${adjective} à un angle de ${math(degrees(angle) + '.')}`;
   const valueRule = { type: allowDecimals ? 'decimal' : 'integer' };
   const withDegree = { type: 'valueWithUnit', requiredUnit: '°', valueRule };
   const answerRule = requireDegree ? withDegree : {
@@ -27,13 +28,17 @@ function renderAngleQuestion(random, { angle, result, total, choices, requireDeg
       return { valid: correct, feedback };
     }
   };
-  const reminder = `Deux angles ${adjective}s ont une somme de ${math(degrees(total))}.<br>`;
+  const reminder = remediationMathPresentation(
+    `Deux angles ${adjective}s ont une somme de ${math(degrees(total) + '.')}<br>`
+  );
   const formula = `${degrees(total)}-${degrees(angle)}`;
   const calculation = legacy ? math(`${formula}=${degrees(result)}.`)
-    : `<span class="dnb-angle-formula">${formatEqualityChain([formula,degrees(result)], 'dnb-angle')}</span>.`;
+    : `<span class="dnb-angle-formula">${formatEqualityChain([formula, degrees(result) + '.'], 'dnb-angle')}</span>`;
+  const instruction = requireDegree ? 'Indiquer le symbole degré.' : 'Donner la valeur numérique en degrés.';
   return createGeneratedQuestion(random, {
     title: 'Géométrie', subtitle: `Angle ${adjective}`,
-    questionText: legacy ? statement : `<style>${equalityWrapStyles('dnb-angle')}</style>${statement} ${requireDegree ? 'Indiquer le symbole degré.' : 'Donner la valeur numérique en degrés.'}`,
+    questionText: legacy ? remediationMathPresentation(statement)
+      : `<style>${equalityWrapStyles('dnb-angle')}</style>${remediationMathPresentation(`${statement} ${instruction}`)}`,
     answer: result, answerRule,
     choices, formatChoice: value => math(degrees(value)),
     correction: (explain ? reminder : '') + calculation,

@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
+import { sourceManifest } from './helpers/mathJaxConformity.mjs';
+import { mathJaxProse } from './helpers/dnbMathJaxProse.mjs';
 import { checkAnswerSmart } from '../core/correcteur.js';
 import { normalizeAnswer } from '../core/answerParser.js';
 import { readProofRational, sameProofRational } from '../core/proofRational.js';
@@ -74,7 +76,7 @@ test('divisibilité : la réponse « Aucun » diffère d’une absence ou d’un
   const question = createDivisibilityGenerator({
     divisors: [2], minDigits: 1, maxDigits: 1, min: 3, max: 3, allowNone: true
   })(constant);
-  assert.match(question.question, /Indiquer toutes les bonnes réponses\./);
+  assert.match(mathJaxProse(sourceManifest(question.question).tex), /Indiquer toutes les bonnes réponses\./);
   assert.match(question.question, /Aucun de ces critères/);
   assert.equal(question.exclusiveAnswerCheckbox, 'none');
   const evaluate = (...values) => evaluateAnswerCheckboxes(question.answerCheckboxes, {
@@ -95,7 +97,10 @@ test('Pythagore : désignation, figure paramétrée, texte et transpositions fac
   assert.equal((figure.question.match(/<svg\b/g) ?? []).length, 1);
   assert.equal(figure.progressiveCorrection.steps.length, 2);
   assert.doesNotMatch(text.question, /<svg/);
-  assert.match(text.question, /\\mathrm\{ABC\}.*rectangle en.*\\mathrm\{B\}/);
+  const statement = sourceManifest(text.question).tex;
+  assert.equal(statement[0], String.raw`\mathrm{ABC}`);
+  assert.ok(statement.includes(String.raw`\mathrm{B}.`));
+  assert.match(mathJaxProse(statement), /est un triangle rectangle en/);
   for (const equivalent of ['AC²=AB²+BC²', 'BC²+AB²=AC²', 'CA²=CB²+BA²']) {
     assert.ok(accept(figure, equivalent));
     assert.ok(accept(text, equivalent));
@@ -229,9 +234,9 @@ test('Scratch : trace exacte, opérations, garde-fous et source progressive comm
   }
 });
 
-test('trois entraînements : témoin avant lot sur cinq graines et cinq tirages suivants', async () => {
+test('entraînements général et professionnel n° 1 : témoin intégral avant le lot M1', async () => {
   const result = {};
-  for (const name of ['01', '01_pro', '02']) {
+  for (const name of ['01', '01_pro']) {
     const { drawSession } = await import('../exercices/dnb/automatismes_dnb_entrainement_' + name + '.js');
     result[name] = [0, 17, 2026, 98765, 4294967295].map(seed => {
       const draw = drawSession(seed);
@@ -240,5 +245,24 @@ test('trois entraînements : témoin avant lot sur cinq graines et cinq tirages 
     });
   }
   assert.equal(createHash('sha256').update(JSON.stringify(result, null, 2)).digest('hex'),
-    '57a8869350d8ce96e960b3f213044f6c1acb418087e12d4a7f0c4fc48a0ddce2');
+    '4ba894c5b980fc07139aa75764049302a66de2a0e3082cb4fde642cfcfeb6340');
+});
+
+test('entraînement général n° 2 : données, figures, options et flux aléatoire du témoin avant le lot M1', async () => {
+  const { drawSession } = await import('../exercices/dnb/automatismes_dnb_entrainement_02.js');
+  const result = [0, 17, 2026, 98765, 4294967295].map(seed => {
+    const draw = drawSession(seed);
+    const questions = draw.questions.map(q => ({
+      id: q.id, title: q.title, subtitle: q.subtitle, answers: q.answers, answerRule: q.answerRule,
+      qcmOptions: q.qcmOptions, possible_answers: q.possible_answers, qcmAnswer: q.qcmAnswer,
+      answerCheckboxes: q.answerCheckboxes, exclusiveAnswerCheckbox: q.exclusiveAnswerCheckbox,
+      inputTools: q.inputTools, sourceData: q.sourceData, source: q.progressiveCorrection?.source,
+      kind: q.progressiveCorrection?.kind,
+      steps: q.progressiveCorrection?.steps?.map(({ html, ...metadata }) => metadata),
+      figures: JSON.stringify(q.question).match(/<svg[\s\S]*?<\/svg>|<pre class=\\"blocks\\">[\s\S]*?<\/pre>/g)
+    }));
+    return [seed, questions, Array.from({ length: 5 }, () => draw.mixedRandom())];
+  });
+  assert.equal(createHash('sha256').update(JSON.stringify(result, null, 2)).digest('hex'),
+    '4318dfba034a4f47355b1b8c2ac78401bac81f9704ddbf6d164d93c9dd9b69e0');
 });

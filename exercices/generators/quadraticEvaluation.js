@@ -1,4 +1,5 @@
 import { createGeneratedQuestion, math, pick } from './generatedQuestion.js';
+import { remediationMathPresentation } from '../remediationMathPresentation.js';
 
 export function createQuadraticEvaluationQuestion(random) {
   const x = pick([-2, -3, -4], random);
@@ -12,10 +13,10 @@ export function createQuadraticEvaluationQuestion(random) {
   const correction = `<span class="fraction-calculation quadratic-calculation">${math(calculation)}</span>`;
   return createGeneratedQuestion(random, {
     title: 'Calcul littéral', subtitle: 'Valeur d’une expression',
-    questionText: `On donne ${math(`A(x)=${a}x^2${signed}`)}. Calculer ${math(`A(${x})`)}.`,
+    questionText: remediationMathPresentation(`On donne ${math(`A(x)=${a}x^2${signed}.`)} Calculer ${math(`A(${x}).`)}`),
     answer: result, answerRule: { type: 'integer', numberOnly: true }, choices,
     correction,
-    progressiveCorrection: { kind: 'steps', steps: [{ html: `Réponse : ${correction}` }] },
+    progressiveCorrection: { kind: 'steps', steps: [{ html: `${math(String.raw`\text{Réponse :}`)} ${correction}` }] },
     sourceData: { a, b, x, result }
   });
 }
