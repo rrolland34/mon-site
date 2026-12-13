@@ -62,12 +62,36 @@ node tests/helpers/checkMathJaxConformity.mjs pdf
 ```
 
 Ces commandes renvoient 1 lorsqu’elles constatent des écarts et 2 en cas
-d’échec de la sonde navigateur ou d’export. Les écarts constatés lors de l’audit
-restent signalés. Pour rejouer un sous-ensemble, utiliser `--suite perso`,
+d’échec de la sonde navigateur ou d’export. Un contrôle sans écart renvoie 0.
+Pour rejouer un sous-ensemble, utiliser `--suite perso`,
 `--seed 17` et, pour le lecteur, `--width 320`. Les options sont répétables.
 `--output` enregistre le rapport JSON dans un dossier choisi hors du dépôt et
 des dossiers synchronisés. Son dossier parent doit déjà exister. Pour Chromium,
 utiliser les mêmes variables Playwright que les autres suites.
+
+La campagne globale couvre les parcours enregistrés dans `suites`. Les
+contrôles source et Chromium incluent aussi les cas de `parameterCases`.
+Pour vérifier ces variantes à l'impression et conserver les PDF témoins, lancer
+en complément les commandes suivantes, avec un dossier hors du dépôt et des
+dossiers synchronisés.
+
+```powershell
+node tests/helpers/checkMathJaxConformity.mjs pdf --suite variantes --suite tableur-vertical --seed 17 --seed 2026 --seed 98765 --output $rapport --save-pdfs
+$env:GEOMETRY_MATHJAX_OUTPUT = Join-Path $rapport 'geometrie'
+node --test --test-concurrency=1 tests/pythagorasMathJaxBrowser.test.mjs tests/trigonometryMathJaxBrowser.test.mjs
+```
+
+Le cas `tableur-vertical` force l'orientation verticale pour les dix modèles.
+Pour le modèle `n`, le générateur reçoit `seeded(graine + n - 1)`. Le contrôle
+PDF compare aussi les grilles natives et vérifie tous les codes de formule
+présents via les glyphes effectivement rendus par Chromium. La matrice à dix
+questions n'est pas soumise au contrat de deux pages des séries à cinq
+questions. Les exercices géométriques autonomes ont des exports Sujet et
+Correction, dont des scènes choisies pour Pythagore–trigonométrie.
+
+Un résultat global à zéro vaut pour les parcours, branches, graines et
+surfaces exercés. Conserver dans l'inventaire les cas encore à vérifier et les
+preuves spécifiques nécessaires à leur qualification.
 
 Pour ajouter un cas, enregistrer la route dans
 [la fixture commune](fixtures/mathJaxCases.mjs), choisir des graines et fournir

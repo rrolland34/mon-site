@@ -3,6 +3,9 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { extname, resolve, sep } from "node:path";
+import { createPythagorasCorrectionScenes } from "../exercices/pythagore/pythagorasCorrectionScenes.js";
+import { createPythagorasConverseCorrectionScenes } from "../exercices/pythagore/pythagorasConverseCorrectionScenes.js";
+import { checkGeometryFragment, checkGeometryPdf, checkGeometryScene } from "./helpers/geometryMathJax.mjs";
 
 const require = createRequire(import.meta.url);
 let chromium;
@@ -17,6 +20,7 @@ const contentTypes = {
   ".html": "text/html",
   ".css": "text/css",
   ".js": "text/javascript",
+  ".mjs": "text/javascript",
   ".woff": "font/woff"
 };
 
@@ -138,6 +142,7 @@ test("Pythagore direct : MathJax, saisie et 15 scènes sur ordinateur et mobile"
           await checkComposition(page, ".exercise-statement");
           await checkComposition(page, ".pythagoras-final-answer");
           const exercise = await page.evaluate(() => window.testExercise);
+          await checkGeometryFragment(page, ".exercise-statement", exercise.statement);
           const { unknownSide, sideNames, lengths, unit } = exercise;
           const prefix = await page.locator(".pythagoras-final-answer").evaluate(label =>
             [...MathJax.startup.document.getMathItemsWithin([label])].map(item => item.math)
@@ -163,9 +168,15 @@ test("Pythagore direct : MathJax, saisie et 15 scènes sur ordinateur et mobile"
           const feedback = page.locator("#feedback");
           assert.match(await feedback.innerText(), width === 320 ? /nombre suivi d’une unité/ : /Bonne réponse/);
           if (width === 320) await feedback.locator(".answer-feedback-expected mjx-container").waitFor();
+          if (width === 1440) {
+            await checkGeometryPdf(page, { name: `${id}-${seed}-sujet`, statement: exercise.statement });
+            await checkGeometryPdf(page, { name: `${id}-${seed}-corrige`, statement: exercise.statement,
+              correction: createPythagorasCorrectionScenes(exercise).at(-1).html });
+          }
 
           await start(page, id, "slideshow");
           await checkComposition(page, ".exercise-statement");
+          const scenes = createPythagorasCorrectionScenes(await page.evaluate(() => window.testExercise));
           const viewBox = await page.locator("#exercise-figure svg").getAttribute("viewBox");
           await page.keyboard.press("Shift+Enter");
           await page.keyboard.press("Enter");
@@ -174,6 +185,7 @@ test("Pythagore direct : MathJax, saisie et 15 scènes sur ordinateur et mobile"
           for (let index = 0; index < 15; index++) {
             if (index >= 3) await checkComposition(page, ".step-correction-side");
             if (index >= 6) await checkComposition(page, ".proof-display");
+            await checkGeometryScene(page, scenes[index]);
             const box = await figure.boundingBox();
             assert.ok(box?.width > 0 && box.height > 0, `Figure absente à l’étape ${index}`);
             if (index === 5) await checkSideEquality(page, width, box);
@@ -227,9 +239,11 @@ test("Réciproque et contraposée de Pythagore : choix, carrés et neuf scènes"
           }, seed);
 
           await start(page, id, "response");
-          const { caseType, lengths } = await page.evaluate(() => window.testExercise);
+          const exercise = await page.evaluate(() => window.testExercise);
+          const { caseType, lengths } = exercise;
           assert.equal(caseType, expectedCase);
           await checkComposition(page, ".exercise-statement");
+          await checkGeometryFragment(page, ".exercise-statement", exercise.statement);
           await checkComposition(page, ".proof-choice-input-label");
           await checkComposition(page, ".proof-option");
           assert.equal(await page.locator("#user-answer").count(), 0);
@@ -250,9 +264,15 @@ test("Réciproque et contraposée de Pythagore : choix, carrés et neuf scènes"
           assert.equal(await fields.nth(0).isDisabled(), true);
           assert.match(await page.locator("#proof-feedback").innerText(),
             oppositeComparison ? /5 correcte\(s\), 1 incorrecte\(s\)/ : /Démonstration correcte/);
+          if (width === 1440) {
+            await checkGeometryPdf(page, { name: `${id}-${seed}-sujet`, statement: exercise.statement });
+            await checkGeometryPdf(page, { name: `${id}-${seed}-corrige`, statement: exercise.statement,
+              correction: createPythagorasConverseCorrectionScenes(exercise, { mathjax: true }).at(-1).html });
+          }
 
           await start(page, id, "slideshow");
           await checkComposition(page, ".exercise-statement");
+          const scenes = createPythagorasConverseCorrectionScenes(await page.evaluate(() => window.testExercise), { mathjax: true });
           const viewBox = await page.locator("#exercise-figure svg").getAttribute("viewBox");
           await page.keyboard.press("Shift+Enter");
           await page.keyboard.press("Enter");
@@ -260,6 +280,7 @@ test("Réciproque et contraposée de Pythagore : choix, carrés et neuf scènes"
           for (let index = 0; index < 9; index++) {
             if (index >= 2) await checkComposition(page, ".proof-display");
             else assert.equal(await page.locator(".proof-display").count(), 0);
+            await checkGeometryScene(page, scenes[index]);
             const box = await figure.boundingBox();
             assert.ok(box?.width > 0 && box.height > 0);
             assert.equal(await figure.getAttribute("viewBox"), viewBox);

@@ -3,6 +3,11 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { extname, resolve, sep } from "node:path";
+import {
+  createPythagorasTrigonometryCorrectionPresentation,
+  createPythagorasTrigonometryExportCorrectionScenes
+} from "../exercices/pythagore/pythagorasTrigonometry.js";
+import { checkGeometryFragment, checkGeometryPdf, checkGeometryScene } from "./helpers/geometryMathJax.mjs";
 
 const require = createRequire(import.meta.url);
 let chromium;
@@ -12,7 +17,7 @@ try {
 
 const root = resolve(import.meta.dirname, "..");
 const origin = "http://trigonometry.test";
-const contentTypes = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".woff": "font/woff" };
+const contentTypes = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".mjs": "text/javascript", ".woff": "font/woff" };
 
 async function serveLocalFiles(context) {
   await context.route("**/*", async route => {
@@ -261,9 +266,18 @@ test("Pythagore–trigonométrie : les deux preuves, la saisie et les 26 scènes
         assert.ok((await readMath(page.locator(responseProof).last())).some(tex => tex.includes("\\arc" + chosenRatio)));
         assert.equal(await responseFigure.locator(angleMarks).count(), 2);
         await checkViewport(page);
+        const responseExercise = await page.evaluate(() => window.testExercise);
+        await checkGeometryFragment(page, ".exercise-statement", responseExercise.statement);
+        if (seed === 0) {
+          await checkGeometryPdf(page, { name: `${id}-${seed}-sujet`, statement: responseExercise.statement });
+          await checkGeometryPdf(page, { name: `${id}-${seed}-reponse-corrige`, statement: responseExercise.statement,
+            correction: createPythagorasTrigonometryExportCorrectionScenes(responseExercise, { mode: "response" })[0].html });
+        }
 
         await start(page, id, "slideshow");
         await checkComposition(page, ".exercise-statement");
+        const projectedExercise = await page.evaluate(() => window.testExercise);
+        const { scenes } = createPythagorasTrigonometryCorrectionPresentation(projectedExercise);
         const viewBox = await page.locator("#exercise-figure svg").getAttribute("viewBox");
         await page.keyboard.press("Shift+Enter");
         await page.keyboard.press("Enter");
@@ -284,6 +298,7 @@ test("Pythagore–trigonométrie : les deux preuves, la saisie et les 26 scènes
         for (let index = 0; index < 26; index++) {
           if ((index >= 2 && index <= 8) || index >= 20) await checkComposition(page, ".proof-display");
           else assert.equal(await page.locator(".proof-display").count(), 0);
+          await checkGeometryScene(page, scenes[index]);
           const box = await figure.boundingBox();
           assert.ok(box?.width > 0 && box.height > 0, "Figure absente à l’étape " + (index + 1));
           assert.equal(await figure.getAttribute("viewBox"), viewBox);
@@ -325,6 +340,14 @@ test("Pythagore–trigonométrie : les deux preuves, la saisie et les 26 scènes
           await page.keyboard.press("Enter");
         }
         assert.equal(await page.locator("#export-exercise").isVisible(), true);
+        if ([0, 1, 4].includes(seed)) {
+          await checkGeometryPdf(page, { name: `${id}-${seed}-diaporama-complet`, statement: projectedExercise.statement,
+            correction: createPythagorasTrigonometryExportCorrectionScenes(projectedExercise)[0].html });
+        }
+        if (seed === 0) for (const stage of [8, 9, 25]) {
+          await checkGeometryPdf(page, { name: `${id}-${seed}-etape-${stage + 1}`, statement: projectedExercise.statement, stage,
+            correction: createPythagorasTrigonometryExportCorrectionScenes(projectedExercise, { stageIndex: stage })[0].html });
+        }
         await page.keyboard.press("ArrowUp");
         await checkComposition(page, ".proof-display");
         await page.keyboard.press("Shift+Enter");

@@ -59,6 +59,11 @@ async function inspectScenario({ suite, seed, mode, presentation }) {
       else if (presentation === "response") parts[key] = [{ code: "missing-pedagogy" }];
     });
     const fragments = fragmentsFor(question, effective);
+    if (options.spreadsheet) {
+      const sourceGrid = document.createElement("template");
+      sourceGrid.innerHTML = fragments.statement;
+      parts.table = spreadsheetGridIssues(sourceGrid.content, document.getElementById("question"));
+    }
     if (presentation === "response") {
       window.mathJaxProbe.answer(index);
       const actual = await settled("#feedback", { ...options, exclude: status });
@@ -121,6 +126,21 @@ function exportSurfaces(section) {
   };
 }
 
+function spreadsheetGrid(section, rendered) {
+  return [...section.querySelectorAll(".spreadsheet-figure table")].map(table =>
+    [...table.rows].map(row => [...row.cells].map(cell => {
+      const tex = rendered ? [...MathJax.startup.document.getMathItemsWithin([cell])].map(item => item.math)
+        : sourceManifest(cell.innerHTML, { spreadsheet: true }).tex;
+      return [cell.tagName, cell.className, cell.colSpan, cell.rowSpan, tex.length ? tex : cell.textContent.trim()];
+    })));
+}
+
+function spreadsheetGridIssues(source, rendered) {
+  const expected = spreadsheetGrid(source, false);
+  const actual = spreadsheetGrid(rendered, true);
+  return JSON.stringify(expected) === JSON.stringify(actual) ? [] : [{ code: "changed-table", expected, actual }];
+}
+
 export function printSource(suite, seed, mode, variant) {
   return buildCase(suite, seed).then(exercise => {
     window.mathJaxProbe.configure(exercise, mode, "slideshow", seed);
@@ -177,6 +197,9 @@ export function inspectPrintDom({ html, ids, filter, spreadsheet }) {
     };
     compare("statement", a.statement, b.statement, { exclude: controls, sectionSupport: true });
     compare("correction", a.correction, b.correction, { prefix: interfacePrefix, sectionSupport: true });
+    if (spreadsheet) {
+      result.push({ question: ids[n], surface: "table", issues: spreadsheetGridIssues(expectedSections[n], section) });
+    }
     for (const [kind, name, prefix] of [["choices", "choice", /^[A-Z]\.\s*/], ["labels", "checkbox"]]) {
       for (let i = 0; i < Math.max(a[kind].length, b[kind].length); i++) {
         compare(`${name}:${i + 1}`, [a[kind][i]].filter(Boolean), [b[kind][i]].filter(Boolean), { prefix });

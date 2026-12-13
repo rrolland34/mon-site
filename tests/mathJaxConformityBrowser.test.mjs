@@ -50,6 +50,12 @@ test("vérification des nœuds après composition et de la police tableur", { sk
         assert.ok(codes("missing").includes("changed-math"));
         assert.deepEqual(await checkSpreadsheetFont(page, context, "#spreadsheet code"), []);
         if (width === 320) {
+          await page.locator("#spreadsheet").evaluate(root => {
+            const fallback = root.querySelector("code").cloneNode();
+            fallback.style.fontFamily = "monospace";
+            root.append(fallback);
+          });
+          assert.deepEqual((await checkSpreadsheetFont(page, context, "#spreadsheet code")).map(issue => issue.code), ["spreadsheet-font"]);
           const archive = await page.evaluate(async () => {
             const { createEvaluationContent } = await import("/core/export/exportContent.js");
             const { inspectPrintDom } = await import("/tests/helpers/mathJaxRenderedCases.mjs");
@@ -64,6 +70,16 @@ test("vérification des nœuds après composition et de la police tableur", { sk
             return inspectPrintDom({ html, ids: ["archive-figure"] });
           });
           assert.deepEqual(archive.find(item => item.surface === "correction").issues.map(issue => issue.code), ["hybrid-pedagogy"]);
+          const sheet = await page.evaluate(async html => {
+            const { inspectPrintDom } = await import("/tests/helpers/mathJaxRenderedCases.mjs");
+            const output = document.querySelector("main");
+            MathJax.typesetClear([output]);
+            output.innerHTML = html;
+            output.querySelector("td").textContent = "21";
+            await MathJax.typesetPromise([output]);
+            return inspectPrintDom({ html, ids: ["spreadsheet-grid"], spreadsheet: true });
+          }, `<section class="evaluation-question"><div class="archive-question-content">${parts.spreadsheet}</div></section>`);
+          assert.deepEqual(sheet.find(item => item.surface === "table").issues.map(issue => issue.code), ["changed-table"]);
         }
       } finally {
         await context.close();

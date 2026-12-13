@@ -1,11 +1,10 @@
 import { parseArgs } from "node:util";
 import { performance } from "node:perf_hooks";
-import { mkdir, realpath, writeFile } from "node:fs/promises";
-import { isAbsolute, join, relative, resolve, sep } from "node:path";
-import { fileURLToPath } from "node:url";
+import { writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import { buildCase, modes, parameterCases, seeds, sourceSurfaces, suites, widths } from "../fixtures/mathJaxCases.mjs";
 import { sourceIssues } from "./mathJaxConformity.mjs";
-import { checkSpreadsheetFont, launchBrowser, openProbe } from "./mathJaxBrowserProbe.mjs";
+import { checkSpreadsheetFont, launchBrowser, mathJaxOutputDirectory, openProbe } from "./mathJaxBrowserProbe.mjs";
 import { inspectReader } from "./mathJaxRenderedCases.mjs";
 
 const start = performance.now();
@@ -15,11 +14,15 @@ const { positionals: [kind], values } = parseArgs({
     suite: { type: "string", multiple: true },
     seed: { type: "string", multiple: true },
     width: { type: "string", multiple: true },
-    output: { type: "string" }
+    output: { type: "string" },
+    "save-pdfs": { type: "boolean" }
   }
 });
 if (!["source", "browser", "pdf"].includes(kind)) {
-  throw new Error("Usage : node tests/helpers/checkMathJaxConformity.mjs source|browser|pdf [--suite id] [--seed n] [--width n] [--output dossier]");
+  throw new Error("Usage : node tests/helpers/checkMathJaxConformity.mjs source|browser|pdf [--suite id] [--seed n] [--width n] [--output dossier] [--save-pdfs]");
+}
+if (values["save-pdfs"] && (kind !== "pdf" || !values.output)) {
+  throw new Error("--save-pdfs exige le contrôle pdf et un dossier --output.");
 }
 const all = [...suites, ...parameterCases];
 const selected = values.suite?.map(id => {
@@ -32,25 +35,7 @@ const screens = values.width?.map(Number) ?? widths;
 if (sample.some(seed => !Number.isInteger(seed) || seed < 0 || seed > 2 ** 32 - 1) ||
     screens.some(width => !widths.includes(width))) throw new Error("Graine ou largeur invalide.");
 
-async function reportDirectory(location) {
-  if (!location) return null;
-  const output = resolve(location);
-  const parent = await realpath(resolve(output, ".."));
-  const target = resolve(parent, relative(resolve(output, ".."), output));
-  const repo = fileURLToPath(new URL("../../", import.meta.url));
-  const outside = [repo, process.env.OneDrive, process.env.OneDriveConsumer, process.env.OneDriveCommercial]
-    .filter(Boolean).every(directory => {
-      const path = relative(directory, target);
-      return path.startsWith(".." + sep) || isAbsolute(path);
-    });
-  if (!outside || /(?:onedrive|dropbox|google drive)/i.test(target)) throw new Error("Rapport dans un dossier synchronisé ou dans le dépôt.");
-  await mkdir(target, { recursive: true });
-  const resolved = await realpath(target);
-  if (relative(target, resolved)) throw new Error("Le dossier de rapport doit être un dossier local direct.");
-  return resolved;
-}
-
-const destination = await reportDirectory(values.output);
+const destination = await mathJaxOutputDirectory(values.output);
 const observations = [];
 const executionErrors = [];
 let pdfCount = 0;
@@ -99,7 +84,7 @@ if (kind === "source") {
             return inspectPrintDom(source);
           }, source), meta);
           if (suite.spreadsheet && (variant !== "statement" || mode !== "direct")) {
-            const selector = variant === "statement" ? ".archive-qcm code.sheet-formula" : ".evaluation-answer code.sheet-formula";
+            const selector = ".evaluation-question code.sheet-formula";
             note(suite, [{ question: "document", surface: "font", issues: await checkSpreadsheetFont(popup, context, selector) }], meta);
           }
           const pdf = await popup.pdf({ preferCSSPageSize: true, printBackground: true });
@@ -108,6 +93,7 @@ if (kind === "source") {
           if (!binary.startsWith("%PDF-") || !a4.length || a4.some(([, w, h]) => Math.abs(w - 595) > 3 || Math.abs(h - 842) > 3)) {
             throw new Error("Format A4 non vérifié.");
           }
+          if (values["save-pdfs"]) await writeFile(join(destination, `${suite.id}-${seed}-${mode}-${variant}.pdf`), pdf);
           pdfCount++;
         } finally {
           await popup.close();

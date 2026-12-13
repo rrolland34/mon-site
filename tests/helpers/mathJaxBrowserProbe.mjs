@@ -1,6 +1,6 @@
 import { createRequire } from "node:module";
-import { readFile } from "node:fs/promises";
-import { resolve, extname, sep } from "node:path";
+import { mkdir, readFile, realpath } from "node:fs/promises";
+import { resolve, relative, isAbsolute, extname, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const require = createRequire(import.meta.url);
@@ -11,6 +11,23 @@ const types = {
   ".woff": "font/woff", ".woff2": "font/woff2", ".otf": "font/otf", ".svg": "image/svg+xml"
 };
 export const runtime = "/assets/vendor/mathjax-3.2.2/es5/tex-mml-chtml.js";
+
+export async function mathJaxOutputDirectory(location) {
+  if (!location) return null;
+  const output = resolve(location);
+  const parent = await realpath(resolve(output, ".."));
+  const target = resolve(parent, relative(resolve(output, ".."), output));
+  const outside = [root, process.env.OneDrive, process.env.OneDriveConsumer, process.env.OneDriveCommercial]
+    .filter(Boolean).every(directory => {
+      const path = relative(directory, target);
+      return path.startsWith(".." + sep) || isAbsolute(path);
+    });
+  if (!outside || /(?:onedrive|dropbox|google drive)/i.test(target)) throw new Error("Rapport dans un dossier synchronisé ou dans le dépôt.");
+  await mkdir(target, { recursive: true });
+  const resolved = await realpath(target);
+  if (relative(target, resolved)) throw new Error("Le dossier de rapport doit être un dossier local direct.");
+  return resolved;
+}
 
 export async function launchBrowser() {
   const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
@@ -105,11 +122,12 @@ export async function checkSpreadsheetFont(page, context, selector) {
     await session.send("DOM.enable");
     await session.send("CSS.enable");
     const { root: document } = await session.send("DOM.getDocument");
-    const { nodeId } = await session.send("DOM.querySelector", { nodeId: document.nodeId, selector });
-    if (!nodeId) return [{ code: "missing-formula", detail: selector }];
-    const { fonts } = await session.send("CSS.getPlatformFontsForNode", { nodeId });
-    return fonts.length && fonts.every(font => font.isCustomFont && font.postScriptName === "LMMono10-Regular")
-      ? [] : [{ code: "spreadsheet-font", detail: fonts.map(font => font.postScriptName).join(", ") }];
+    const { nodeIds } = await session.send("DOM.querySelectorAll", { nodeId: document.nodeId, selector });
+    if (!nodeIds.length) return [{ code: "missing-formula", detail: selector }];
+    const results = await Promise.all(nodeIds.map(nodeId => session.send("CSS.getPlatformFontsForNode", { nodeId })));
+    return results.flatMap(({ fonts }, index) =>
+      fonts.length && fonts.every(font => font.isCustomFont && font.postScriptName === "LMMono10-Regular")
+        ? [] : [{ code: "spreadsheet-font", detail: `${selector} #${index + 1} : ${fonts.map(font => font.postScriptName).join(", ")}` }]);
   } finally {
     await session.detach();
   }

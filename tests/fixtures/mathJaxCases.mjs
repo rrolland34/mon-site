@@ -8,7 +8,7 @@ import { createFractionOperationGenerator } from "../../exercices/generators/fra
 import { createPythagorasGenerator } from "../../exercices/generators/pythagorasEquality.js";
 import { createScratchNumberGenerator } from "../../exercices/generators/scratchSquareProduct.js";
 import { createMarbleProbabilityQuestion, createPythagorasClassificationQuestion } from "../../exercices/generators/dnbProfessionalTrainingQuestions.js";
-import { createSpreadsheetQuestion } from "../../exercices/formules_tableur.js";
+import spreadsheet, { createSpreadsheetQuestion } from "../../exercices/formules_tableur.js";
 import { sourceManifest } from "../helpers/mathJaxConformity.mjs";
 
 export const seeds = [17, 2026, 98765];
@@ -122,7 +122,8 @@ function parameterBank(seed) {
 
 function verticalSpreadsheet(seed) {
   return {
-    title: "Formules de tableur — orientation verticale", correctionMode: "answer-only",
+    ...spreadsheet,
+    title: "Formules de tableur — orientation verticale",
     questions: Array.from({ length: 10 }, (_, index) => createSpreadsheetQuestion(index + 1, seeded(seed + index), "vertical"))
   };
 }
