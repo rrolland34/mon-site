@@ -2,6 +2,7 @@ import { createAngleGenerator } from "./supplementaryAngle.js";
 import { createDivisibilityGenerator } from "./divisibilityCriteria.js";
 import { createFractionOperationGenerator } from "./fractionMultiplication.js";
 import { createFractionSumGenerator } from "./fractionSum.js";
+import { createPowerOfTenExpressionGenerator } from "./powerOfTenExpression.js";
 import { createPythagorasGenerator } from "./pythagorasEquality.js";
 import { createScratchNumberGenerator } from "./scratchSquareProduct.js";
 import { calculationProfiles } from "./calculationProfiles.js";
@@ -11,6 +12,16 @@ const profiles = Object.freeze(["Générale", "Professionnelle"]);
 const dnbCalculationProfiles = Object.freeze(calculationProfiles.filter(profile => profile !== "calculator"));
 const dnbCalculation = Object.freeze({ calculationProfile: "written-easy" });
 const dnbSumProfiles = Object.freeze(["mental", "written-easy"]);
+
+function createDnbPowerExpression() {
+  const profiles = dnbSumProfiles.map(calculationProfile => [false, true].map(allowRepeatedExponents =>
+    createPowerOfTenExpressionGenerator({
+      calculationProfile, termCount: calculationProfile === "mental" ? [2, 3] : [2, 3, 4],
+      exponentRange: [-3, 3], coefficientRange: [1, "9.99"],
+      allowNegativeCoefficients: true, allowNegativeResult: true, allowRepeatedExponents, simplifySigns: true
+    })));
+  return random => pick(profiles, random)[Number(random() < 0.25)](random);
+}
 
 function createDnbFractionSum(operation) {
   const generators = dnbSumProfiles.map(calculationProfile => createFractionSumGenerator({
@@ -59,7 +70,9 @@ export const customDnbQuestionGenerators = Object.freeze([
   pilot("dnb.fraction-addition", "Calcul numérique", "Addition de fractions",
     () => createDnbFractionSum("add"), dnbSumProfiles),
   pilot("dnb.fraction-subtraction", "Calcul numérique", "Soustraction de fractions",
-    () => createDnbFractionSum("subtract"), dnbSumProfiles)
+    () => createDnbFractionSum("subtract"), dnbSumProfiles),
+  pilot("dnb.power-of-ten-expression", "Calcul numérique", "Puissances",
+    createDnbPowerExpression, dnbSumProfiles)
 ]);
 
 export const customDnbPilotPrintStyles = `

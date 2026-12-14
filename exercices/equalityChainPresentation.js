@@ -4,8 +4,8 @@ export function formatEqualityChain(terms, prefix) {
   return String.raw`\(\class{${prefix}-chain}{${chain}}\)`;
 }
 
-export function equalityWrapStyles(prefix) {
-  return `@media screen and (max-width:900px) {
+export function equalityWrapStyles(prefix, screenCondition = ' and (max-width:900px)') {
+  return `@media screen${screenCondition} {
   .flash-reader .${prefix}-formula {
     display:block; container-type:inline-size; width:100%;
   }

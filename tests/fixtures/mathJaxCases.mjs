@@ -6,6 +6,7 @@ import { createAngleGenerator } from "../../exercices/generators/supplementaryAn
 import { createDivisibilityGenerator } from "../../exercices/generators/divisibilityCriteria.js";
 import { createFractionOperationGenerator } from "../../exercices/generators/fractionMultiplication.js";
 import { createFractionSumGenerator } from "../../exercices/generators/fractionSum.js";
+import { createPowerOfTenExpressionGenerator } from "../../exercices/generators/powerOfTenExpression.js";
 import { createPythagorasGenerator } from "../../exercices/generators/pythagorasEquality.js";
 import { createScratchNumberGenerator } from "../../exercices/generators/scratchSquareProduct.js";
 import { createMarbleProbabilityQuestion, createPythagorasClassificationQuestion } from "../../exercices/generators/dnbProfessionalTrainingQuestions.js";
@@ -39,6 +40,8 @@ export const suites = [
 export const parameterCases = [
   { id: "variantes", build: parameterBank },
   { id: "fractions-sommes-variantes", build: fractionSumVariants },
+  { id: "puissances-dix-expressions", build: powerExpressionVariants },
+  { id: "puissances-dix-signes", build: powerSignVariants },
   { id: "tableur-vertical", build: verticalSpreadsheet, spreadsheet: true }
 ];
 
@@ -127,6 +130,54 @@ function verticalSpreadsheet(seed) {
     ...spreadsheet,
     title: "Formules de tableur — orientation verticale",
     questions: Array.from({ length: 10 }, (_, index) => createSpreadsheetQuestion(index + 1, seeded(seed + index), "vertical"))
+  };
+}
+
+function powerSignVariants() {
+  return {
+    title: "Calcul numérique avec des puissances de 10", correctionMode: "progressive", preserveQcmOrder: true,
+    questions: [true, false].map(simplifySigns => {
+      const build = createPowerOfTenExpressionGenerator({
+        termCount: 3, allowedExponents: [-1, 0, 2], coefficientRange: ["4.4", "7.7"], coefficientDecimalPlaces: 1,
+        allowNegativeCoefficients: true, allowNegativeResult: true, simplifySigns
+      });
+      // Même tirage témoin pour comparer les deux présentations dans le lecteur et à l'impression.
+      const draws = [0, 0, .99, .99, 0, 22.5 / 31, 0, 0, 0, 0, 0, 0, .99, .75, 0];
+      const question = build(() => draws.shift() ?? .4);
+      return {
+        ...question, id: "signes-" + simplifySigns, correctionLabel: "Réponse :",
+        correctionMode: "progressive", question: '<div class="dnb-pilot-question">' + question.question + "</div>"
+      };
+    })
+  };
+}
+
+function powerExpressionVariants(seed) {
+  const variants = [
+    ["exposants-zero-un", {
+      termCount: 2, allowedExponents: [0, 1], coefficientRange: [2, 2],
+      allowedOperations: ["add"], showZeroExponent: true, showOneExponent: true, requireCanonicalDecimal: true
+    }],
+    ["coefficients-negatifs-et-repetition", {
+      termCount: 2, allowedExponents: [-2], coefficientRange: ["1,5", "1,5"],
+      allowedOperations: ["subtract"], allowRepeatedExponents: true, allowNegativeCoefficients: true,
+      allowTrivialCancellation: true, allowZeroResult: true
+    }],
+    ["quatre-termes", {
+      termCount: 4, allowedExponents: [-2, 0, 1, 3], coefficientRange: ["9.99", "9.99"],
+      allowNegativeCoefficients: true, allowNegativeResult: true
+    }],
+    ["grands-ecarts", {
+      termCount: 4, allowedExponents: [-6, -2, 3, 6], coefficientRange: ["8.123", "8.123"],
+      calculationProfile: "calculator", allowNegativeCoefficients: true, allowNegativeResult: true
+    }]
+  ];
+  return {
+    title: "Calcul numérique avec des puissances de 10", correctionMode: "progressive", preserveQcmOrder: true,
+    questions: variants.map(([id, parameters], index) => {
+      const question = createPowerOfTenExpressionGenerator(parameters)(seeded(seed + index * 100));
+      return { ...question, id, correctionLabel: "Réponse :" };
+    })
   };
 }
 

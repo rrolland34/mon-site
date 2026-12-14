@@ -19,9 +19,9 @@ function seeded(state) {
 }
 
 for (const [profiles, counts] of [
-  [["Générale"], [116, 9, 107]],
-  [["Professionnelle"], [55, 9, 46]],
-  [["Générale", "Professionnelle"], [162, 9, 153]]
+  [["Générale"], [117, 10, 107]],
+  [["Professionnelle"], [56, 10, 46]],
+  [["Générale", "Professionnelle"], [163, 10, 153]]
 ]) {
   for (const [index, nature] of ["all", "random", "fixed"].entries()) {
     test(`réservoir ${profiles.join(" + ")} / ${nature}`, () => {
@@ -146,11 +146,11 @@ test("Recommencer renouvelle chaque modèle sans nouveau choix ni changement d�
   }
 });
 
-test("les neuf modèles ont une identité stable, des métadonnées et une question complète", () => {
+test("les dix modèles ont une identité stable, des métadonnées et une question complète", () => {
   assert.deepEqual(pilots.map(pilot => pilot.id), [
     "dnb.supplementary-angle", "dnb.divisibility-criteria", "dnb.fraction-multiplication",
     "dnb.pythagoras-equality", "dnb.scratch-square-product", "dnb.complementary-angle", "dnb.fraction-division",
-    "dnb.fraction-addition", "dnb.fraction-subtraction"
+    "dnb.fraction-addition", "dnb.fraction-subtraction", "dnb.power-of-ten-expression"
   ]);
   for (const pilot of pilots) {
     assert.equal(pilot.nature, "random");
@@ -174,17 +174,17 @@ test("les neuf modèles ont une identité stable, des métadonnées et une quest
   }
 });
 
-test("les sept modèles historiques conservent leurs données, choix, corrections et consommation aléatoire", () => {
-  const previous = pilots.slice(0, 7).map(model =>
+test("les neuf modèles historiques conservent leurs données, choix, corrections et consommation aléatoire", () => {
+  const previous = pilots.filter(model => model.id !== "dnb.power-of-ten-expression").map(model =>
     [model.id, [0, 17, 2026, 98765, 2434534].map(seed => {
       const random = seeded(seed);
       let consumed = 0;
       const question = model.generate(() => { consumed++; return random(); });
       return { question, consumed };
     })]);
-  // Témoin du commit 298af637 avant l'intégration de la somme de fractions.
+  // Témoin du commit 33a789fa avant l'intégration du calcul avec des puissances de dix.
   assert.equal(createHash("sha256").update(JSON.stringify(previous)).digest("hex"),
-    "f655a1c42e25d24d5e1ed546cf1f48480031e4c8015938dc96510b369d9f735f");
+    "464564e323b350aa5bd554461f845f9ce059988f5f7daca2a1c10642faf37596");
 });
 
 test("l’import et le filtrage ne tirent rien et l’import préalable conserve le flux des autres séries", () => {

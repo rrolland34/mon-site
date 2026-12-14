@@ -88,7 +88,7 @@ async function draw(page, mixedNatures) {
   for (const [domain, subtitle] of [
     ["Géométrie", "Angle supplémentaire"], ["Géométrie", "Angle complémentaire"], ["Géométrie", "Égalité de Pythagore"],
     ["Arithmétique", "Critères de divisibilité"], ["Calcul numérique", "Produit de fractions"], ["Calcul numérique", "Quotient de fractions"],
-    ["Calcul numérique", "Addition de fractions"], ["Calcul numérique", "Soustraction de fractions"],
+    ["Calcul numérique", "Addition de fractions"], ["Calcul numérique", "Soustraction de fractions"], ["Calcul numérique", "Puissances"],
     ["Algorithmique et programmation", "Programme Scratch"]
   ]) await chooseSubdomain(page, domain, subtitle);
   if (mixedNatures) await chooseSubdomain(page, "Fonctions", "Image par une fonction affine");
@@ -139,9 +139,9 @@ test("panneau DNB : les neuf capacités, seuils, sélections masquées et mémoi
       assert.equal(await page.locator(".dnb-generate").isEnabled(), n > 0);
     };
     for (const [general, professional, counts] of [
-      [true, false, [116, 9, 107]],
-      [true, true, [162, 9, 153]],
-      [false, true, [55, 9, 46]]
+      [true, false, [117, 10, 107]],
+      [true, true, [163, 10, 153]],
+      [false, true, [56, 10, 46]]
     ]) {
       if (general) await profile(page, "Générale").check();
       if (professional) await profile(page, "Professionnelle").check();
@@ -160,8 +160,8 @@ test("panneau DNB : les neuf capacités, seuils, sélections masquées et mémoi
     await page.locator(".dnb-select-all").click();
     await range(page, "dnb-count", 21);
     await nature(page, "random");
-    await capacity(9);
-    assert.equal(await page.locator("#dnb-count").inputValue(), "9");
+    await capacity(10);
+    assert.equal(await page.locator("#dnb-count").inputValue(), "10");
     await nature(page, "fixed");
     assert.equal(await page.locator("#dnb-count").inputValue(), "21");
     await page.locator(".dnb-select-none").click();
@@ -312,7 +312,7 @@ for (const width of [320, 375, 1440]) {
           await draw(page, false);
           await start(page, mode, presentation);
           const initial = await readSession(page);
-          assert.equal(initial.questions.length, 9);
+          assert.equal(initial.questions.length, 10);
           for (const [i, question] of initial.questions.entries()) {
             const state = await readSession(page);
             assert.equal(state.index, i);
@@ -498,7 +498,7 @@ test("neuf PDF A4 de la série personnalisée, exactement les questions et l’o
       await reset(page);
       await draw(page, true);
       const drawn = (await readSession(page)).drawn;
-      assert.equal(drawn.filter(q => q.dataNature === "random").length, 9);
+      assert.equal(drawn.filter(q => q.dataNature === "random").length, 10);
       assert.ok(drawn.some(q => q.dataNature !== "random"));
       await start(page, mode, "slideshow");
       for (let round = 0; round < 2; round++) {
