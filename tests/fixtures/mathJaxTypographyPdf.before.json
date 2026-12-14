@@ -1,0 +1,21 @@
+{
+  "commit": "64136d373b4ebd805af54041664da5bcb6ebbc99",
+  "seed": 17,
+  "cases": {
+    "perso": {
+      "pages": 3,
+      "glyphs": 1443,
+      "sha256": "2cd3bc140f1673d6ec6f47129c3dce2debcbb8ddb9dafd9496f39be5bd0f45fa"
+    },
+    "ref2": {
+      "pages": 4,
+      "glyphs": 1374,
+      "sha256": "aa64e8ead8ae983b0ac82ee659020560e6b1421e7f7b1d4dd34e67ba9c67dc80"
+    },
+    "sud": {
+      "pages": 3,
+      "glyphs": 1322,
+      "sha256": "43ba577ff6feac7beb2157e713a6bd9c12f88ad103885e0fbf1305280af8180e"
+    }
+  }
+}

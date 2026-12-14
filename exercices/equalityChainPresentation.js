@@ -4,15 +4,19 @@ export function formatEqualityChain(terms, prefix) {
   return String.raw`\(\class{${prefix}-chain}{${chain}}\)`;
 }
 
-export function equalityWrapStyles(prefix, screenCondition = ' and (max-width:900px)') {
-  return `@media screen${screenCondition} {
-  .flash-reader .${prefix}-formula {
-    display:block; container-type:inline-size; width:100%;
+export function equalityWrapStyles(prefix) {
+  return `@media screen, print {
+  .${prefix}-formula {
+    display:inline-block; max-width:100%; white-space:normal;
   }
+  .${prefix}-formula mjx-container, .${prefix}-formula mjx-math { max-width:100%; }
   .${prefix}-formula mjx-mrow.${prefix}-chain {
-    display:flex; flex-wrap:wrap; justify-content:center; gap:.2em 0; max-width:100cqi;
+    display:inline-flex; flex-wrap:wrap; align-items:baseline;
+    justify-content:center; gap:.2em 0; max-width:100%;
   }
   .${prefix}-chain .${prefix}-term { flex:none; }
+}
+@media screen {
   .${prefix}-formula mjx-assistive-mml {
     width:1px !important; height:1px !important; overflow:hidden !important;
   }

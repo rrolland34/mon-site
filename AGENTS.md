@@ -395,6 +395,21 @@ Effectuer une campagne complète de conformité du catalogue avant toute publica
 
 Les tests automatisés complètent la validation mathématique, pédagogique et visuelle. Ils ne s'y substituent pas.
 
+La conformité MathJax ne suffit pas à garantir la qualité typographique du rendu.
+Pour tout nouveau générateur ou générateur adapté, exécuter les contrôles typographiques
+pertinents dans le lecteur sur ordinateur et mobile, ainsi que dans les exports PDF
+concernés, y compris les corrections et les Archives. Vérifier les lignes de base,
+les tailles du corps des expressions, les retours à la ligne et l'intégralité des
+calculs. Préserver la position et la taille propres aux exposants, aux indices et
+aux termes des fractions. Une chaîne d'égalités tient sur une ligne lorsque la largeur
+le permet, sans débordement ni coupure.
+
+Tester les consommateurs concernés lorsqu'un composant partagé évolue. Examiner
+visuellement des cas représentatifs, en particulier les expressions longues ou à
+plusieurs niveaux et les changements de page à l'impression. Appliquer ces exigences
+progressivement aux nouveaux développements et aux composants modifiés. Les séries
+historiques sont concernées au fil des interventions sur leur présentation.
+
 ## 11. Organisation des chantiers
 
 Privilégier des interventions limitées et cohérentes.

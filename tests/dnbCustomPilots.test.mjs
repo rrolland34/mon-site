@@ -174,17 +174,18 @@ test("les dix modèles ont une identité stable, des métadonnées et une questi
   }
 });
 
-test("les neuf modèles historiques conservent leurs données, choix, corrections et consommation aléatoire", () => {
-  const previous = pilots.filter(model => model.id !== "dnb.power-of-ten-expression").map(model =>
+test("les dix modèles conservent leurs données, choix, corrections et consommation aléatoire", () => {
+  const previous = pilots.map(model =>
     [model.id, [0, 17, 2026, 98765, 2434534].map(seed => {
       const random = seeded(seed);
       let consumed = 0;
       const question = model.generate(() => { consumed++; return random(); });
       return { question, consumed };
     })]);
-  // Témoin du commit 33a789fa avant l'intégration du calcul avec des puissances de dix.
+  // Témoin T1 établi sur les dix modèles de 64136d3, après comparaison hors
+  // blocs CSS. Le hachage couvre toujours les données et le HTML complet.
   assert.equal(createHash("sha256").update(JSON.stringify(previous)).digest("hex"),
-    "464564e323b350aa5bd554461f845f9ce059988f5f7daca2a1c10642faf37596");
+    "8ac177c0f0b3e1e34ea7a997a7ee746788bd0a7ca1eab13f57c94d94cc0facb1");
 });
 
 test("l’import et le filtrage ne tirent rien et l’import préalable conserve le flux des autres séries", () => {
@@ -210,8 +211,8 @@ test("l’import et le filtrage ne tirent rien et l’import préalable conserve
     const trainings = ["01", "02", "01_pro"].map(name => [17, 2026, 98765].map(seed =>
       loadExercise("automatismes_dnb_entrainement_" + name).drawSession(seed).questions));
     const content = createHash("sha256").update(JSON.stringify({ sources: getDnbSources(), trainings })).digest("hex");
-    if (content !== "840bf6047a8bdf64b0847c75cada70aa7d7caab386254ae261ec567d32236065") {
-      throw Error("Tirages historiques différents du témoin 298af637.");
+    if (content !== "7ff39c2c8702e0eb7d03dd83400df2397ef1ad3be43fdcc862b3e621b0450660") {
+      throw Error("Sources ou tirages historiques différents du témoin T1.");
     }
     console.log(JSON.stringify({ calls, state, content }));
   `;

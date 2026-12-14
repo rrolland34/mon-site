@@ -103,6 +103,44 @@ portent sur les éléments natifs eux-mêmes. Le marquage `spreadsheet` concerne
 une série tableur et protège le code et la grille native sans exempter son
 énoncé ni ses explications.
 
+## Qualité typographique des expressions MathJax
+
+```powershell
+node --test tests/mathJaxTypographyBrowser.test.mjs
+```
+
+Cette suite complète la vérification des contenus pédagogiques. Elle mesure la
+ligne de base des chiffres, lettres et opérateurs de même niveau et compare les
+tailles utilisées dans le corps d'un calcul. Les numérateurs, dénominateurs et
+scripts ne participent pas à la comparaison des lignes de base. Le test des
+chaînes détermine les rangées à partir des boîtes des termes, indépendamment de
+la ligne de base qu'il mesure. Il vérifie l'espace disponible avant un repli,
+les débordements horizontaux et les ancêtres qui peuvent découper une chaîne.
+La sonde contient des témoins avec fractions, exposants, indices et défauts
+introduits volontairement.
+
+La suite exerce à 320, 375 et 1 440 px les corrections de fractions et d'angles,
+Amérique du Sud 2026, le sujet de référence n° 2 et les puissances de 10. Les
+Corrections et les Archives de trois séries sont mesurées à la largeur utile A4,
+avec les marges d'impression. Pour vérifier aussi le fichier imprimé, définir
+`MATHJAX_TYPOGRAPHY_OUTPUT` sur un dossier local hors dépôt et hors synchronisation,
+puis lancer ce test avant le contrôle Python (dépendance `pdfplumber`).
+
+```powershell
+node --test --test-name-pattern 'largeur imprimable A4' tests/mathJaxTypographyBrowser.test.mjs
+python tests/helpers/checkMathJaxTypographyPdfs.py $env:MATHJAX_TYPOGRAPHY_OUTPUT
+```
+
+Le contrôle Python vérifie la pagination du témoin A4 et compare le nombre de
+glyphes MathJax par caractère et police au PDF de référence. L'ordre des glyphes
+extraits peut changer avec un retour à la ligne. L'ordre des expressions est
+contrôlé dans le DOM d'impression. Un changement de version de Chromium ou des
+polices peut faire évoluer le témoin et demande une nouvelle comparaison visuelle.
+Ces mesures ne couvrent ni la forme précise de l'encre ni sa superposition avec
+du texte ou une figure. Examiner visuellement
+des cas représentatifs et les ruptures de page, notamment les signes, les barres
+de fraction, les exposants, les indices et les calculs proches d'une marge.
+
 ## Distribution de Q3
 
 ```powershell

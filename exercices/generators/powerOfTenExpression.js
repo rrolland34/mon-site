@@ -21,22 +21,18 @@ const presets = {
 const ten = exponent => 10n ** BigInt(exponent);
 const abs = value => value < 0n ? -value : value;
 const prefix = 'dnb-power-expression';
-const styles = '<style>' + equalityWrapStyles(prefix, '') + [
+const styles = '<style>' + equalityWrapStyles(prefix) + [
   '@media screen {',
   '  .flash-reader .' + prefix + '-statement { display:block; }',
   '  .flash-reader .' + prefix + '-statement, .flash-reader .' + prefix + '-formula { font-size:clamp(19px, 4vw, 34px); }',
-  '  .' + prefix + '-statement mjx-container, .' + prefix + '-formula mjx-container { max-width:100%; }',
-  '  .' + prefix + '-formula mjx-mrow.' + prefix + '-chain { align-items:baseline; }',
+  '  .' + prefix + '-statement mjx-container { max-width:100%; }',
   '  .' + prefix + '-formula .' + prefix + '-term { max-width:100%; }',
   '  .' + prefix + '-sum { display:inline-flex; flex-wrap:wrap; align-items:baseline; justify-content:center; max-width:100%; }',
   '  .' + prefix + '-addend { flex:none; }',
   '  .' + prefix + '-statement mjx-assistive-mml { width:1px !important; height:1px !important; overflow:hidden !important; }',
   '}',
   '@media print {',
-  '  .' + prefix + '-formula { display:inline-block; max-width:100%; vertical-align:middle; white-space:normal; }',
-  '  .' + prefix + '-formula mjx-container { max-width:100%; }',
-  '  .' + prefix + '-formula mjx-mrow.' + prefix + '-chain { display:inline-flex; flex-wrap:wrap; align-items:baseline; max-width:100%; }',
-  '  .' + prefix + '-term { flex:none; max-width:100%; }',
+  '  .' + prefix + '-term { max-width:100%; }',
   '  .' + prefix + '-sum { display:inline-flex; flex-wrap:wrap; align-items:baseline; max-width:100%; }',
   '  .' + prefix + '-addend { flex:none; }',
   '}'
