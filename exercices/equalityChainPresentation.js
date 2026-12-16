@@ -1,6 +1,7 @@
 export function formatEqualityChain(terms, prefix) {
-  const chain = terms.map((term, index) =>
-    String.raw`\class{${prefix}-term}{${index ? '{}=' : ''}${term}}`).join('');
+  // Plusieurs fragments d’un membre autorisent un repli interne sans ajouter d’égalité.
+  const chain = terms.flatMap((term, index) => (Array.isArray(term) ? term : [term]).map((fragment, part) =>
+    String.raw`\class{${prefix}-term}{${index && part === 0 ? '{}=' : ''}${fragment}}`)).join('');
   return String.raw`\(\class{${prefix}-chain}{${chain}}\)`;
 }
 

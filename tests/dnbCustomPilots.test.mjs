@@ -19,9 +19,9 @@ function seeded(state) {
 }
 
 for (const [profiles, counts] of [
-  [["Générale"], [117, 10, 107]],
+  [["Générale"], [118, 11, 107]],
   [["Professionnelle"], [56, 10, 46]],
-  [["Générale", "Professionnelle"], [163, 10, 153]]
+  [["Générale", "Professionnelle"], [164, 11, 153]]
 ]) {
   for (const [index, nature] of ["all", "random", "fixed"].entries()) {
     test(`réservoir ${profiles.join(" + ")} / ${nature}`, () => {
@@ -146,15 +146,17 @@ test("Recommencer renouvelle chaque modèle sans nouveau choix ni changement d�
   }
 });
 
-test("les dix modèles ont une identité stable, des métadonnées et une question complète", () => {
+test("les onze modèles ont une identité stable, des métadonnées et une question complète", () => {
   assert.deepEqual(pilots.map(pilot => pilot.id), [
     "dnb.supplementary-angle", "dnb.divisibility-criteria", "dnb.fraction-multiplication",
     "dnb.pythagoras-equality", "dnb.scratch-square-product", "dnb.complementary-angle", "dnb.fraction-division",
-    "dnb.fraction-addition", "dnb.fraction-subtraction", "dnb.power-of-ten-expression"
+    "dnb.fraction-addition", "dnb.fraction-subtraction", "dnb.power-of-ten-expression",
+    "dnb.difference-of-squares-evaluation"
   ]);
   for (const pilot of pilots) {
     assert.equal(pilot.nature, "random");
-    assert.deepEqual(pilot.profiles, ["Générale", "Professionnelle"]);
+    assert.deepEqual(pilot.profiles, pilot.id === "dnb.difference-of-squares-evaluation"
+      ? ["Générale"] : ["Générale", "Professionnelle"]);
     const entry = bank.find(({ generatorId }) => generatorId === pilot.id);
     assert.equal(entry.calculationProfiles, pilot.calculationProfiles);
     assert.notEqual(entry.calculationProfile, "calculator");
@@ -175,7 +177,7 @@ test("les dix modèles ont une identité stable, des métadonnées et une questi
 });
 
 test("les dix modèles conservent leurs données, choix, corrections et consommation aléatoire", () => {
-  const previous = pilots.map(model =>
+  const previous = pilots.filter(model => model.id !== "dnb.difference-of-squares-evaluation").map(model =>
     [model.id, [0, 17, 2026, 98765, 2434534].map(seed => {
       const random = seeded(seed);
       let consumed = 0;

@@ -86,7 +86,7 @@ test("la sonde distingue les décalages légitimes et détecte les défauts de c
     const { page } = await openProbe(browser, 320);
     await page.setContent(String.raw`<style>body{font-size:20px}</style>
       <div id="bounds"><span class="fixture-formula">\(\class{fixture-chain}{
-        \class{fixture-term}{a_2^3}\class{fixture-term}{{}=\dfrac{25}{4}}\class{fixture-term}{{}=6{,}25}
+        \class{fixture-term}{a_2^3+\sqrt{3}}\class{fixture-term}{{}=\dfrac{25}{4}}\class{fixture-term}{{}=6{,}25}
       }\)</span></div>`);
     await page.addStyleTag({ content: `
       .fixture-formula { display:inline-block; max-width:100%; }
@@ -100,6 +100,11 @@ test("la sonde distingue les décalages légitimes et détecte les défauts de c
       const formula = document.querySelector(".fixture-formula");
       const chain = formula.querySelector(".fixture-chain");
       const normal = measureEqualityTypography(formula);
+      const radicand = formula.querySelector("mjx-msqrt mjx-box mjx-mn");
+      radicand.style.position = "relative";
+      radicand.style.top = "2px";
+      const shiftedRadicand = measureEqualityTypography(formula);
+      radicand.removeAttribute("style");
       const availableWidth = chain.getBoundingClientRect().width + 20;
       chain.style.alignItems = "stretch";
       const unaligned = measureEqualityTypography(formula);
@@ -116,9 +121,10 @@ test("la sonde distingue les décalages légitimes et détecte les défauts de c
       bounds.style.cssText = "";
       chain.style.cssText = `display:grid; grid-template-columns:max-content; row-gap:.2em; width:${availableWidth}px`;
       const forcedWrap = measureEqualityTypography(formula);
-      return { normal, unaligned, mixedSizes, clipped, overflow, forcedWrap };
+      return { normal, shiftedRadicand, unaligned, mixedSizes, clipped, overflow, forcedWrap };
     });
     assert.deepEqual(snapshots.normal, { issues: [], lines: [3], terms: 3 });
+    assert.ok(snapshots.shiftedRadicand.issues.includes("misaligned-baseline"), JSON.stringify(snapshots.shiftedRadicand));
     assert.ok(snapshots.unaligned.issues.includes("misaligned-baseline"), JSON.stringify(snapshots));
     assert.ok(snapshots.mixedSizes.issues.includes("uneven-font-size"));
     assert.ok(snapshots.clipped.issues.includes("clipped-expression"));
@@ -129,7 +135,8 @@ test("la sonde distingue les décalages légitimes et détecte les défauts de c
   }
 });
 
-test("les chaînes des fractions, des angles et des deux sujets se replient dans le lecteur", { skip: !available, timeout: 180000 }, async () => {
+test("les chaînes du lecteur se replient à 320 et 375 px et restent horizontales si elles tiennent", { skip: !available, timeout: 180000 }, async () => {
+  const output = await mathJaxOutputDirectory(process.env.MATHJAX_TYPOGRAPHY_OUTPUT);
   const browser = await launchBrowser();
   try {
     for (const width of [320, 375, 1440]) {
@@ -150,7 +157,7 @@ test("les chaînes des fractions, des angles et des deux sujets se replient dans
             throw new Error("Correction MathJax incomplète.");
           };
           const rows = [];
-          for (const id of ["sud", "ref2", "perso", "variantes", "fractions-sommes-variantes"]) {
+          for (const id of ["sud", "ref2", "perso", "variantes", "fractions-sommes-variantes", "difference-carres-variantes", "difference-carres-entiers"]) {
             const fixture = [...suites, ...parameterCases].find(suite => suite.id === id);
             const exercise = await buildCase(fixture, 17);
             mathJaxProbe.configure(exercise, "direct", "slideshow", 17);
@@ -160,7 +167,15 @@ test("les chaînes des fractions, des angles et des deux sujets se replient dans
               do {
                 await waitForMath();
                 for (const root of document.querySelectorAll("#feedback " + chainSelector)) {
-                  rows.push({ id, question: question.id, ...measureEqualityTypography(root), color: getComputedStyle(root).color });
+                  const statement = document.querySelector("#question .dnb-difference-of-squares-statement");
+                  const statementBounds = statement?.getBoundingClientRect();
+                  const overflow = statementBounds && [...statement.querySelectorAll("mjx-mrow[class$='-statement-part']")]
+                    .some(part => {
+                      const bounds = part.getBoundingClientRect();
+                      return bounds.left < statementBounds.left - 0.6 || bounds.right > statementBounds.right + 0.6;
+                    });
+                  rows.push({ id, question: question.id, ...measureEqualityTypography(root),
+                    color: getComputedStyle(root).color, ...(statement && { statementOverflow: overflow }) });
                 }
               } while (mathJaxProbe.next());
             }
@@ -168,16 +183,25 @@ test("les chaînes des fractions, des angles et des deux sujets se replient dans
           return rows;
         }, { chainSelector });
         assert.deepEqual(Object.fromEntries([...Map.groupBy(measurements, row => row.id)].map(([id, rows]) => [id, rows.length])), {
-          sud: 8, ref2: 4, perso: 6, variantes: 6, "fractions-sommes-variantes": 7
+          sud: 8, ref2: 4, perso: 7, variantes: 6, "fractions-sommes-variantes": 7,
+          "difference-carres-variantes": 6, "difference-carres-entiers": 7
         });
         for (const row of measurements) {
           assert.deepEqual(row.issues, [], `${width} px : ${JSON.stringify(row)}`);
+          assert.ok(!row.statementOverflow, `${width} px : ${JSON.stringify(row)}`);
           const color = row.id === "fractions-sommes-variantes" ? "rgb(255, 255, 255)" : "rgb(255, 138, 128)";
           assert.equal(row.color, color, JSON.stringify(row));
-          if (width === 1440) assert.deepEqual(row.lines, [row.terms], JSON.stringify(row));
+          // La variante hors DNB peut dépasser même la colonne du lecteur à 1 440 px.
+          // La mesure signale déjà un repli prématuré si le dernier membre y tient.
+          if (width === 1440 && !["deux-racines-calculatrice", "entier-12000-numeric"].includes(row.question)) {
+            assert.deepEqual(row.lines, [row.terms], JSON.stringify(row));
+          }
         }
         const ref2 = measurements.find(row => row.id === "ref2" && row.question === "q2");
         if (width === 320) assert.ok(ref2.lines.length > 1, JSON.stringify(ref2));
+        const long = measurements.find(row => row.question === "deux-racines-calculatrice");
+        if (width === 320) assert.ok(long.lines.length > 1, JSON.stringify(long));
+        if (output) await page.screenshot({ path: join(output, `difference-carres-lecteur-${width}.png`), fullPage: true });
       } finally {
         await context.close();
       }
@@ -192,12 +216,18 @@ test("les Corrections et les Archives conservent leurs chaînes dans la largeur 
   const browser = await launchBrowser();
   try {
     const { page } = await openProbe(browser, 1440, { reader: true });
-    for (const [id, count] of [["sud", 8], ["ref2", 4], ["perso", 6]]) {
+    for (const [id, count] of [["sud", 8], ["ref2", 4], ["perso", 6], ["perso-lot2a", 7],
+      ["difference-carres-variantes", 6], ["difference-carres-entiers", 7]]) {
       for (const variant of ["correction", "archive"]) {
         const source = await page.evaluate(async ({ id, variant }) => {
-          const { suites } = await import("/tests/fixtures/mathJaxCases.mjs");
+          const { buildCase, parameterCases, suites } = await import("/tests/fixtures/mathJaxCases.mjs");
           const { printSource } = await import("/tests/helpers/mathJaxRenderedCases.mjs");
-          return printSource(suites.find(suite => suite.id === id), 17, "direct", variant);
+          const suite = [...suites, ...parameterCases].find(suite => suite.id === (id === "perso-lot2a" ? "perso" : id));
+          if (id !== "perso") return printSource(suite, 17, "direct", variant);
+          // Rejouer aussi le témoin physique T1 sur ses dix modèles d’origine.
+          const exercise = await buildCase(suite, 17);
+          const questions = exercise.questions.filter(q => q.id !== "dnb.difference-of-squares-evaluation");
+          return printSource({ ...suite, build: () => ({ ...exercise, questions }) }, 17, "direct", variant);
         }, { id, variant });
         const [print] = await Promise.all([page.waitForEvent("popup"), page.evaluate(variant => mathJaxProbe.export(variant), variant)]);
         try {

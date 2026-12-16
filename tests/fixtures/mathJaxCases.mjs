@@ -4,6 +4,7 @@ import { formatQCMAnswer } from "../../core/qcm.js";
 import { customDnbQuestionGenerators, customDnbPilotPrintStyles } from "../../exercices/generators/dnbCustomQuestionGenerators.js";
 import { createAngleGenerator } from "../../exercices/generators/supplementaryAngle.js";
 import { createDivisibilityGenerator } from "../../exercices/generators/divisibilityCriteria.js";
+import { createDifferenceOfSquaresGenerator } from "../../exercices/generators/differenceOfSquares.js";
 import { createFractionOperationGenerator } from "../../exercices/generators/fractionMultiplication.js";
 import { createFractionSumGenerator } from "../../exercices/generators/fractionSum.js";
 import { createPowerOfTenExpressionGenerator } from "../../exercices/generators/powerOfTenExpression.js";
@@ -39,6 +40,8 @@ export const suites = [
 
 export const parameterCases = [
   { id: "variantes", build: parameterBank },
+  { id: "difference-carres-variantes", build: differenceOfSquaresVariants },
+  { id: "difference-carres-entiers", build: differenceOfSquaresIntegers },
   { id: "fractions-sommes-variantes", build: fractionSumVariants },
   { id: "puissances-dix-expressions", build: powerExpressionVariants },
   { id: "puissances-dix-signes", build: powerSignVariants },
@@ -81,6 +84,56 @@ function customBank(seed) {
     questions: customDnbQuestionGenerators.map((model, index) => ({
       ...model.generate(seeded(seed + index * 100)), id: model.id
     }))
+  };
+}
+
+function differenceOfSquaresVariants(seed) {
+  const variants = [
+    ["entiers", { radicalCount: 0, coefficientRange: [2, 3], shuffleFactors: false }],
+    ["racine-b", { coefficientRange: [2, 5], allowedRadicands: [3], radicalPosition: "b" }, [0, 0, .50, .9]],
+    ["racine-a-negatif-facteurs-permutes", {
+      coefficientRange: [2, 5], allowedRadicands: [3], radicalPosition: "a", allowNegativeResult: true
+    }, [0, 0, .19, .1]],
+    ["deux-racines", { radicalCount: 2, coefficientRange: [1, 1], allowedRadicands: [2, 5], shuffleFactors: false }],
+    ["carres-parfaits-et-zero", {
+      coefficientRange: [1, 2], allowedRadicands: [4], radicalPosition: "b",
+      allowPerfectSquareRadicands: true, allowZeroResult: true, shuffleFactors: false
+    }],
+    ["deux-racines-calculatrice", {
+      radicalCount: 2, coefficientRange: [98, 99], radicandRange: [97, 98], calculationProfile: "calculator"
+    }]
+  ];
+  return {
+    title: "Calcul numérique avec une identité remarquable", preserveQcmOrder: true,
+    evaluationPrintStyles: customDnbPilotPrintStyles, archivePrintStyles: customDnbPilotPrintStyles,
+    questions: variants.map(([id, parameters, initialDraws], index) => {
+      const random = seeded(seed + index * 100);
+      const draws = [...(initialDraws ?? [])];
+      const question = createDifferenceOfSquaresGenerator(parameters)(() => draws.shift() ?? random());
+      return { ...question, id, correctionLabel: "Réponse :", question: `<div class="dnb-pilot-question">${question.question}</div>` };
+    })
+  };
+}
+
+function differenceOfSquaresIntegers(seed) {
+  const examples = [
+    [20, 1, "explicit"], [50, 2, "explicit"], [100, 3, "explicit"],
+    [200, 4, "explicit"], [1000, 5, "explicit"], [50, 2, "numeric"], [12000, 10, "numeric"]
+  ];
+  return {
+    title: "Identité remarquable et calcul mental", preserveQcmOrder: true,
+    evaluationPrintStyles: customDnbPilotPrintStyles, archivePrintStyles: customDnbPilotPrintStyles,
+    questions: examples.map(([a, b, statementForm], index) => {
+      const build = createDifferenceOfSquaresGenerator({
+        calculationProfile: "mental", radicalCount: 0, integerSquareStrategy: "decimal",
+        allowedIntegerTerms: { a: [a], b: [b] }, statementForm
+      });
+      const random = seeded(seed + index * 100);
+      const draws = statementForm === "numeric" ? [0, 0, 0, 0] : [0, 0, 0, .9];
+      const question = build(() => draws.shift() ?? random());
+      return { ...question, id: `entier-${a}-${statementForm}`, correctionLabel: "Réponse :",
+        question: `<div class="dnb-pilot-question">${question.question}</div>` };
+    })
   };
 }
 

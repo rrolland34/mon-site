@@ -120,9 +120,12 @@ La sonde contient des témoins avec fractions, exposants, indices et défauts
 introduits volontairement.
 
 La suite exerce à 320, 375 et 1 440 px les corrections de fractions et d'angles,
-Amérique du Sud 2026, le sujet de référence n° 2 et les puissances de 10. Les
-Corrections et les Archives de trois séries sont mesurées à la largeur utile A4,
-avec les marges d'impression. Pour vérifier aussi le fichier imprimé, définir
+Amérique du Sud 2026, le sujet de référence n° 2, les puissances de 10 et les
+produits de facteurs conjugués. La sonde mesure aussi les chiffres du radicande
+sur la ligne de base et contrôle le repli entre les facteurs. Les Corrections et
+les Archives sont mesurées avec les marges d'impression à la largeur utile A4,
+y compris pour la banque personnalisée complète et les variantes de l’identité
+remarquable. Pour vérifier aussi le fichier imprimé, définir
 `MATHJAX_TYPOGRAPHY_OUTPUT` sur un dossier local hors dépôt et hors synchronisation,
 puis lancer ce test avant le contrôle Python (dépendance `pdfplumber`).
 

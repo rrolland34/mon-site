@@ -12,7 +12,8 @@ function baseline(node) {
 }
 
 function isBaseToken(node) {
-  return !node.closest("mjx-script,mjx-frac,mjx-assistive-mml");
+  // MathJax positionne le signe de racine à part. Les chiffres du radicande restent mesurés.
+  return !node.closest("mjx-script,mjx-frac,mjx-surd,mjx-assistive-mml");
 }
 
 export function measurePowerBaselines(root) {

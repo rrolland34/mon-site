@@ -1,5 +1,6 @@
 import { createAngleGenerator } from "./supplementaryAngle.js";
 import { createDivisibilityGenerator } from "./divisibilityCriteria.js";
+import { createDifferenceOfSquaresGenerator } from "./differenceOfSquares.js";
 import { createFractionOperationGenerator } from "./fractionMultiplication.js";
 import { createFractionSumGenerator } from "./fractionSum.js";
 import { createPowerOfTenExpressionGenerator } from "./powerOfTenExpression.js";
@@ -31,10 +32,17 @@ function createDnbFractionSum(operation) {
   return random => pick(generators, random)(random);
 }
 
-function pilot(id, title, subtitle, configure, supportedProfiles) {
+function createDnbDifferenceOfSquares() {
+  const generators = dnbSumProfiles.map(calculationProfile => createDifferenceOfSquaresGenerator({
+    calculationProfile, radicalCount: [0, 1, 2], allowedRadicands: [2, 3, 5, 7], allowNegativeResult: true
+  }));
+  return random => pick(generators, random)(random);
+}
+
+function pilot(id, title, subtitle, configure, supportedProfiles, dnbProfiles = profiles) {
   let build;
   return Object.freeze({
-    id, profiles, title, subtitle, nature: "random",
+    id, profiles: dnbProfiles, title, subtitle, nature: "random",
     ...(supportedProfiles ? { calculationProfiles: supportedProfiles, ...dnbCalculation } : {}),
     generate(random) {
       build ??= configure();
@@ -72,7 +80,9 @@ export const customDnbQuestionGenerators = Object.freeze([
   pilot("dnb.fraction-subtraction", "Calcul numérique", "Soustraction de fractions",
     () => createDnbFractionSum("subtract"), dnbSumProfiles),
   pilot("dnb.power-of-ten-expression", "Calcul numérique", "Puissances",
-    createDnbPowerExpression, dnbSumProfiles)
+    createDnbPowerExpression, dnbSumProfiles),
+  pilot("dnb.difference-of-squares-evaluation", "Calcul numérique", "Identité remarquable",
+    createDnbDifferenceOfSquares, dnbSumProfiles, Object.freeze(["Générale"]))
 ]);
 
 export const customDnbPilotPrintStyles = `
