@@ -19,9 +19,9 @@ function seeded(state) {
 }
 
 for (const [profiles, counts] of [
-  [["Générale"], [118, 11, 107]],
-  [["Professionnelle"], [56, 10, 46]],
-  [["Générale", "Professionnelle"], [164, 11, 153]]
+  [["Générale"], [119, 12, 107]],
+  [["Professionnelle"], [57, 11, 46]],
+  [["Générale", "Professionnelle"], [165, 12, 153]]
 ]) {
   for (const [index, nature] of ["all", "random", "fixed"].entries()) {
     test(`réservoir ${profiles.join(" + ")} / ${nature}`, () => {
@@ -146,12 +146,12 @@ test("Recommencer renouvelle chaque modèle sans nouveau choix ni changement d�
   }
 });
 
-test("les onze modèles ont une identité stable, des métadonnées et une question complète", () => {
+test("les douze modèles ont une identité stable, des métadonnées et une question complète", () => {
   assert.deepEqual(pilots.map(pilot => pilot.id), [
     "dnb.supplementary-angle", "dnb.divisibility-criteria", "dnb.fraction-multiplication",
     "dnb.pythagoras-equality", "dnb.scratch-square-product", "dnb.complementary-angle", "dnb.fraction-division",
     "dnb.fraction-addition", "dnb.fraction-subtraction", "dnb.power-of-ten-expression",
-    "dnb.difference-of-squares-evaluation"
+    "dnb.difference-of-squares-evaluation", "dnb.linear-equation"
   ]);
   for (const pilot of pilots) {
     assert.equal(pilot.nature, "random");
@@ -177,7 +177,7 @@ test("les onze modèles ont une identité stable, des métadonnées et une quest
 });
 
 test("les dix modèles conservent leurs données, choix, corrections et consommation aléatoire", () => {
-  const previous = pilots.filter(model => model.id !== "dnb.difference-of-squares-evaluation").map(model =>
+  const previous = pilots.filter(model => !["dnb.difference-of-squares-evaluation", "dnb.linear-equation"].includes(model.id)).map(model =>
     [model.id, [0, 17, 2026, 98765, 2434534].map(seed => {
       const random = seeded(seed);
       let consumed = 0;
@@ -205,7 +205,7 @@ test("l’import et le filtrage ne tirent rien et l’import préalable conserve
       const { createDnbBank, getDnbDomains, getDnbPools } = await import("./core/dnbGenerator.js");
       const bank = createDnbBank([], customDnbQuestionGenerators);
       const sources = new Set(["Générale"]);
-      if (getDnbDomains(bank, sources, "random").size !== 4) throw Error("Domaines incomplets");
+      if (getDnbDomains(bank, sources, "random").size !== 5) throw Error("Domaines incomplets");
       getDnbPools(bank, { sources, nature: "fixed", domains: new Map([["Géométrie", new Set()]]) });
       if (calls) throw Error("Tirage à la lecture des métadonnées");
     }

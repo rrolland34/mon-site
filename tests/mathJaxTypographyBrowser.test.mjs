@@ -223,10 +223,11 @@ test("les Corrections et les Archives conservent leurs chaînes dans la largeur 
           const { buildCase, parameterCases, suites } = await import("/tests/fixtures/mathJaxCases.mjs");
           const { printSource } = await import("/tests/helpers/mathJaxRenderedCases.mjs");
           const suite = [...suites, ...parameterCases].find(suite => suite.id === (id === "perso-lot2a" ? "perso" : id));
-          if (id !== "perso") return printSource(suite, 17, "direct", variant);
-          // Rejouer aussi le témoin physique T1 sur ses dix modèles d’origine.
+          if (id !== "perso" && id !== "perso-lot2a") return printSource(suite, 17, "direct", variant);
+          // Rejouer les témoins physiques T1 et 2A sur leurs modèles d’origine.
           const exercise = await buildCase(suite, 17);
-          const questions = exercise.questions.filter(q => q.id !== "dnb.difference-of-squares-evaluation");
+          const questions = exercise.questions.filter(q => q.id !== "dnb.linear-equation" &&
+            (id !== "perso" || q.id !== "dnb.difference-of-squares-evaluation"));
           return printSource({ ...suite, build: () => ({ ...exercise, questions }) }, 17, "direct", variant);
         }, { id, variant });
         const [print] = await Promise.all([page.waitForEvent("popup"), page.evaluate(variant => mathJaxProbe.export(variant), variant)]);

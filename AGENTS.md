@@ -271,6 +271,27 @@ justifie pas à elle seule une refonte générale des générateurs existants.
 Prévoir à terme leur utilisation comme critères de sélection dans les séries
 personnalisées.
 
+### 4.10. Diversité et coût de génération
+
+- Préserver l’espace des configurations pédagogiquement admissibles lors des
+  optimisations. Justifier, documenter et contrôler toute limitation de
+  diversité. Indiquer sa portée et préciser si elle relève d’un choix
+  pédagogique ou d’une contrainte d’implémentation.
+- Privilégier les constructions directes et les indexations compactes qui
+  permettent d’accéder à toutes les configurations admissibles lorsque le coût
+  le permet. Choisir la méthode selon les besoins du générateur. L’exploration
+  exhaustive est une possibilité, à évaluer selon le contexte.
+- Pour un tirage hiérarchisé, préserver les pondérations pédagogiques des
+  niveaux de choix indépendamment du nombre de constructions admissibles
+  dans chaque branche.
+- Pour un espace combinatoire important, vérifier conjointement la diversité,
+  la couverture des valeurs admissibles, la reproductibilité, les temps de
+  préparation et de tirage et la consommation mémoire. Mesurer séparément la
+  diversité mathématique ou structurelle et la variation visuelle due, par
+  exemple, aux permutations ou au choix d’une lettre.
+- Appliquer ces contrôles aux nouveaux générateurs et aux générateurs lors des
+  interventions qui touchent leur espace de tirage ou leurs performances.
+
 ## 5. Modes de fonctionnement
 
 Le site utilise notamment :

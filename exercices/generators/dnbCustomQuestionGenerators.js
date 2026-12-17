@@ -3,6 +3,7 @@ import { createDivisibilityGenerator } from "./divisibilityCriteria.js";
 import { createDifferenceOfSquaresGenerator } from "./differenceOfSquares.js";
 import { createFractionOperationGenerator } from "./fractionMultiplication.js";
 import { createFractionSumGenerator } from "./fractionSum.js";
+import { createLinearEquationGenerator } from "./linearEquation.js";
 import { createPowerOfTenExpressionGenerator } from "./powerOfTenExpression.js";
 import { createPythagorasGenerator } from "./pythagorasEquality.js";
 import { createScratchNumberGenerator } from "./scratchSquareProduct.js";
@@ -37,6 +38,20 @@ function createDnbDifferenceOfSquares() {
     calculationProfile, radicalCount: [0, 1, 2], allowedRadicands: [2, 3, 5, 7], allowNegativeResult: true
   }));
   return random => pick(generators, random)(random);
+}
+
+function createDnbLinearEquation() {
+  const integers = [-8, -6, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6, 8, 9];
+  const rationalSolutions = [...integers, '-3/2', '1/2', '5/4', '-2/3', '2/3', '4/3'];
+  const generators = dnbSumProfiles.map(calculationProfile => {
+    const [translation, scaling, affine] = ['translation', 'scaling', 'affine'].map(equationTypes =>
+      createLinearEquationGenerator({ calculationProfile, equationTypes, correctionStyle: 'concise',
+        allowNegativeCoefficients: true, allowDecimalSolution: equationTypes !== 'translation',
+        allowNonTerminatingFractionSolution: equationTypes !== 'translation',
+        allowedSolutions: equationTypes === 'translation' ? integers : rationalSolutions }));
+    return [translation, scaling, affine, affine];
+  });
+  return random => pick(pick(generators, random), random)(random);
 }
 
 function pilot(id, title, subtitle, configure, supportedProfiles, dnbProfiles = profiles) {
@@ -82,7 +97,8 @@ export const customDnbQuestionGenerators = Object.freeze([
   pilot("dnb.power-of-ten-expression", "Calcul numérique", "Puissances",
     createDnbPowerExpression, dnbSumProfiles),
   pilot("dnb.difference-of-squares-evaluation", "Calcul numérique", "Identité remarquable",
-    createDnbDifferenceOfSquares, dnbSumProfiles, Object.freeze(["Générale"]))
+    createDnbDifferenceOfSquares, dnbSumProfiles, Object.freeze(["Générale"])),
+  pilot("dnb.linear-equation", "Calcul littéral", "Résolution d'une équation", createDnbLinearEquation, dnbSumProfiles)
 ]);
 
 export const customDnbPilotPrintStyles = `

@@ -7,6 +7,7 @@ import { createDivisibilityGenerator } from "../../exercices/generators/divisibi
 import { createDifferenceOfSquaresGenerator } from "../../exercices/generators/differenceOfSquares.js";
 import { createFractionOperationGenerator } from "../../exercices/generators/fractionMultiplication.js";
 import { createFractionSumGenerator } from "../../exercices/generators/fractionSum.js";
+import { createLinearEquationGenerator } from "../../exercices/generators/linearEquation.js";
 import { createPowerOfTenExpressionGenerator } from "../../exercices/generators/powerOfTenExpression.js";
 import { createPythagorasGenerator } from "../../exercices/generators/pythagorasEquality.js";
 import { createScratchNumberGenerator } from "../../exercices/generators/scratchSquareProduct.js";
@@ -40,6 +41,7 @@ export const suites = [
 
 export const parameterCases = [
   { id: "variantes", build: parameterBank },
+  { id: "equations-lineaires", build: linearEquationVariants },
   { id: "difference-carres-variantes", build: differenceOfSquaresVariants },
   { id: "difference-carres-entiers", build: differenceOfSquaresIntegers },
   { id: "fractions-sommes-variantes", build: fractionSumVariants },
@@ -132,6 +134,33 @@ function differenceOfSquaresIntegers(seed) {
       const draws = statementForm === "numeric" ? [0, 0, 0, 0] : [0, 0, 0, .9];
       const question = build(() => draws.shift() ?? random());
       return { ...question, id: `entier-${a}-${statementForm}`, correctionLabel: "Réponse :",
+        question: `<div class="dnb-pilot-question">${question.question}</div>` };
+    })
+  };
+}
+
+function linearEquationVariants(seed) {
+  const cases = [
+    ["translation", { allowedSolutions: [0], correctionStyle: "concise" }],
+    ["scaling", { allowedSolutions: ["2/3"], allowNonTerminatingFractionSolution: true, correctionStyle: "concise" }],
+    ["affine", { coefficientRange: [4, 4], constantRange: [5, 10], allowedSolutions: ["5/4"],
+      allowDecimalSolution: true, requireIrreducible: true }],
+    ["both-sides", { allowedSolutions: [-3], allowNegativeCoefficients: true, correctionStyle: "concise", shuffleMembers: true }],
+    ["factored", { factorRange: ["1,5", "1,5"], allowedSolutions: ["1,5"], allowDecimalCoefficients: true,
+      allowDecimalSolution: true }],
+    ["factored-both-sides", { factorRange: ["2/3", "2/3"], allowedSolutions: ["2/3"], allowFractionalCoefficients: true,
+      allowNonTerminatingFractionSolution: true, correctionStyle: "concise", shuffleTerms: true }],
+    ["distributed-both-sides", { factorRange: ["3/2", "3/2"], coefficientRange: ["1/2", "1/2"],
+      constantRange: ["1/2", 4], allowedSolutions: ["-5/7"], allowFractionalCoefficients: true,
+      allowNegativeCoefficients: true, allowNonTerminatingFractionSolution: true, allowedVariables: ["t"],
+      calculationProfile: "written-hard", shuffleMembers: true, shuffleTerms: true }]
+  ];
+  return {
+    title: "Équations du premier degré", preserveQcmOrder: true,
+    evaluationPrintStyles: customDnbPilotPrintStyles, archivePrintStyles: customDnbPilotPrintStyles,
+    questions: cases.map(([equationTypes, options], index) => {
+      const question = createLinearEquationGenerator({ equationTypes, ...options })(seeded(seed + index * 100));
+      return { ...question, id: equationTypes, correctionLabel: "Réponse :",
         question: `<div class="dnb-pilot-question">${question.question}</div>` };
     })
   };

@@ -1,0 +1,903 @@
+{
+  "dnb": [
+    {
+      "options": {
+        "calculationProfile": "mental",
+        "equationTypes": "translation",
+        "correctionStyle": "concise",
+        "allowNegativeCoefficients": true,
+        "allowDecimalSolution": false,
+        "allowNonTerminatingFractionSolution": false,
+        "allowedSolutions": [
+          -8,
+          -6,
+          -4,
+          -3,
+          -2,
+          -1,
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          8,
+          9
+        ]
+      },
+      "reference": [
+        {
+          "solution": "-8",
+          "count": 18,
+          "sha256": "59113b71647ee81d7df1f9b9854b8d4f3298270ca634d2ee69c43f027629231f"
+        },
+        {
+          "solution": "-6",
+          "count": 18,
+          "sha256": "ec0a663e2537a78863d3bd134bb57c3798e1bcc84f363a8a730858b3ed5c0dac"
+        },
+        {
+          "solution": "-4",
+          "count": 18,
+          "sha256": "0643270fd3bbe7b85fc811cccc18ef130ed7f956090ada3f02d3165caedc61dd"
+        },
+        {
+          "solution": "-3",
+          "count": 18,
+          "sha256": "f688adac4bc9a136a1b20411ec79779ccf9435bfe4922ab80994bddb6c81c194"
+        },
+        {
+          "solution": "-2",
+          "count": 18,
+          "sha256": "a6110e3141b697e4f30b12ddecb954b5442560d75e26280c4fd915d5808bc4c0"
+        },
+        {
+          "solution": "-1",
+          "count": 18,
+          "sha256": "abdc4415ee23306caeab7a874b271ab6bfd58fb21ff71e6bcd10d1dbe924b744"
+        },
+        {
+          "solution": "0",
+          "count": 18,
+          "sha256": "09c39eb605d4c1034f96d9243f2c7c33127ca96620996840278602b97eab298b"
+        },
+        {
+          "solution": "1",
+          "count": 18,
+          "sha256": "8be61e8900a5f56d3830e02b5ac9bad6bbd982a655ba88ae72dd122184bbf11e"
+        },
+        {
+          "solution": "2",
+          "count": 18,
+          "sha256": "4984f8aef2752dd81db02526cca0202da6807a2d23b50dd5113561574aa3938a"
+        },
+        {
+          "solution": "3",
+          "count": 18,
+          "sha256": "72c4ec9015430b90ade4cbe48c50738de7159b58cd27480a25a0640ab882dc8a"
+        },
+        {
+          "solution": "4",
+          "count": 18,
+          "sha256": "ac1308adce1892bbbc59a9232471c7902618684b18cc48472a3c01b1feabbc08"
+        },
+        {
+          "solution": "5",
+          "count": 18,
+          "sha256": "7827accc80dc4bdac6efc90f730b9c2993b1f7849254cd1d84a7e8f9c4defd81"
+        },
+        {
+          "solution": "6",
+          "count": 18,
+          "sha256": "df4644fd2a8ea25e1081ae2d7022f78c69ca62751753632d25d636f2ee88e4d7"
+        },
+        {
+          "solution": "8",
+          "count": 18,
+          "sha256": "a0cfd12c7b288440bd324a9a1376b71bd46118daffe86efbb3ea3986ce9e7ed3"
+        },
+        {
+          "solution": "9",
+          "count": 18,
+          "sha256": "49e0ecaf2a6656bc536fcd0fb542126f5acbfeb56308fd3dde57a8c37aff448c"
+        }
+      ]
+    },
+    {
+      "options": {
+        "calculationProfile": "mental",
+        "equationTypes": "scaling",
+        "correctionStyle": "concise",
+        "allowNegativeCoefficients": true,
+        "allowDecimalSolution": true,
+        "allowNonTerminatingFractionSolution": true,
+        "allowedSolutions": [
+          -8,
+          -6,
+          -4,
+          -3,
+          -2,
+          -1,
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          8,
+          9,
+          "-3/2",
+          "1/2",
+          "5/4",
+          "-2/3",
+          "2/3",
+          "4/3"
+        ]
+      },
+      "reference": [
+        {
+          "solution": "-8",
+          "count": 7,
+          "sha256": "a56482a46f36186439ee3e5da4bb5ab46f82d5128b7847845eb8f672bf29e303"
+        },
+        {
+          "solution": "-6",
+          "count": 11,
+          "sha256": "25b48475d47d37cf2a5690c96e929555731cd1432dc20b5e28d80fde502dc4eb"
+        },
+        {
+          "solution": "-4",
+          "count": 11,
+          "sha256": "8df86f36200f604b8716b5f5603b7231d5bcf021c5f4c6f129035ac2f47dcc72"
+        },
+        {
+          "solution": "-3",
+          "count": 11,
+          "sha256": "1ba6483da9dc6ce49654adb9f9d1b7047346152155f3cc1ef350701d63431239"
+        },
+        {
+          "solution": "-2",
+          "count": 11,
+          "sha256": "55c552cd7468d787e87a81e15f3935506392d58480b06d305f101f34b723382d"
+        },
+        {
+          "solution": "-1",
+          "count": 11,
+          "sha256": "d6dc56007b17af60e87a50f421abaaa453539330ae005bee91060a3c72b41cda"
+        },
+        {
+          "solution": "0",
+          "count": 11,
+          "sha256": "c27c172860dd1779f8b85be884b27724df053c77cb6fc920488fc3cc34a0303c"
+        },
+        {
+          "solution": "1",
+          "count": 11,
+          "sha256": "a4a2f4590c9567abb6446dd6158dc647eded6b9160af5ac92fdab28b4c5426e9"
+        },
+        {
+          "solution": "2",
+          "count": 11,
+          "sha256": "b4d64b83a52e0b34c3b5d4472b170011a657516729a9390f71804c2c6fd51385"
+        },
+        {
+          "solution": "3",
+          "count": 11,
+          "sha256": "6ce2a9af2e555b40cfdc8f403046e3ef39b6edef9386ea0182f85bf89b68f6a2"
+        },
+        {
+          "solution": "4",
+          "count": 11,
+          "sha256": "9e4e6efc2804469d4d0effa6316970ce5fa32fe1e37c71006b7fb000fe8945cf"
+        },
+        {
+          "solution": "5",
+          "count": 11,
+          "sha256": "d938a2b3f08588f151d598721b5914dc715e4b05afba9290b8175bfaac965623"
+        },
+        {
+          "solution": "6",
+          "count": 11,
+          "sha256": "82afdf25a2a1fa2b7abf7207e0bea4420f2403960dfd25efd98d9bed4b6792cb"
+        },
+        {
+          "solution": "8",
+          "count": 7,
+          "sha256": "734166fbba623d558576aef3a70479ee7bcf7d67deef833a2fb4897bc01e9c1c"
+        },
+        {
+          "solution": "9",
+          "count": 7,
+          "sha256": "82a800edddf510ba51cedd65187cb63284a66a1e469c4d23e7a8101163598069"
+        },
+        {
+          "solution": "-3/2",
+          "count": 6,
+          "sha256": "d70863b0c79263ee45354b1038277699042df536469a3923a3c8edfc578c267f"
+        },
+        {
+          "solution": "1/2",
+          "count": 6,
+          "sha256": "41f29436ae9e5917683b08fc6087d7d6448eb1d33b8d602a167016440d518d55"
+        },
+        {
+          "solution": "5/4",
+          "count": 2,
+          "sha256": "ac953ce559cac039f457cd70ae9e105b983a04a40634720a6226a01b25858926"
+        },
+        {
+          "solution": "-2/3",
+          "count": 4,
+          "sha256": "7d3f023e9f574de7097a69cddb31cb6c13073d26357bd2c31c01f80be625e160"
+        },
+        {
+          "solution": "2/3",
+          "count": 4,
+          "sha256": "5485b4c9f15ce04b38637ca3c69318ec89579e9696418fcd009f697c474512ca"
+        },
+        {
+          "solution": "4/3",
+          "count": 4,
+          "sha256": "d87d21775816dbb8f64e4c1eb5433cfb28dcbd29ad3e73a82c7758b5a78ef0eb"
+        }
+      ]
+    },
+    {
+      "options": {
+        "calculationProfile": "mental",
+        "equationTypes": "affine",
+        "correctionStyle": "concise",
+        "allowNegativeCoefficients": true,
+        "allowDecimalSolution": true,
+        "allowNonTerminatingFractionSolution": true,
+        "allowedSolutions": [
+          -8,
+          -6,
+          -4,
+          -3,
+          -2,
+          -1,
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          8,
+          9,
+          "-3/2",
+          "1/2",
+          "5/4",
+          "-2/3",
+          "2/3",
+          "4/3"
+        ]
+      },
+      "reference": [
+        {
+          "solution": "-8",
+          "count": 128,
+          "sha256": "04775eb957d477cb0e12e9b8cc33334a7bb3fc894a0008c82a2b67ca1be907ae"
+        },
+        {
+          "solution": "-6",
+          "count": 174,
+          "sha256": "2deb7b5ce0eac9c0f0c9d35adb2878d60118eccf062f93436a17b9a6687f7cbb"
+        },
+        {
+          "solution": "-4",
+          "count": 198,
+          "sha256": "91b4b05bf9eee220c16500162443f2b28d7958a0aedb651d8195ad440a6e503b"
+        },
+        {
+          "solution": "-3",
+          "count": 198,
+          "sha256": "8f7997ecd9b6a2458b7effd295a237b33b58452e59f5acb2b3473340a1c456c2"
+        },
+        {
+          "solution": "-2",
+          "count": 198,
+          "sha256": "dac1770e3e8061c8f1cd6bc0c270427bd4d71fbf3763b9b91a0b8d503a5557f0"
+        },
+        {
+          "solution": "-1",
+          "count": 198,
+          "sha256": "357cb7cd3dbf1650fb474a679d8c7405e6929f02e72059f006e015daf0f9cff0"
+        },
+        {
+          "solution": "0",
+          "count": 198,
+          "sha256": "af30f8dd78b7d3a4f0c06361d44868f0a24f3366e9b319afe2f5cb895d08efb9"
+        },
+        {
+          "solution": "1",
+          "count": 198,
+          "sha256": "4329ac96e629c2217c0a28ffa1399f34de2a7b221a6bfe76104136032bfcc977"
+        },
+        {
+          "solution": "2",
+          "count": 198,
+          "sha256": "2c2e3f51a0ce60208eeeee08349f92346bc718d491c106b64e00d9e14a91568b"
+        },
+        {
+          "solution": "3",
+          "count": 198,
+          "sha256": "894bde79de6b4940ee85e77149a13f8b015b4f7224bb4e612c7f95110ad98f25"
+        },
+        {
+          "solution": "4",
+          "count": 198,
+          "sha256": "d6428a195346733292166ebbe2025ac8b7ae67a8b99cc5a17f453581b96f2996"
+        },
+        {
+          "solution": "5",
+          "count": 192,
+          "sha256": "f7371f4816b95d4b069503748e57052344eba9ce3a209ca7d15eb7f5440cd05b"
+        },
+        {
+          "solution": "6",
+          "count": 174,
+          "sha256": "f4112f02db29fcb57b1c78c20ff713ebce32502ca9f63920588faf2798962fbd"
+        },
+        {
+          "solution": "8",
+          "count": 128,
+          "sha256": "e717d105259c96cb6ff1063fc71fbc0c32114a77e403afde0206cf0ac8ac0e3d"
+        },
+        {
+          "solution": "9",
+          "count": 110,
+          "sha256": "c67fca332a45883e826702e7a7805b7feac5c9d4ee562ef57be725d530c6b5a8"
+        },
+        {
+          "solution": "-3/2",
+          "count": 108,
+          "sha256": "fe66521e0f726fe202636b25581b9fc8d90797798283da38a8fa3c8baef0d4dc"
+        },
+        {
+          "solution": "1/2",
+          "count": 108,
+          "sha256": "7da394622621e512850f80592ef7dee97d821e24720e988a4cc354f393fddebb"
+        },
+        {
+          "solution": "5/4",
+          "count": 36,
+          "sha256": "aa993026b31515df1d5435012e5cd123ec5414f18edddea501b8656c72cb4438"
+        },
+        {
+          "solution": "-2/3",
+          "count": 72,
+          "sha256": "82bb39e107da48d5eeea2c2c6674378ea2dd0b1613959ec3fd61f2025fa47195"
+        },
+        {
+          "solution": "2/3",
+          "count": 72,
+          "sha256": "f288719e554aae57d99ea4256dedb45dd09e17b19f9e1e6b96be7dceb5960d7c"
+        },
+        {
+          "solution": "4/3",
+          "count": 72,
+          "sha256": "a008bc166f7c7c57a346488547af1270e8f42b0a3dfded26d39d785ca1e783d5"
+        }
+      ]
+    },
+    {
+      "options": {
+        "calculationProfile": "written-easy",
+        "equationTypes": "translation",
+        "correctionStyle": "concise",
+        "allowNegativeCoefficients": true,
+        "allowDecimalSolution": false,
+        "allowNonTerminatingFractionSolution": false,
+        "allowedSolutions": [
+          -8,
+          -6,
+          -4,
+          -3,
+          -2,
+          -1,
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          8,
+          9
+        ]
+      },
+      "reference": [
+        {
+          "solution": "-8",
+          "count": 24,
+          "sha256": "afd048b3dbebcdef2a67893688eb37c790ba9b016ef1444a24617d5d69350e12"
+        },
+        {
+          "solution": "-6",
+          "count": 24,
+          "sha256": "c96c764a5951b5c2fd8ee3cfae3db0d904415078e5e63a6c3f8df1ab6c907501"
+        },
+        {
+          "solution": "-4",
+          "count": 24,
+          "sha256": "21d146e51dc5adc466a4279d594025191d33aa53e4473170f5342967810a0fb9"
+        },
+        {
+          "solution": "-3",
+          "count": 24,
+          "sha256": "4aa775454b5825af1e1751377435bbf7855dc4c7538242580531eff9e5156c60"
+        },
+        {
+          "solution": "-2",
+          "count": 24,
+          "sha256": "21996a0aa47026e226a812f5c404385b6d9507c49b41d4ef8b9fcb53368dec2b"
+        },
+        {
+          "solution": "-1",
+          "count": 24,
+          "sha256": "1a45dcf3edfc7ae470b11f9c70d3a89741b4242cf7158d77307ec2044ee18525"
+        },
+        {
+          "solution": "0",
+          "count": 24,
+          "sha256": "37bb7fc37246b966325123ad54bfce1fd21519ce083b7b38c4455dac38bb447d"
+        },
+        {
+          "solution": "1",
+          "count": 24,
+          "sha256": "869c1241d7971bf720ef22fce3aaee32083ace83f035190743d18d092e7ee8d6"
+        },
+        {
+          "solution": "2",
+          "count": 24,
+          "sha256": "d5af0e5eccd66c187dc5d2d0da588d6c6bccaf749fa5018f28552963b2df460d"
+        },
+        {
+          "solution": "3",
+          "count": 24,
+          "sha256": "1a68c0ad453309979afc5c10516eaeab94b8c77ed261b6bc8336367fc8efe70c"
+        },
+        {
+          "solution": "4",
+          "count": 24,
+          "sha256": "fef65e49e446e103b6455c36ea7fc457c2827497de5bc06585a000b913e62211"
+        },
+        {
+          "solution": "5",
+          "count": 24,
+          "sha256": "f17bb47aebcbaa7545056412083ccbebd0266cce0a53c4f86bf27a828ace3694"
+        },
+        {
+          "solution": "6",
+          "count": 24,
+          "sha256": "5e1bfa1d2c1712a03e3c743fc0fe896f3a9e8c74cb6492ab9889599a231f0024"
+        },
+        {
+          "solution": "8",
+          "count": 24,
+          "sha256": "4a711ca064d9eec2b11744d76260082dfd3a37ab6ba14f3f858d20b6aafff4fe"
+        },
+        {
+          "solution": "9",
+          "count": 24,
+          "sha256": "00d8e71ddb08121943536bc63f69ba9123b62d639e5759205cd7569d6e89b1c3"
+        }
+      ]
+    },
+    {
+      "options": {
+        "calculationProfile": "written-easy",
+        "equationTypes": "scaling",
+        "correctionStyle": "concise",
+        "allowNegativeCoefficients": true,
+        "allowDecimalSolution": true,
+        "allowNonTerminatingFractionSolution": true,
+        "allowedSolutions": [
+          -8,
+          -6,
+          -4,
+          -3,
+          -2,
+          -1,
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          8,
+          9,
+          "-3/2",
+          "1/2",
+          "5/4",
+          "-2/3",
+          "2/3",
+          "4/3"
+        ]
+      },
+      "reference": [
+        {
+          "solution": "-8",
+          "count": 13,
+          "sha256": "7bcec265c63e340240c6ba4b3a76e3d2cd09e0c9b35f8094e8d3c1f464d098af"
+        },
+        {
+          "solution": "-6",
+          "count": 17,
+          "sha256": "e641ad3a2ba0d10a2ba7d39a1f5049807f14c1146f23bcb666cd44db9224ce8f"
+        },
+        {
+          "solution": "-4",
+          "count": 17,
+          "sha256": "0c66ef28698d5a26efc0df14e1bab0ff572a12b6c34434ff7a06801d82dc45a9"
+        },
+        {
+          "solution": "-3",
+          "count": 17,
+          "sha256": "315d11c7970162c2d9f1341774496544e229ffc66ea5ccdb2fd5a09268ff586c"
+        },
+        {
+          "solution": "-2",
+          "count": 17,
+          "sha256": "029510a1980b308e030ffc16f8ad789b2c09698a63eb40a5b32ebf3ebac00f0e"
+        },
+        {
+          "solution": "-1",
+          "count": 17,
+          "sha256": "bb58fceed9e9e12d339e3ac542d3f17b6cb0467927f8f34f3dfb0b1bfc323a9e"
+        },
+        {
+          "solution": "0",
+          "count": 17,
+          "sha256": "afe6971e58e33ac83ee595e0fe4bc33a5fa4d8e2092620e4c0946b123abc26b9"
+        },
+        {
+          "solution": "1",
+          "count": 17,
+          "sha256": "0fdf20d5b56232dfa5a5ec36a15e013594c67c4ef94aa0fa49a4155965b1d668"
+        },
+        {
+          "solution": "2",
+          "count": 17,
+          "sha256": "3b8270b2313331381aab39e1387db9f44b5574157af3f8d294a97ae829dcda79"
+        },
+        {
+          "solution": "3",
+          "count": 17,
+          "sha256": "f90b3ed9aa1d282e1ec1eacf168af589bfec3576ab09bd1b66e8d3c38cf4c362"
+        },
+        {
+          "solution": "4",
+          "count": 17,
+          "sha256": "06127c5c4e4aaae78780f181c3f48262a10e58dcb73799c892f63385db2ed889"
+        },
+        {
+          "solution": "5",
+          "count": 17,
+          "sha256": "d2bb57322e158e46f390854f9c638e299c55824ad1a085acf9bce0dde0537738"
+        },
+        {
+          "solution": "6",
+          "count": 17,
+          "sha256": "79f1bcaa0aee4b2f3c3688c2d3585af2391a6efee8ddb224acd50a7a751fec3f"
+        },
+        {
+          "solution": "8",
+          "count": 13,
+          "sha256": "cb1e2f542ec0c7683976bf2ab876efdd700ed5d3dfaf7456d656d4216616cc15"
+        },
+        {
+          "solution": "9",
+          "count": 11,
+          "sha256": "2daed29953dd0d64c70809242433fcc467b6adc4e41a5bf98959230c50c6d5eb"
+        },
+        {
+          "solution": "-3/2",
+          "count": 8,
+          "sha256": "5138eca7b81dc67eb51b25087e5aa938ab5efa63cc19f5b918617c1a741e1b06"
+        },
+        {
+          "solution": "1/2",
+          "count": 8,
+          "sha256": "0417c4ac364d5689ab957e0eb38810d066d1f8c363dd73844b8cd6ae30da2270"
+        },
+        {
+          "solution": "5/4",
+          "count": 4,
+          "sha256": "7ac6eb45b8ea92484bc5eb9ab20884394d7313ca9e539043893e0cea77fda437"
+        },
+        {
+          "solution": "-2/3",
+          "count": 6,
+          "sha256": "6539ce456303acb39bea543a67680d49feeb073a20a3c146c2383e3c66aa1beb"
+        },
+        {
+          "solution": "2/3",
+          "count": 6,
+          "sha256": "b4f2bbfe3fba7dc1b23a7ed695dfc522b7f09472aa3a83564525129ee703d722"
+        },
+        {
+          "solution": "4/3",
+          "count": 6,
+          "sha256": "f2033234d672087d3340b017b01c73cbf1c543dab0d85d0cd878a0760d5455bf"
+        }
+      ]
+    },
+    {
+      "options": {
+        "calculationProfile": "written-easy",
+        "equationTypes": "affine",
+        "correctionStyle": "concise",
+        "allowNegativeCoefficients": true,
+        "allowDecimalSolution": true,
+        "allowNonTerminatingFractionSolution": true,
+        "allowedSolutions": [
+          -8,
+          -6,
+          -4,
+          -3,
+          -2,
+          -1,
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          8,
+          9,
+          "-3/2",
+          "1/2",
+          "5/4",
+          "-2/3",
+          "2/3",
+          "4/3"
+        ]
+      },
+      "reference": [
+        {
+          "solution": "-8",
+          "count": 316,
+          "sha256": "c6b600df75fde7d6b9d1dcfc8259642ec145b790daf2c26568686c98af97fbf7"
+        },
+        {
+          "solution": "-6",
+          "count": 396,
+          "sha256": "d1f608e10e0c6653e4d3ff9ff1471e81d44ff926f5b49e957452afb3855d7df0"
+        },
+        {
+          "solution": "-4",
+          "count": 408,
+          "sha256": "daa75be72995f66400537cb5c122f41585ba0e511c98bb4e215678a83032495f"
+        },
+        {
+          "solution": "-3",
+          "count": 408,
+          "sha256": "ce5b86fb9d2a0529ae041f584d084b8fc93b4d4076b89d90a90dbc5dcbc566b8"
+        },
+        {
+          "solution": "-2",
+          "count": 408,
+          "sha256": "7da1ba9eccc31051f0cfcbd995d06a02ab159d8c8b39a7924a3a1c3cfe502162"
+        },
+        {
+          "solution": "-1",
+          "count": 408,
+          "sha256": "e924ae935c77b3ec823cc0a54bcdf934639b8e00ffac33b4ff5cb6da9dece1bf"
+        },
+        {
+          "solution": "0",
+          "count": 408,
+          "sha256": "714fa87f17a4d0791071ee4962113510bed0d79479c9fcc8cf67af9c7aaffd1a"
+        },
+        {
+          "solution": "1",
+          "count": 408,
+          "sha256": "778311b00dd4d79525bf5556d61909ff4b1767beff2254327e0cb8db6358c541"
+        },
+        {
+          "solution": "2",
+          "count": 408,
+          "sha256": "e656f2f75cc3b9399a4129d6360528dacbb83249fa2a1c1b4c512d7a1e797ef2"
+        },
+        {
+          "solution": "3",
+          "count": 408,
+          "sha256": "585e5c8dfd94f510cbf231644ca2ea9d0dfad2b8bad911928305a86e59c80dba"
+        },
+        {
+          "solution": "4",
+          "count": 408,
+          "sha256": "cf3640b9155b6610583d379cac4d393afcbf8fe72ccf92129cab2644ef9ccd1b"
+        },
+        {
+          "solution": "5",
+          "count": 408,
+          "sha256": "260541f271942a1eaffd1a8fb53183c8a950b03a61259246e13b5edaeef66fa7"
+        },
+        {
+          "solution": "6",
+          "count": 396,
+          "sha256": "eac1b455c3205423e017c7426169663ded5322f85312b5a3e30dea7dd252d39e"
+        },
+        {
+          "solution": "8",
+          "count": 316,
+          "sha256": "d6a04a0016597a1e9de0071cf99c68c49cf442dfec8d3194b1a41742dfb50b92"
+        },
+        {
+          "solution": "9",
+          "count": 274,
+          "sha256": "a22d7fba1cf3e1bfa1edf5f3bdfae614a52b2bc7d7e572065568701348c3e735"
+        },
+        {
+          "solution": "-3/2",
+          "count": 192,
+          "sha256": "338b441103506aa73bae10d720063aecdbda92ba0c65182ad4009f067a9601a0"
+        },
+        {
+          "solution": "1/2",
+          "count": 192,
+          "sha256": "5c665225bd99da505f03dd27879e17738ce9958a3a52dd09cecfea0993a44c75"
+        },
+        {
+          "solution": "5/4",
+          "count": 96,
+          "sha256": "3908c451c9fca04449f9e53ac6f11626e694f92b4839f388abad6c50c26d3615"
+        },
+        {
+          "solution": "-2/3",
+          "count": 144,
+          "sha256": "82dd3e4065c24db50eb6502211f21be735a83df0ff65f6358f0667b28c729c9c"
+        },
+        {
+          "solution": "2/3",
+          "count": 144,
+          "sha256": "6d3597716f38b01613c6049750c0b3a69b081bf12146b4e0b9efcee7f19d1a7a"
+        },
+        {
+          "solution": "4/3",
+          "count": 144,
+          "sha256": "6f4c47f1155094049cf5bd699c1850db5079f1228b2461d7d68a414ffdea4e60"
+        }
+      ]
+    }
+  ],
+  "witnesses": [
+    {
+      "options": {
+        "calculationProfile": "mental",
+        "allowNegativeCoefficients": true,
+        "equationTypes": "affine",
+        "allowedSolutions": [
+          3
+        ]
+      },
+      "reference": [
+        {
+          "solution": "3",
+          "count": 198,
+          "sha256": "894bde79de6b4940ee85e77149a13f8b015b4f7224bb4e612c7f95110ad98f25"
+        }
+      ]
+    },
+    {
+      "options": {
+        "calculationProfile": "mental",
+        "allowNegativeCoefficients": true,
+        "equationTypes": "both-sides",
+        "allowedSolutions": [
+          -2
+        ]
+      },
+      "reference": [
+        {
+          "solution": "-2",
+          "count": 2308,
+          "sha256": "30dfa43584b84da1f6772510717317a9b10739f5311e8d1f8f3dc1b3f27f4f24"
+        }
+      ]
+    },
+    {
+      "options": {
+        "calculationProfile": "mental",
+        "allowNegativeCoefficients": true,
+        "equationTypes": "factored",
+        "allowedSolutions": [
+          3
+        ]
+      },
+      "reference": [
+        {
+          "solution": "3",
+          "count": 120,
+          "sha256": "5042877899c042122dad9341f847bef15f148d9ef682e6fb6f87f7de7858fe30"
+        }
+      ]
+    },
+    {
+      "options": {
+        "calculationProfile": "mental",
+        "allowNegativeCoefficients": true,
+        "equationTypes": "factored-both-sides",
+        "allowedSolutions": [
+          3
+        ]
+      },
+      "reference": [
+        {
+          "solution": "3",
+          "count": 1207,
+          "sha256": "8b91f61302bbe6f85adc1b7e26a793ffa25bb80e9675187df9136fddf7af5d14"
+        }
+      ]
+    },
+    {
+      "options": {
+        "calculationProfile": "mental",
+        "allowNegativeCoefficients": true,
+        "equationTypes": "distributed-both-sides",
+        "allowedSolutions": [
+          "2/3"
+        ],
+        "allowNonTerminatingFractionSolution": true,
+        "coefficientRange": [
+          1,
+          3
+        ],
+        "factorRange": [
+          2,
+          3
+        ],
+        "constantRange": [
+          0,
+          5
+        ]
+      },
+      "reference": [
+        {
+          "solution": "2/3",
+          "count": 1404,
+          "sha256": "8bb757868e2893dad9de15b78cd651a13ece021ea92997f92ecb1adec141f86a"
+        }
+      ]
+    },
+    {
+      "options": {
+        "calculationProfile": "written-easy",
+        "allowNegativeCoefficients": true,
+        "equationTypes": "distributed-both-sides",
+        "allowedSolutions": [
+          "2/3"
+        ],
+        "allowNonTerminatingFractionSolution": true,
+        "coefficientRange": [
+          "1/2",
+          1
+        ],
+        "factorRange": [
+          "3/2",
+          "3/2"
+        ],
+        "constantRange": [
+          "1/2",
+          1
+        ],
+        "allowFractionalCoefficients": true
+      },
+      "reference": [
+        {
+          "solution": "2/3",
+          "count": 3536,
+          "sha256": "edb014409f9a0e8721a7aeda40f7ef6efe97b6da0f59d0a25c44976d9c04f153"
+        }
+      ]
+    }
+  ]
+}
