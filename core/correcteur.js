@@ -546,6 +546,9 @@ export function checkAnswerSmart({
       validateAlgebra({
         userInput,
         validAnswers,
+        requireDeveloped: answerRule.requireDeveloped,
+        requireReduced: answerRule.requireReduced,
+        requireIrreducibleCoefficients: answerRule.requireIrreducibleCoefficients,
 
         form:
           answerRule.form ??
@@ -584,6 +587,11 @@ export function checkAnswerSmart({
         break;
 
 
+      case "NOT_IRREDUCIBLE_COEFFICIENTS":
+        feedback =
+          "L’expression est correcte, mais certains coefficients fractionnaires peuvent être simplifiés.";
+        break;
+
       case "NOT_FACTORIZED":
         feedback =
           "L’expression est correcte, mais elle n’est pas factorisée.";
@@ -602,6 +610,9 @@ export function checkAnswerSmart({
         break;
     }
 
+    const formHint = (answerRule.requireDeveloped || answerRule.requireReduced ||
+      answerRule.requireIrreducibleCoefficients) &&
+      ["NOT_DEVELOPED", "NOT_REDUCED", "NOT_IRREDUCIBLE_COEFFICIENTS"].includes(validation.errorCode);
 
     return {
       correct:
@@ -610,7 +621,7 @@ export function checkAnswerSmart({
       feedback,
 
       showCorrectAnswer:
-        true,
+        !formHint,
 
       errorCode:
         validation.errorCode

@@ -2,6 +2,7 @@ import {
   addRational, gcd, invertRational, multiplyRational, rational, readExactDecimal, reduceRational
 } from "../rationalArithmetic.js";
 import { normalizeMathMinus } from "../answerParser.js";
+import { inspectAlgebraForm } from "./algebraForm.js";
 
 // Plafonds techniques par expression (voir docs/moteur-algebrique.md).
 const limits = Object.freeze({
@@ -52,8 +53,8 @@ function normalizeAlgebraInput(
     .replace(/×/g, "*")
 
     // Puissances usuelles.
-    .replace(/²/g, "^2")
-    .replace(/³/g, "^3")
+    .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g, digits =>
+      "^" + Array.from(digits, digit => "⁰¹²³⁴⁵⁶⁷⁸⁹".indexOf(digit)).join(""))
 
     // Espaces LaTeX.
     .replace(/\\,/g, "")
@@ -548,7 +549,7 @@ export function astToPolynomial(node) {
 
 // Pendant la validation, mémoriser uniquement les clés utiles au contrôle
 // de réduction. Aucune donnée ne survit à la validation ou ne modifie l'AST.
-function convertPolynomial(node, monomialKeys) {
+function convertPolynomial(node, monomialKeys, formData) {
   let remaining = limits.operations;
   function spend(amount) {
     remaining -= amount;
@@ -592,11 +593,18 @@ function convertPolynomial(node, monomialKeys) {
     return result;
   }
 
-  function convert(current, depth) {
+  function convert(current, depth, powerBase = false) {
     guard(!current[roundedInput], "INEXACT_NUMBER_INPUT");
     guard(depth <= limits.depth, "EXPRESSION_TOO_DEEP");
     spend(1);
     const polynomial = visit(current, depth);
+    if (formData) {
+      const constant = polynomial.size === 0 ? rational(0n) :
+        polynomial.size === 1 ? polynomial.get("") : undefined;
+      const factorKey = powerBase || ["add", "subtract", "variable"].includes(current.type)
+        ? JSON.stringify(serializeExactPolynomial(polynomial)) : undefined;
+      formData.set(current, { constant, factorKey });
+    }
     if (monomialKeys) {
       monomialKeys.set(current, current.type === "number" ? "" :
         polynomial.size === 1 ? polynomial.keys().next().value : null);
@@ -639,7 +647,7 @@ function convertPolynomial(node, monomialKeys) {
         guard(denominator === 1n && numerator >= 0n, "INVALID_POLYNOMIAL_EXPONENT");
         guard(numerator <= limits.exponent, "EXPONENT_LIMIT");
         const exponent = Number(numerator);
-        const base = child(current.base);
+        const base = convert(current.base, depth + 1, true);
         guard(exponent || base.size, "ZERO_TO_ZERO");
         let result = new Map([["", one]]);
         for (let i = 0; i < exponent; i++) {
@@ -2424,11 +2432,16 @@ export function parseAlgebraExpression(
 export function validateAlgebra({
   userInput,
   validAnswers,
-  form = "equivalent"
+  form = "equivalent",
+  requireDeveloped = false,
+  requireReduced = false,
+  requireIrreducibleCoefficients = false
 }) {
   let userAst;
   let userPolynomial;
   const keys = form === "reduced" || form === "developedAndReduced" ? new WeakMap() : null;
+  const formData = requireDeveloped || requireReduced || requireIrreducibleCoefficients
+    ? new WeakMap() : null;
 
 
   try {
@@ -2436,7 +2449,7 @@ export function validateAlgebra({
       parseAlgebraExpression(
         userInput
       );
-    userPolynomial = convertPolynomial(userAst, keys);
+    userPolynomial = convertPolynomial(userAst, keys, formData);
 
   } catch (
     error
@@ -2624,6 +2637,14 @@ export function validateAlgebra({
       };
   }
 
+  if (formData) {
+    const shape = inspectAlgebraForm(userAst, formData);
+    if (requireDeveloped && !shape.developed) return { valid: false, errorCode: "NOT_DEVELOPED" };
+    if (requireReduced && !shape.reduced) return { valid: false, errorCode: "NOT_REDUCED" };
+    if (requireIrreducibleCoefficients && !shape.irreducible) {
+      return { valid: false, errorCode: "NOT_IRREDUCIBLE_COEFFICIENTS" };
+    }
+  }
 
   return {
     valid:

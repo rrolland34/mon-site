@@ -79,7 +79,16 @@ test('Détecteurs des trois identités et faux amis', () => {
 });
 
 // Anomalies de forme recensées dans le rapport, sans figer leurs verdicts.
-test.todo('2E.3 — facteurs neutres, x*x, termes nuls et coefficients fractionnaires');
+test('2E.3 — la réduction pédagogique reste optionnelle', () => {
+  for (const userInput of ['1x', 'x*x', 'x+0']) {
+    const args = { userInput, validAnswers: userInput, form: 'reduced' };
+    assert.equal(validateAlgebra(args).valid, true, userInput);
+    assert.equal(validateAlgebra({ ...args, requireReduced: true }).errorCode, 'NOT_REDUCED');
+  }
+  const fraction = { userInput: '(1/2)x', validAnswers: 'x/2' };
+  assert.equal(validateAlgebra({ ...fraction, form: 'reduced' }).valid, false);
+  assert.equal(validateAlgebra({ ...fraction, requireReduced: true }).valid, true);
+});
 test.todo('2F — exclure les factorisations artificielles et reconnaître les carrés rationnels');
 
 test('Rejet des littéraux invalides et non finis avant toute conversion polynomiale', () => {

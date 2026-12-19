@@ -1,4 +1,4 @@
-# Moteur algébrique — calcul polynomial rationnel exact (2E.2)
+# Moteur algébrique — calcul exact et formes paramétrables (2E.3)
 
 Le point d’entrée reste [algebraValidator.js](../core/validators/algebraValidator.js).
 Le correcteur appelle `validateAlgebra` avec une saisie, une ou plusieurs références,
@@ -42,7 +42,7 @@ d’arguments potentiellement arrondis pour empêcher leur conversion exacte.
 Les puissances sont associées à droite et prioritaires sur le signe unaire.
 Les produits explicites, implicites et quotients sont associés à gauche
 au même niveau. Ainsi `1/2x` désigne `(1/2)x`. Les formes `.5`, `2.`,
-les exposants ² et ³, les fractions TeX simples et les parenthèses sont conservés.
+les exposants Unicode de ⁰ à ⁹, les fractions TeX simples et les parenthèses sont conservés.
 La normalisation de U+2212 est partagée avec le correcteur. Les espaces TeX
 `\,` sont supprimés avant lecture des virgules décimales.
 
@@ -126,7 +126,7 @@ sont réutilisées dans une WeakMap locale à la validation.
   WRONG_ALGEBRA_VALUE. Un polynôme valide différent garde ce dernier code.
 - Les six formes equivalent, developed, reduced, developedAndReduced,
   factorized et fullyFactorized conservent leurs critères. Les écritures
-  x*x, les facteurs neutres, les termes nuls, les fractions et les
+  x*x, les facteurs neutres, les termes nuls et les fractions relèvent des nouvelles exigences optionnelles. Les
   factorisations artificielles restent à traiter ultérieurement.
 - Le chemin polynomial ne comporte aucun seuil de suppression ni tolérance.
   Les expressions `1/3` et `0,333333333` donnent des coefficients distincts.
@@ -147,12 +147,12 @@ Aucun chemin de validation symbolique ne se replie sur cet échantillonnage.
 ## Vérification ciblée
 
 ```powershell
-node --test tests/algebraValidator.test.mjs tests/algebraExact.test.mjs
+node --test tests/algebraValidator.test.mjs tests/algebraExact.test.mjs tests/algebraForm.test.mjs
 node --test tests/calculationExpression.test.mjs tests/mathMinus.test.mjs tests/antillesArea.test.mjs tests/polynesieDiskArea.test.mjs tests/dnbZeroOneProAnswers.test.mjs tests/dnbTraining01.test.mjs
 node --test tests/dnbReference1.test.mjs tests/dnbReference2.test.mjs
 ```
 
-Les deux entrées TODO identifient les anomalies de forme reportées, sans
+Le seul TODO restant concerne la factorisation du lot 2F, sans
 imposer leurs verdicts actuels comme conditions de compatibilité.
 
 ## Qualification du lot 2E.2
@@ -225,3 +225,118 @@ en forme equivalent. Les trois derniers cas ont pour référence zéro.
 Ces temps dépendent de la machine. Les grands développements synchrones
 peuvent encore prendre plusieurs dizaines de millisecondes. Aucun temps
 de rendu dans le lecteur ne se déduit de ces mesures Node.
+
+## 2E.3 — Exigences pédagogiques facultatives
+
+Pour un nouveau modèle, définir par exemple la règle suivante.
+
+```js
+const answerRule = {
+  type: "algebra",
+  form: "equivalent",
+  requireDeveloped: false,
+  requireReduced: true,
+  requireIrreducibleCoefficients: true
+};
+```
+
+Les trois booléens valent chacun `false` par défaut. Ils sont aussi disponibles
+directement dans `validateAlgebra({ userInput, validAnswers, ...answerRule })`.
+Les huit combinaisons sont possibles. La règle ci-dessus accepte `3(x+2)`
+et `(1/2)x`, chacun face à sa propre référence équivalente. Elle refuse
+`3(x+x+2)` et `3x/6` pour des raisons différentes.
+
+### Ordre des contrôles
+
+1. Analyser la saisie et comparer exactement son polynôme à au moins une
+   référence. Une saisie hors domaine donne `INVALID_ALGEBRA_EXPRESSION`.
+   Une valeur différente donne `WRONG_ALGEBRA_VALUE`, même si sa forme est incorrecte.
+2. Appliquer la forme historique, inchangée. Les valeurs possibles sont
+   `equivalent` (défaut), `developed`, `reduced`, `developedAndReduced`,
+   `factorized` et `fullyFactorized`.
+3. Appliquer, dans l’ordre du tableau, les exigences activées à la saisie
+   uniquement. Le premier échec détermine le diagnostic.
+
+| Option | Critère | Diagnostic |
+|---|---|---|
+| `requireDeveloped` | Aucune somme à distribuer | `NOT_DEVELOPED` |
+| `requireReduced` | Simplifications locales effectuées à chaque niveau | `NOT_REDUCED` |
+| `requireIrreducibleCoefficients` | Aucun facteur commun à simplifier dans un coefficient fractionnaire | `NOT_IRREDUCIBLE_COEFFICIENTS` |
+
+Les options s’ajoutent aux contraintes historiques. Une valeur fausse ne
+désactive jamais une contrainte de `form`. Pour bénéficier exclusivement des
+nouveaux critères, garder `equivalent`. En particulier, `form: "reduced"`
+refuse déjà `(1/2)x` et accepte `x*x`. Combiner une factorisation imposée et
+un développement peut rendre la consigne impossible. Le moteur ne teste pas
+l’existence d’une réponse satisfaisant toutes les contraintes.
+
+Le correcteur transmet ces options depuis `answerRule`, ou depuis
+`qcmAnswerRule` si cette règle remplace la précédente en QCM. Le mode mixte
+réutilise ces deux chemins. Pour les trois diagnostics ci-dessus avec une
+option active, le message précise le travail restant et `showCorrectAnswer`
+vaut `false`. Les exercices sans option conservent leurs messages et verdicts.
+
+### Analyse de la forme saisie
+
+[algebraForm.js](../core/validators/algebraForm.js) parcourt l’arbre existant.
+La conversion exacte conserve temporairement dans une WeakMap les valeurs
+constantes et les clés exactes des variables, sommes et bases de puissance.
+Ces clés comparent par exemple `1+x` et `x+1,00` à égalité, tout en distinguant
+`x+1,00000000000000001`. Aucun tirage, nouvel analyseur ou second calcul
+polynomial. La structure publique de l’arbre et les plafonds restent inchangés.
+
+- **Développement.** Les parenthèses seules sont transparentes. Une somme
+  multipliée, divisée au numérateur, précédée d’un moins ou élevée à une
+  puissance supérieure à un demande une distribution. Ainsi `-(x+2)`,
+  `x-(y-z)` et `(x+2)/3` échouent. `((x+2))`, `x/3+2/3`, `x*x` et
+  `3x+2x+6` passent. Les puissances zéro et un relèvent de la réduction.
+- **Sommes.** Regrouper les termes de même partie littérale, indépendamment
+  du signe et du coefficient extérieur. L’ordre des termes et des variables
+  est libre. `xy+yx`, `3x-3x` et `2(x+1)+3(1+x)` échouent. Les sommes
+  utilisées comme facteurs restent groupées. `3(x+2)` et `-(x+2)` passent.
+- **Produits.** Comparer les bases dans chaque produit, y compris sous les
+  puissances. `x²x³`, `(x+2)(x+2)`, `2*3(x+2)` et `x*x(x+2)` échouent.
+  `x^5`, `(x+2)^2` et `x(x+2)` passent. Chaque suite contiguë de chiffres en exposant forme un seul entier.
+  Ainsi `x²³` signifie `x^23`, et `x²y³` signifie `x^2*y^3`. La priorité
+  des puissances reste inchangée. Le plafond admet `x¹²⁸` et exclut `x¹²⁹`.
+  Les exposants négatifs ou fractionnaires restent hors domaine. Les filtres
+  propres aux exercices peuvent restreindre les caractères admis avant analyse.
+- **Signes et opérations.** Refuser les termes nuls, les facteurs zéro ou
+  unité, les divisions par ±1, les signes doubles, le plus unaire, les
+  puissances numériques à calculer, triviales ou imbriquées. Le champ
+  `implicit` distingue `3*x` de `3x`. Le séparateur peut rester devant un
+  nombre ou un signe non parenthésé, par exemple dans `x²*3` où sa suppression
+  changerait l’exposant. Le calcul numérique `2*3` reste à effectuer.
+- **Fractions.** Un seul numérateur numérique et un seul dénominateur
+  suffisent pour écrire un coefficient. `x/2`, `(1/2)x`, `0,5x`, `3x/6`
+  et `(3/6)x` passent développement et réduction. Les deux derniers échouent
+  au contrôle supplémentaire du PGCD. À chaque division, un dénominateur
+  négatif fait échouer la réduction. Ainsi `x/(-2)` et `(-x)/(-2)` sont
+  irréductibles mais non réduits. `-x/2` et `(-x)/2` passent les deux critères.
+  `3x/(-6)` échoue aux deux et `-3x/6` échoue uniquement au PGCD. Les quotients imbriqués restent à
+  réduire. Un coefficient nul ou unité dans un produit est traité comme
+  tel même s’il est écrit `(0/4)x` ou `(4/4)x`.
+- **PGCD.** Dans chaque produit comportant une division, conserver séparément
+  les facteurs du haut et du bas, inverser ceux d’un diviseur et comparer
+  les paires croisées en BigInt. Aucune multiplication de grands entiers
+  supplémentaire. Le PGCD ignore la position du signe. `-2x/3` et `2x/(-3)`
+  passent, `4x/(-6)` échoue. Le PGCD seul accepte `0/1`, `x/1` et `1/(2/3)`,
+  mais refuse `0/4`, `4/4` et `(2/3)/(4/5)`. Un décimal est pris à sa valeur
+  exacte, sans pénaliser ses zéros finaux.
+
+### Portée et bilan
+
+Le contrôle ne cherche ni la forme la plus courte ni une factorisation
+cachée. `x²+2x+1` est réduit. Le PGCD porte sur les facteurs numériques
+écrits dans le produit. Il ne cherche pas à extraire un facteur commun
+d’une somme littérale comme `(2x+4)/2`. L’ordre des facteurs ne fait pas l’objet d’options typographiques.
+Les choix sur les signes, les puissances numériques et les fractions
+imbriquées sont des conventions de réduction pour les nouveaux modèles.
+
+Sous Node 24.24.0, les onze fichiers de la vérification ciblée donnent
+133 réussites, aucun échec et un TODO pour 2F. La suite dédiée rejoue les
+143 références originales avec les trois options désactivées. Aucun verdict
+ne change. Une simulation séparée substitue les options correspondantes aux
+trois formes historiques de développement et de réduction. Seul `3*x+6`,
+référence QCM en `developedAndReduced`, passe de l’acceptation à `NOT_REDUCED`.
+La proposition `3x+6` reste correcte. Aucune série n’est migrée.
