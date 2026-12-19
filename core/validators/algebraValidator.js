@@ -530,6 +530,12 @@ export function astToExactPolynomial(node) {
   return convertPolynomial(node);
 }
 
+export function inspectAlgebraAstForm(node) {
+  const data = new WeakMap();
+  convertPolynomial(node, null, data);
+  return inspectAlgebraForm(node, data);
+}
+
 export function serializeExactPolynomial(polynomial) {
   return [...polynomial.keys()].sort().map(key => {
     const { numerator, denominator } = polynomial.get(key);

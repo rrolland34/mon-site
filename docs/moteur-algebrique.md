@@ -1,4 +1,4 @@
-# Moteur algébrique — calcul exact et formes paramétrables (2E.3)
+# Moteur algébrique — calcul exact, formes et transformations (2E.4)
 
 Le point d’entrée reste [algebraValidator.js](../core/validators/algebraValidator.js).
 Le correcteur appelle `validateAlgebra` avec une saisie, une ou plusieurs références,
@@ -340,3 +340,172 @@ ne change. Une simulation séparée substitue les options correspondantes aux
 trois formes historiques de développement et de réduction. Seul `3*x+6`,
 référence QCM en `developedAndReduced`, passe de l’acceptation à `NOT_REDUCED`.
 La proposition `3x+6` reste correcte. Aucune série n’est migrée.
+
+## 2E.4 — Transformations pédagogiques
+
+### Utilisation et contrats
+
+```js
+import { transformAlgebra, verifyAlgebraSteps } from '../core/algebraTransformations.js';
+import { algebraPresentation } from '../exercices/algebraPresentation.js';
+
+const steps = transformAlgebra('(2x+3)(x-4)');
+const view = algebraPresentation(steps, {
+  correctionStyle: 'concise',
+  showIdentityFormula: true,
+  highlightTransformations: true
+});
+```
+
+- [Construction et vérification](../core/algebraTransformations.js). `transformAlgebra(input, options)` reçoit une
+  chaîne ou un AST issu de l'analyseur, et renvoie un tableau non vide. Le premier
+  élément contient l'entrée et le dernier le résultat. Un calcul déjà réduit peut
+  tenir en une ligne. Traiter les arbres comme immuables, plusieurs étapes partagent
+  des nœuds. Conserver la source pour la persistance, une copie JSON perdrait
+  les lexèmes et les références de mise en évidence.
+- Chaque étape contient `ast` (expression entière), `kind`, `essential` (retenue
+  en concis), `focus` (références aux sous-arbres à signaler) et `changes`
+  (transformations locales simultanées). Une distribution fournit `raw` et
+  `result`, une identité ajoute `formula` et `operands`. Le rappel générique
+  n'entre jamais dans la comparaison polynomiale.
+- `method: "auto"` utilise les identités reconnues. `"distribute"` impose les
+  produits croisés, y compris pour un carré. Les conjugués sont reconnus par
+  leur structure signée, y compris en ordre inverse. Deux écritures différentes
+  d'un même coefficient peuvent conduire à la double distributivité.
+- `path` est une suite de propriétés de l'AST, vide par défaut.
+  `transformAlgebra("x+(3(x+1))", { path: ["right","expression"] })`
+  donne localement `x+(3x+3)`. Réinjecter `steps.at(-1).ast` dans un nouvel
+  appel sans chemin pour obtenir `4x+3`. Recalculer les chemins sur le nouvel
+  arbre. Pour assembler deux parcours, omettre la seconde entrée déjà présente.
+- `verifyAlgebraSteps(steps, { developed, reduced, irreducible })` compare
+  les sérialisations exactes de chaque polynôme à celles du précédent et du
+  premier. Les trois exigences valent vrai par défaut. La fonction renvoie
+  les trois indicateurs de forme de l'AST final. Pour un chemin, le moteur
+  contrôle toute la chaîne en contexte et répète les contrôles sur le
+  sous-arbre seul, forme finale incluse. Cela couvre aussi un facteur extérieur
+  nul. Le reste de l'expression peut attendre une autre transformation.
+  Le nouvel export `inspectAlgebraAstForm` de
+  [algebraValidator.js](../core/validators/algebraValidator.js) alimente
+  directement l'inspection 2E.3 avec la même conversion exacte. Les contrats
+  de saisie et de validation des réponses restent inchangés.
+- [Présentation](../exercices/algebraPresentation.js). `algebraPresentation(steps, options)`
+  produit `styles` à joindre à l'énoncé, `correction` pour la réponse et
+  l'impression, `correctionMode` et `progressiveCorrection` au format
+  `kind: "steps"`. Les scènes contiennent chacune un bloc MathJax. Les lignes
+  sont communes aux trois usages. La présentation suppose des étapes issues
+  du moteur. Les tests emploient [ce raccordement](../tests/fixtures/algebraTransformations.mjs)
+  uniquement dans la sonde du lecteur.
+
+### Déroulement
+
+Les passages partent des branches les plus profondes et traitent ensemble les
+branches disjointes. Le moteur décompose une somme en termes signés, conserve
+les produits comme unités et distribue entre listes de termes. Il peut aussi
+distribuer la division d'une somme par un scalaire. Les carrés de binômes et
+les produits de conjugués disposent de leurs propres constructions. Chaque
+produit obtenu est calculé séparément par le convertisseur exact existant.
+La réduction utilise ses clés de monômes pour regrouper les coefficients et
+son polynôme complet pour reconstruire les résultats. Elle simplifie ainsi
+produits, signes, puissances, éléments neutres, zéros et annulations.
+
+| Étape | Rôle |
+|---|---|
+| initial | Expression de départ |
+| expand | Distributivité explicite ou substitution dans une identité |
+| products | Produits calculés avant regroupement |
+| unbracket | Suppression de parenthèses et propagation des signes |
+| group | Rapprochement des termes semblables |
+| coefficients | Sommes des coefficients, y compris les unités implicites |
+| reduce | Résultat canonique |
+
+Le contrôle exact détecte une rupture d'égalité. La pertinence de l'ordre,
+des rappels et des regroupements relève des règles de construction et des
+tests de séquences. Le vérificateur seul ne prouve pas l'intérêt d'une ligne.
+
+### Choix de présentation à valider
+
+- `correctionStyle` vaut `detailed` par défaut. La réduction isolée montre
+  les regroupements et les calculs des coefficients. Après développement,
+  on passe directement des produits calculés et des éventuels changements
+  de signes au résultat réduit. Le mode `concise` conserve les suppressions
+  de parenthèses portant sur des sommes, les produits calculés et le résultat.
+- `showIdentityFormula` vaut vrai. Un rappel par identité distincte et par
+  passage précède son application, même en concis. Deux identités différentes
+  dans le même passage donnent deux rappels. Désactiver cette option conserve
+  la substitution détaillée.
+- `highlightTransformations` vaut vrai. Le rendu parcourt les nœuds signalés,
+  y compris les signes soustractifs associés. Les coefficients regroupés,
+  les opérandes des identités et les produits concernés utilisent le rouge
+  doux du lecteur et la variable commune d'export. Le corps des lignes est
+  blanc dans le lecteur sombre et sombre sur papier. Sans mise en évidence
+  les calculs restent complets. Les trois réglages sont indépendants.
+- La lettre de travail est A. Les égalités s'alignent à gauche grâce à
+  `formatEqualityChain` et `equalityWrapStyles`. Le repli est possible entre
+  termes, aussi à l'intérieur des parenthèses. Les fractions et les produits
+  élémentaires restent insécables. Deux rendus consécutifs identiques avant
+  coloration ne produisent qu'une ligne.
+- Le résultat suit le degré total décroissant, puis l'ordre de première
+  rencontre à degré égal. Les lettres d'un monôme suivent la clé canonique.
+  Aucun ordre n'est imposé à l'élève.
+- Les lexèmes initiaux conservent leurs chiffres. En présence d'au moins
+  un décimal dans la branche traitée, y compris dans une entrée mixte, les
+  résultats décimaux exacts jusqu'à 32 places utilisent la virgule française.
+  Sinon, les coefficients non entiers restent des fractions irréductibles
+  à dénominateur positif. Aucun arrondi. Le passage par Number dans l'AST
+  reste celui de l'analyseur, les calculs reposent sur les lexèmes et BigInt.
+
+### Exemples
+
+| Calcul | Détaillé | Concis |
+|---|---|---|
+| Réduction | 3x + 5 + 2x − 7 → 3x + 2x + 5 − 7 → (3 + 2)x + (5 − 7) → 5x − 2 | 3x + 5 + 2x − 7 → 5x − 2 |
+| Parenthèses | 5x − (2x − 3) → 5x − 2x + 3 → (5 − 2)x + 3 → 3x + 3 | 5x − (2x − 3) → 5x − 2x + 3 → 3x + 3 |
+| Double distributivité | (2x + 3)(x − 4) → 2x × x + 2x × (−4) + 3 × x + 3 × (−4) → 2x² − 8x + 3x − 12 → 2x² − 5x − 12 | (2x + 3)(x − 4) → 2x² − 8x + 3x − 12 → 2x² − 5x − 12 |
+| Carré | (3x − 4)² → (3x)² − 2 × 3x × 4 + 4² → 9x² − 24x + 16 | (3x − 4)² → 9x² − 24x + 16 |
+
+Le rappel éventuel du carré d'une différence figure à part entre l'entrée
+et la première transformation.
+
+### Bornes et réutilisation
+
+Les plafonds de l'analyseur et du calcul exact continuent à s'appliquer.
+Le moteur ajoute 1 024 nœuds et 120 niveaux par arbre, 64 produits par
+distribution, 32 étapes entrée comprise (`maxSteps` peut abaisser ce nombre).
+Il refuse les retours à une structure déjà rencontrée et les puissances de
+sommes autres que les exposants littéraux 0, 1 et 2. Les erreurs remontent
+à l'appelant sans résultat partiel, notamment `TRANSFORMATION_SIZE`,
+`TRANSFORMATION_PRODUCTS`, `TRANSFORMATION_STEPS`, `TRANSFORMATION_CYCLE`,
+`UNSUPPORTED_SUM_POWER`, `NOT_EQUIVALENT_STEP` et `INVALID_FINAL_FORM`.
+Une limite de calcul ne garantit pas la lisibilité d'un monôme très long.
+Les futurs modèles devront borner aussi leurs données pour la largeur utile.
+
+Le lot 2E.5 pourra définir des entrées et sélectionner les méthodes. Les lots
+2F et 2G pourront reprendre les sous-arbres, les étapes et la comparaison
+exacte, en adaptant les objectifs de forme. Aucune factorisation constructive,
+résolution d'équation composée, série publique ou intégration DNB dans ce lot.
+
+### Qualification locale
+
+- [Tests mathématiques et sources MathJax](../tests/algebraTransformations.test.mjs)
+  avec références explicites et 250 produits affines de graine 20261219.
+  Les huit présentations sont contrôlées sans tirage. Les 143 verdicts
+  historiques sont rejoués par les suites existantes.
+- [Test Chromium](../tests/algebraTransformationsBrowser.test.mjs) avec les
+  variables Playwright de tests/README.md. Définir `ALGEBRA_OUTPUT` sur un
+  dossier local hors synchronisation pour conserver les captures et PDF.
+  Les indices 0 à 3 correspondent au mode détaillé et 4 à 7 au mode concis.
+  Dans chaque groupe, les couples (rappel, couleur) sont (oui, oui),
+  (oui, non), (non, oui), (non, non). Les 12 témoins passent par les modes
+  Réponse et Diaporama à 320, 375 et 1 440 px et par les deux exports corrigés.
+- Durées indicatives sous Node 24.24.0, médiane de cinq séries de 200 appels
+  après une série de chauffe. La construction inclut analyse et vérification.
+  La présentation détaillée est mesurée séparément sur les étapes en mémoire,
+  hors composition MathJax et navigateur.
+
+| Entrée | Construction (ms) | Présentation (ms) |
+|---|---:|---:|
+| 3x+5+2x−7 | 0,499 | 0,058 |
+| −3(2x−5) | 0,470 | 0,042 |
+| (x/2+3)² | 0,675 | 0,066 |
+| 3(x+2)−(2x−1)(x+4) | 1,003 | 0,099 |
+| (x+2)²−(x−2)² | 0,812 | 0,087 |
