@@ -141,8 +141,8 @@ test("panneau DNB : les neuf capacités, seuils, sélections masquées et mémoi
       assert.equal(await page.locator(".dnb-generate").isEnabled(), n > 0);
     };
     for (const [general, professional, counts] of [
-      [true, false, [120, 13, 107]],
-      [true, true, [166, 13, 153]],
+      [true, false, [121, 14, 107]],
+      [true, true, [167, 14, 153]],
       [false, true, [57, 11, 46]]
     ]) {
       if (general) await profile(page, "Générale").check();
@@ -162,8 +162,8 @@ test("panneau DNB : les neuf capacités, seuils, sélections masquées et mémoi
     await page.locator(".dnb-select-all").click();
     await range(page, "dnb-count", 21);
     await nature(page, "random");
-    await capacity(13);
-    assert.equal(await page.locator("#dnb-count").inputValue(), "13");
+    await capacity(14);
+    assert.equal(await page.locator("#dnb-count").inputValue(), "14");
     await nature(page, "fixed");
     assert.equal(await page.locator("#dnb-count").inputValue(), "21");
     await page.locator(".dnb-select-none").click();
@@ -314,7 +314,7 @@ for (const width of [320, 375, 1440]) {
           await draw(page, false);
           await start(page, mode, presentation);
           const initial = await readSession(page);
-          assert.equal(initial.questions.length, 13);
+          assert.equal(initial.questions.length, 14);
           for (const [i, question] of initial.questions.entries()) {
             const state = await readSession(page);
             assert.equal(state.index, i);
@@ -502,7 +502,7 @@ test("neuf PDF A4 de la série personnalisée, exactement les questions et l’o
       await reset(page);
       await draw(page, true);
       const drawn = (await readSession(page)).drawn;
-      assert.equal(drawn.filter(q => q.dataNature === "random").length, 13);
+      assert.equal(drawn.filter(q => q.dataNature === "random").length, 14);
       assert.ok(drawn.some(q => q.dataNature !== "random"));
       await start(page, mode, "slideshow");
       for (let round = 0; round < 2; round++) {

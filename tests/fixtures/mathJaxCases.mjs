@@ -1,3 +1,4 @@
+import { createSquareEquationGenerator } from "../../exercices/generators/squareEquation.js";
 import { getDisplayAnswer } from "../../core/answerDisplay.js";
 import { getQuestionText } from "../../core/questionDisplay.js";
 import { formatQCMAnswer } from "../../core/qcm.js";
@@ -43,6 +44,7 @@ export const suites = [
 export const parameterCases = [
   { id: "variantes", build: parameterBank },
   { id: "equations-lineaires", build: linearEquationVariants },
+  { id: "equations-carrees", build: squareVariants },
   { id: "equations-produits-nuls", build: zeroProductVariants },
   { id: "difference-carres-variantes", build: differenceOfSquaresVariants },
   { id: "difference-carres-entiers", build: differenceOfSquaresIntegers },
@@ -164,6 +166,32 @@ function linearEquationVariants(seed) {
       const question = createLinearEquationGenerator({ equationTypes, ...options })(seeded(seed + index * 100));
       return { ...question, id: equationTypes, correctionLabel: "Réponse :",
         question: `<div class="dnb-pilot-question">${question.question}</div>` };
+    })
+  };
+}
+
+function squareVariants(seed) {
+  const cases = [
+    ["carre", { allowedRadicands:[49] }],
+    ["vide", { allowedRadicands:[-7], allowNoSolution:true }],
+    ["unique", { allowedRadicands:[0], allowSingleSolution:true }],
+    ["brut", { allowedRadicands:[72], simplifyRadicals:false, correctionStyle:"concise" }],
+    ["simplifie", { allowedRadicands:[72], requireSimplifiedRadicals:true }],
+    ["multiple", { equationTypes:"scaled-square", coefficientRange:[9,9], allowedRadicands:["4/9"], requireIrreducible:true }],
+    ["decale", { equationTypes:"shifted-square", coefficientRange:[2,2], constantRange:[5,5], allowedRadicands:[9] }],
+    ["translation", { equationTypes:"translated-square", constantRange:[3,3], allowedRadicands:[16], allowNegativeCoefficients:true }],
+    ["general", { equationTypes:"general-square", coefficientRange:[3,3], factorRange:[2,2], constantRange:[1,5], allowedRadicands:[9], correctionStyle:"concise" }],
+    ["rationnel", { allowedRadicands:["8/9"], allowFractionalCoefficients:true }],
+    ["affine", { equationTypes:"affine-square", coefficientRange:[2,2], constantRange:[3,3], allowedRadicands:[7] }],
+    ["decimal", { allowedRadicands:["2.25"], allowDecimalCoefficients:true }]
+  ];
+  return {
+    title: "Équations carrées", preserveQcmOrder: true,
+    evaluationPrintStyles: customDnbPilotPrintStyles, archivePrintStyles: customDnbPilotPrintStyles,
+    questions: cases.map(([id, options], index) => {
+      const question = createSquareEquationGenerator({ allowDecimalSolutions: true, allowNonTerminatingFractionSolutions: true, ...options })(seeded(seed + index * 100));
+      return { ...question, id, correctionLabel: "Réponse :", question: Object.fromEntries(
+        Object.entries(question.question).map(([mode, html]) => [mode, `<div class="dnb-pilot-question">${html}</div>`])) };
     })
   };
 }

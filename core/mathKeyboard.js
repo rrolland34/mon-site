@@ -1,216 +1,55 @@
 // core/mathKeyboard.js
 
-function insertAtCursor(
-  inputElement,
-  text
-) {
-  const selectionStart =
-    inputElement.selectionStart ??
-    inputElement.value.length;
+const keys = [
+  ['pi', 'math-key-pi', 'π'],
+  ['power', 'math-key-power', '^'],
+  ['notEqual', 'math-key-not-equal', '≠'],
+  ['sqrt', 'math-key-sqrt', '√()'],
+  ['semicolon', 'math-key-semicolon', ';']
+];
 
-  const selectionEnd =
-    inputElement.selectionEnd ??
-    selectionStart;
-
-  inputElement.value =
-    inputElement.value.slice(
-      0,
-      selectionStart
-    ) +
-    text +
-    inputElement.value.slice(
-      selectionEnd
-    );
-
-  const newCursorPosition =
-    selectionStart +
-    text.length;
-
-  inputElement.setSelectionRange(
-    newCursorPosition,
-    newCursorPosition
-  );
-
-  inputElement.focus();
+function insertAtCursor(input, text, wrapSelection) {
+  const start = input.selectionStart ?? input.value.length;
+  const end = input.selectionEnd ?? start;
+  const selected = input.value.slice(start, end);
+  const replacement = wrapSelection ? `√(${selected})` : text;
+  input.value = input.value.slice(0, start) + replacement + input.value.slice(end);
+  const caret = start + (wrapSelection ? replacement.length - 1 : replacement.length);
+  input.focus();
+  input.setSelectionRange(caret, caret);
 }
 
 export function initializeMathKeyboard() {
+  let lastAnswerInput = document.getElementById("user-answer");
 
-  let lastAnswerInput =
-    document.getElementById(
-      "user-answer"
-    );
-
-  document.addEventListener(
-    "focusin",
-    event => {
-
-      const target =
-        event.target;
-
-      if (
-        target.id ===
-        "user-answer" ||
-        (
-          target.classList?.contains(
-            "multi-answer-input"
-          ) &&
-          (
-            target.tagName === "INPUT" ||
-            target.tagName === "TEXTAREA"
-          )
-        )
-      ) {
-        lastAnswerInput =
-          target;
-      }
+  document.addEventListener("focusin", ({ target }) => {
+    if (target.id === "user-answer" || (target.classList?.contains("multi-answer-input") &&
+      (target.tagName === "INPUT" || target.tagName === "TEXTAREA"))) {
+      lastAnswerInput = target;
     }
-  );
+  });
 
-  const piButton =
-    document.getElementById(
-      "math-key-pi"
-    );
-
-  const powerButton =
-    document.getElementById(
-      "math-key-power"
-    );
-
-  const notEqualButton =
-    document.getElementById(
-      "math-key-not-equal"
-    );
-
-  if (
-    !piButton ||
-    !powerButton ||
-    !notEqualButton
-  ) {
-    return;
+  for (const [tool, id, text] of keys) {
+    const button = document.getElementById(id);
+    button?.addEventListener("pointerdown", event => event.preventDefault());
+    button?.addEventListener("click", () => {
+      const input = lastAnswerInput?.isConnected ? lastAnswerInput : document.getElementById("user-answer");
+      if (input && !input.disabled && !input.readOnly) insertAtCursor(input, text, tool === "sqrt");
+    });
   }
-
-  piButton.addEventListener(
-    "click",
-    () => {
-
-      if (
-        lastAnswerInput
-      ) {
-        insertAtCursor(
-          lastAnswerInput,
-          "π"
-        );
-      }
-    }
-  );
-
-  powerButton.addEventListener(
-    "click",
-    () => {
-
-      if (
-        lastAnswerInput
-      ) {
-        insertAtCursor(
-          lastAnswerInput,
-          "^"
-        );
-      }
-    }
-  );
-
-  notEqualButton.addEventListener(
-    "click",
-    () => {
-
-      if (
-        lastAnswerInput
-      ) {
-        insertAtCursor(
-          lastAnswerInput,
-          "≠"
-        );
-      }
-    }
-  );
 }
 
-export function updateMathKeyboard(
-  question,
-  answerMode,
-  presentationMode
-) {
-  const mathKeyboard =
-    document.getElementById(
-      "math-keyboard"
-    );
-
-  const piButton =
-    document.getElementById(
-      "math-key-pi"
-    );
-
-  const powerButton =
-    document.getElementById(
-      "math-key-power"
-    );
-
-  const notEqualButton =
-    document.getElementById(
-      "math-key-not-equal"
-    );
-
-  if (
-    !mathKeyboard ||
-    !piButton ||
-    !powerButton ||
-    !notEqualButton
-  ) {
-    return;
+export function updateMathKeyboard(question, answerMode, presentationMode) {
+  const keyboard = document.getElementById("math-keyboard");
+  if (!keyboard) return;
+  const tools = answerMode === "direct" && presentationMode === "response" ? question?.inputTools ?? [] : [];
+  let visible = false;
+  for (const [tool, id] of keys) {
+    const button = document.getElementById(id);
+    if (!button) continue;
+    const show = tools.includes(tool);
+    button.style.display = show ? "inline-block" : "none";
+    visible ||= show;
   }
-
-  const inputTools =
-    question?.inputTools ?? [];
-
-  const showPiButton =
-    answerMode === "direct" &&
-    presentationMode === "response" &&
-    inputTools.includes("pi");
-
-  const showPowerButton =
-    answerMode === "direct" &&
-    presentationMode === "response" &&
-    inputTools.includes("power");
-
-  const showNotEqualButton =
-    answerMode === "direct" &&
-    presentationMode === "response" &&
-    inputTools.includes(
-      "notEqual"
-    );
-
-  piButton.style.display =
-    showPiButton
-      ? "inline-block"
-      : "none";
-
-  powerButton.style.display =
-    showPowerButton
-      ? "inline-block"
-      : "none";
-
-  notEqualButton.style.display =
-    showNotEqualButton
-      ? "inline-block"
-      : "none";
-
-  mathKeyboard.style.display =
-
-    showPiButton ||
-    showPowerButton ||
-    showNotEqualButton
-
-      ? "flex"
-      : "none";
+  keyboard.style.display = visible ? "flex" : "none";
 }

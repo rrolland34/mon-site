@@ -32,7 +32,9 @@ async function checkBranches(page, scope) {
           return box.left < left - .6 || box.right > right + .6;
         }),
         shifted: tokens.filter(token => !token.closest('mjx-frac,mjx-script')).some(token => {
-          const delta = Math.abs(baseline(token) - y);
+          // Le crochet extensible est décalé par MathJax. Mesurer la racine
+          // entière et le radicande, qui partagent la ligne de base du corps.
+          const delta = Math.abs(baseline(token.closest('mjx-surd') ? token.closest('mjx-msqrt') : token) - y);
           return delta >= .6 && delta < 5;
         }),
         fractions: row.querySelectorAll('mjx-frac').length
@@ -52,19 +54,19 @@ async function checkBranches(page, scope) {
     fractions: lines.flatMap(line => line.rows).reduce((sum, row) => sum + row.fractions, 0) };
 }
 
-test('produits nuls dans les trois modes, alignement des branches et largeur utile A4', { skip: !available, timeout: 180000 }, async () => {
-  const output = await mathJaxOutputDirectory(process.env.MATHJAX_ZERO_PRODUCT_OUTPUT);
+for (const square of [false, true]) test((square ? "carrés" : "produits nuls") + ' dans les trois modes, alignement des branches et largeur utile A4', { skip: !available, timeout: 180000 }, async () => {
+  const output = await mathJaxOutputDirectory(square ? process.env.MATHJAX_SQUARE_OUTPUT : process.env.MATHJAX_ZERO_PRODUCT_OUTPUT);
   const browser = await launchBrowser();
   try {
     for (const width of [320, 375, 1440]) {
       const { context, page } = await openProbe(browser, width, { reader: true });
       try {
-        await page.evaluate(async () => {
+        await page.evaluate(async square => {
           const { parameterCases, buildCase } = await import('/tests/fixtures/mathJaxCases.mjs');
-          window.productFixture = await buildCase(parameterCases.find(suite => suite.id === 'equations-produits-nuls'), 17);
+          window.productFixture = await buildCase(parameterCases.find(suite => suite.id === (square ? 'equations-carrees' : 'equations-produits-nuls')), 17);
           mathJaxProbe.configure(productFixture, 'direct', 'response', 17);
           mathJaxProbe.show(10);
-        });
+        }, square);
         const answer = page.locator('#user-answer');
         await answer.fill('99');
         await answer.press('Enter');
@@ -72,7 +74,7 @@ test('produits nuls dans les trois modes, alignement des branches et largeur uti
         await feedback.locator('.zero-product-resolution mjx-container').last().waitFor();
         await page.evaluate(() => document.fonts.ready);
         const layout = await checkBranches(page, '#feedback');
-        assert.ok(layout.fractions >= 3);
+        assert.ok(layout.fractions >= (square ? 2 : 3));
         assert.equal(layout.simultaneous, width === 1440);
         assert.ok(await page.locator('#question mjx-mtext, #feedback mjx-mtext').evaluateAll(nodes =>
           nodes.every(node => !getComputedStyle(node).display.includes('flex'))), 'Les mots restent composés comme du texte.');
@@ -94,7 +96,7 @@ test('produits nuls dans les trois modes, alignement des branches et largeur uti
             await buttons.nth(question.possible_answers.indexOf(question.qcmAnswer)).click();
             await page.locator('#submit').click();
           } else {
-            await answer.fill(index === 3 ? 'S={x=0 ; x=−2,5}' : question.answers[0]);
+            await answer.fill(index === 3 ? square ? '√72 ; -√72' : 'S={x=0 ; x=−2,5}' : question.answers[0]);
             await answer.press('Enter');
           }
           await page.locator('#feedback').getByText('Bonne réponse !', { exact: false }).first().waitFor();
@@ -114,14 +116,14 @@ test('produits nuls dans les trois modes, alignement des branches et largeur uti
         const complete = await page.evaluate(() => productFixture.questions[3].progressiveCorrection.steps.length - 2);
         assert.equal(await feedback.locator('.zero-product-resolution').count(), complete);
         if (output && width === 1440) {
-          for (const [index, label] of [[3, 'deux-synthetique'], [4, 'deux-detaille'], [8, 'trois-synthetique'], [10, 'trois-detaille']]) {
+          for (const [index, label] of square ? [[1,'vide'],[4,'simplifie'],[8,'general'],[10,'affine']] : [[3, 'deux-synthetique'], [4, 'deux-detaille'], [8, 'trois-synthetique'], [10, 'trois-detaille']]) {
             await page.evaluate(index => {
               mathJaxProbe.configure(productFixture, 'direct', 'response', 17);
               for (let i = 0; i <= index; i++) mathJaxProbe.show(i);
             }, index);
             await answer.fill('99');
             await answer.press('Enter');
-            await feedback.locator('.zero-product-resolution mjx-container').last().waitFor();
+            await feedback.locator(square && index === 1 ? 'mjx-container' : '.zero-product-resolution mjx-container').last().waitFor();
             await page.screenshot({ path: join(output, `${label}.png`), fullPage: true });
           }
         }
@@ -139,7 +141,7 @@ test('produits nuls dans les trois modes, alignement des branches et largeur uti
               await print.evaluate(() => document.fonts.ready);
               assert.equal(await print.locator('.evaluation-question').count(), 12);
               assert.doesNotMatch(await print.locator('body').innerHTML(), /par un point-virgule/);
-              if (variant !== 'statement') assert.ok((await checkBranches(print, '.evaluation-question:nth-of-type(11) .evaluation-answer')).fractions >= 3);
+              if (variant !== 'statement') assert.ok((await checkBranches(print, '.evaluation-question:nth-of-type(11) .evaluation-answer')).fractions >= (square ? 2 : 3));
               else assert.equal(await print.locator('.evaluation-answer').count(), 0);
               if (output) await print.pdf({ path: join(output, `${variant}.pdf`), preferCSSPageSize: true, printBackground: true });
             } finally { await print.close(); }

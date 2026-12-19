@@ -55,12 +55,12 @@ const center = pieces => css('center', String.raw`\kern0pt` + fragments(pieces))
 const zeroSide = [];
 const inputHelp = block(center([String.raw`\text{Séparer les solutions}`, String.raw`\text{par un point-virgule.}`]));
 
-function initializeResponse({ document }) {
+function initializeResponse({ document }, helpContent = inputHelp) {
   const field = document.getElementById('user-answer');
   if (!field || !field.getClientRects().length || field.disabled) return;
   const help = document.createElement('span');
   help.id = 'zero-product-input-help';
-  help.innerHTML = inputHelp;
+  help.innerHTML = helpContent;
   const prompt = document.querySelectorAll('#question .dnb-linear-equation');
   if (!prompt.length) return;
   prompt[prompt.length - 1].after(help);
@@ -167,10 +167,12 @@ export function renderZeroProductQuestion(random, data, { correctionStyle, requi
   return createGeneratedQuestion(random, {
     title: 'Calcul littéral', subtitle: "Résolution d'une équation",
     questionText: { direct: statement, qcm: prompt },
-    initializeResponse, directInputHelp: inputHelp,
+    initializeResponse: context => initializeResponse(context), directInputHelp: inputHelp,
     answer, answerRule: createRationalSetAnswerRule({ variable, requireIrreducible }),
     choices: distractors(data), formatChoice: key => `<span class="zero-product-choice">${math(renderSet(key))}</span>`,
     correction: steps.map(({ html }) => html).join(''), correctionMode: 'progressive',
     progressiveCorrection: { kind: 'steps', steps }, sourceData
   });
 }
+
+export { styles, css, flow, center, initializeResponse };

@@ -1,3 +1,4 @@
+import { createSquareEquationGenerator } from "./squareEquation.js";
 import { createAngleGenerator } from "./supplementaryAngle.js";
 import { createDivisibilityGenerator } from "./divisibilityCriteria.js";
 import { createDifferenceOfSquaresGenerator } from "./differenceOfSquares.js";
@@ -53,6 +54,18 @@ function createDnbLinearEquation() {
     return [translation, scaling, affine, affine];
   });
   return random => pick(pick(generators, random), random)(random);
+}
+
+export function createDnbSquareEquation() {
+  const radicandWeights = { 'perfect-square': 2, 'square-free': 1, simplifiable: 1 };
+  const generators = dnbSumProfiles.map(calculationProfile => createSquareEquationGenerator({
+    calculationProfile, radicandRange: [1, calculationProfile === 'mental' ? 100 : 144],
+    radicandTypes: Object.keys(radicandWeights), radicandWeights, correctionStyle: 'concise', simplifyRadicals: false,
+    allowSingleSolution: false, allowNoSolution: false
+  }));
+  return Object.assign(random => pick(generators, random)(random), {
+    drawData: random => pick(generators, random).drawData(random)
+  });
 }
 
 function createDnbZeroProductEquation() {
@@ -113,7 +126,8 @@ export const customDnbQuestionGenerators = Object.freeze([
     createDnbDifferenceOfSquares, dnbSumProfiles, Object.freeze(["Générale"])),
   pilot("dnb.linear-equation", "Calcul littéral", "Résolution d'une équation", createDnbLinearEquation, dnbSumProfiles),
   pilot("dnb.zero-product-equation", "Calcul littéral", "Résolution d'une équation",
-    createDnbZeroProductEquation, dnbSumProfiles, Object.freeze(["Générale"]))
+    createDnbZeroProductEquation, dnbSumProfiles, Object.freeze(["Générale"])),
+  pilot("dnb.square-equation", "Calcul littéral", "Résolution d'une équation", createDnbSquareEquation, dnbSumProfiles, Object.freeze(["Générale"]))
 ]);
 
 export const customDnbPilotPrintStyles = `
