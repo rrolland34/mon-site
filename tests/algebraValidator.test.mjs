@@ -145,8 +145,9 @@ test('Plafonds de calcul, y compris les résultats intermédiaires ensuite annul
   for (const [input, reason] of [
     ['x^129', /EXPONENT_LIMIT/], ['(x^16)^9', /EXPONENT_LIMIT/],
     ['(a+b+c+d+e)^9', /MONOMIAL_LIMIT/], ['(x+y+z)^30-(x+y+z)^30', /POLYNOMIAL_WORK_LIMIT/],
-    ['9007199254740992', /COEFFICIENT_LIMIT/], ['0*(10^16)', /COEFFICIENT_LIMIT/],
-    ['9007199254740991+1', /COEFFICIENT_LIMIT/], ['1/0.00000000000000001', /COEFFICIENT_LIMIT/]
+    ['(2^128)^8', /COEFFICIENT_LIMIT/], ['0*((2^128)^8)', /COEFFICIENT_LIMIT/],
+    ['(1/2^128)^8', /COEFFICIENT_LIMIT/], ['(2^128)^7*2^127', /COEFFICIENT_LIMIT/],
+    ['(x/10000000000+y/10000000000+z/10000000000)^30', /RATIONAL_WORK_LIMIT/]
   ]) {
     assert.throws(() => polynomial(input), reason, input);
     assert.equal(verdict(input, '0').errorCode, 'INVALID_ALGEBRA_EXPRESSION');

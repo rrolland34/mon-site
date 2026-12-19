@@ -1,4 +1,4 @@
-# Moteur algébrique — contrat et protections du lot 2E.1
+# Moteur algébrique — calcul polynomial rationnel exact (2E.2)
 
 Le point d’entrée reste [algebraValidator.js](../core/validators/algebraValidator.js).
 Le correcteur appelle `validateAlgebra` avec une saisie, une ou plusieurs références,
@@ -9,7 +9,7 @@ convertie une fois avant le parcours des références.
 ## Arbre syntaxique public
 
 `parseAlgebraExpression(input)` analyse la syntaxe et peut lever une exception.
-Il laisse le contrôle du domaine polynomial à `astToPolynomial`. Cette séparation
+Il laisse le contrôle du domaine polynomial à `astToExactPolynomial`. Cette séparation
 permet aux validateurs d’aires et de calculs numériques de parcourir le même
 arbre avec leurs propres règles. Une division par zéro est syntaxiquement
 analysable mais sa conversion en polynôme échoue.
@@ -29,15 +29,53 @@ virgule ou `{,}`) après retrait des espaces et normalisation des commandes
 reconnues. Le signe est un nœud distinct. Par exemple, `−02,50x` contient
 un nombre de valeur 2,5 et de lexème `02,50`. Le lexème est en lecture seule.
 Une copie JSON ou par décomposition d’objet perd cette métadonnée.
-Le lot 2E.2 devra lire le lexème sur l’arbre original avant tout arrondi
-et définir la prise en charge des arbres construits sans lexème.
+La conversion refuse tout nœud numérique sans lexème, même entier. Après
+arrondi, un entier apparent peut provenir de `1.00000000000000001`. Pour un
+arbre manuel, fournir le lexème décimal non signé et sa valeur Number cohérente.
+Pour archiver un arbre, conserver la source et la réanalyser. Le lexème est
+la seule source des chiffres du coefficient. Un argument JavaScript de type
+Number est admis en calcul exact uniquement pour les entiers sûrs. Fournir
+les autres nombres sous forme de chaînes décimales. L’analyse conserve
+l’évaluation numérique historique des Number et marque les arbres issus
+d’arguments potentiellement arrondis pour empêcher leur conversion exacte.
 
 Les puissances sont associées à droite et prioritaires sur le signe unaire.
 Les produits explicites, implicites et quotients sont associés à gauche
 au même niveau. Ainsi `1/2x` désigne `(1/2)x`. Les formes `.5`, `2.`,
 les exposants ² et ³, les fractions TeX simples et les parenthèses sont conservés.
 La normalisation de U+2212 est partagée avec le correcteur. Les espaces TeX
-`\,` sont désormais supprimés avant lecture des virgules décimales.
+`\,` sont supprimés avant lecture des virgules décimales.
+
+## Représentations et fonctions publiques
+
+- `astToExactPolynomial(ast)` produit une Map. La clé vide désigne la constante,
+  les autres clés trient les lettres et cumulent les exposants. Ainsi `yx` et
+  `xy` donnent `x^1*y^1`. Chaque valeur est un couple
+  `{ numerator: bigint, denominator: bigint }` irréductible à dénominateur
+  positif. Le zéro rationnel se réduit à 0/1 et disparaît de la Map. Le
+  polynôme nul est la Map vide, y compris pour un exposant calculé nul.
+- `serializeExactPolynomial(map)` renvoie des triplets de chaînes triés par
+  clé. Par exemple `JSON.stringify` donne `[["","-1","2"],["x^1","2","3"]]`
+  pour `2x/3-0,5`. Les BigInt ne passent jamais par Number dans ce format.
+- `astToPolynomial(ast)` projette le même calcul vers la Map historique de
+  Number, avec la clé constante pour le littéral zéro. Les grands entiers et
+  fractions peuvent y être arrondis. Cette vue ne sert à aucun verdict.
+- `areAlgebraExpressionsSymbolicallyEquivalent(a,b)` et `validateAlgebra`
+  comparent les clés et les deux entiers de chaque coefficient. L’option
+  historique `tolerance` reste transmissible et sans effet sur ces verdicts.
+  `evaluateAlgebraAst` et la comparaison numérique historique restent distincts.
+
+Les opérations restent internes au validateur. Le lecteur `readExactDecimal`
+reçoit un point et des chiffres des deux côtés si nécessaire, après retrait
+des zéros superflus. Dans `rationalArithmetic.js`, `addRational` réduit déjà
+la somme. Chaque produit de `multiplyRational` est explicitement réduit avant
+contrôle et accumulation. L’inversion préserve la réduction et normalise le
+signe. Un quotient exige un dénominateur devenu constant non nul, même si
+le numérateur est nul. Ainsi `x/(x-x+2)` est admis et `x²/x` refusé.
+L’exposant est converti en Number seulement après vérification de son
+intégralité et de ses bornes. Le contrôle de forme continue à parcourir
+l’arbre. Les tests de PGCD et de carrés entiers utilisent désormais BigInt,
+sans extension aux carrés fractionnaires.
 
 ## Plafonds techniques
 
@@ -52,7 +90,19 @@ Ils s’appliquent séparément à la saisie et à chaque référence.
 | Exposant | 128 par puissance et par lettre d’un monôme | Permet les hauts degrés scolaires et bloque aussi le cumul par produits et puissances imbriquées |
 | Monômes | 512 clés par polynôme intermédiaire | Permet les 165 termes de (a+b+c+d)^8 et borne la mémoire avant même les annulations |
 | Travail | 20 000 unités par conversion | Permet les 496 termes de (x+y+z)^30 mais refuse deux tels développements dans une même expression |
-| Coefficients | Valeur absolue au plus égale à 9 007 199 254 740 991 | Borne des entiers sûrs de Number, appliquée aussi aux facteurs d’échelle, produits et sommes intermédiaires |
+| Numérateur absolu et dénominateur | 2¹⁰²³ − 1 chacun | Jusqu’à 308 chiffres, conversion finie pour la projection historique et taille bornée avant chaque opération |
+| Travail rationnel | 80 000 unités par conversion | Pénalise les opérations répétées sur de grands entiers tout en laissant passer le budget polynomial usuel |
+
+Une addition ou multiplication de coefficients coûte le produit des tailles
+de ses opérandes, mesurées en blocs de 64 bits sur le plus grand des deux
+entiers en valeur absolue. Un couple de monômes entraîne au plus un produit
+et une accumulation. Avec des coefficients sur 64 bits, même 20 000 couples
+restent sous le budget. Les produits bruts sont bornés à 2 046 bits et les
+sommes croisées à 2 047 avant réduction. Pour la lecture initiale, le lecteur
+décimal partagé accepte 1 024 caractères après normalisation, dont au plus
+1 022 décimales ici. Les dépassements sont contrôlés même quand une opération
+ultérieure annulerait le résultat. Les limites de Number à l’analyse restent
+nécessaires pour les consommateurs de `value`.
 
 Chaque visite d’un nœud et chaque itération de puissance coûtent une unité.
 Une addition coûte la somme des tailles des deux opérandes, une mise à
@@ -78,10 +128,8 @@ sont réutilisées dans une WeakMap locale à la validation.
   factorized et fullyFactorized conservent leurs critères. Les écritures
   x*x, les facteurs neutres, les termes nuls, les fractions et les
   factorisations artificielles restent à traiter ultérieurement.
-- Les calculs utilisent encore Number. Le nettoyage interne à 10⁻¹² et la
-  comparaison par défaut à 10⁻⁹ peuvent effacer de petits termes ou accepter
-  des approximations. Le plafond des coefficients ne supprime pas les
-  arrondis. Aucun calcul rationnel exact n’est introduit ici.
+- Le chemin polynomial ne comporte aucun seuil de suppression ni tolérance.
+  Les expressions `1/3` et `0,333333333` donnent des coefficients distincts.
 - Les racines, les fractions rationnelles générales et une syntaxe de fonctions
   restent hors du domaine. Une suite de lettres représente un produit.
 
@@ -99,9 +147,81 @@ Aucun chemin de validation symbolique ne se replie sur cet échantillonnage.
 ## Vérification ciblée
 
 ```powershell
-node --test tests/algebraValidator.test.mjs
+node --test tests/algebraValidator.test.mjs tests/algebraExact.test.mjs
 node --test tests/calculationExpression.test.mjs tests/mathMinus.test.mjs tests/antillesArea.test.mjs tests/polynesieDiskArea.test.mjs tests/dnbZeroOneProAnswers.test.mjs tests/dnbTraining01.test.mjs
+node --test tests/dnbReference1.test.mjs tests/dnbReference2.test.mjs
 ```
 
 Les deux entrées TODO identifient les anomalies de forme reportées, sans
 imposer leurs verdicts actuels comme conditions de compatibilité.
+
+## Qualification du lot 2E.2
+
+Sous Node 24.24.0, les dix fichiers ci-dessus ont donné 121 réussites,
+aucun échec et deux TODO. L’import isolé du validateur a également été
+contrôlé avec un `Math.random` qui lève une exception. Les 48 graines du
+test de propriétés couvrent les lois de l’anneau et le produit non nul.
+Pour deux formes linéaires de dénominateurs 5 et 7, le témoin calcule
+directement les trois coefficients au dénominateur 35 puis simplifie par
+5 et 7 indépendamment du moteur.
+
+Le correcteur transmet la forme des questions DNB et des QCM. Le validateur
+de calcul, les modules Antilles (aire), Polynésie (disque) et sujet zéro
+professionnel n° 1 utilisent seulement l’analyseur et leurs propres parcours.
+Les séries correspondantes gardent leurs règles et leurs données.
+
+Comparaison de `valid` et `errorCode` avec le validateur lu en mémoire depuis
+`0bd9e99` par `git show`. Aucun écart sur les 18 couples du test 2E.1
+(dont les neuf couples de référence) dans les six formes, ni sur les cinq
+réponses de référence Q11 à Q15 de `test_qcm_latex.js`. Ces 113 cas sont
+une reconstitution. Aucune liste autonome retrouvée dans le dépôt ne permet
+de certifier l’identité des cinq compléments avec la campagne précédente.
+Un contrôle complémentaire des 20 propositions de ces QCM et de 10 réponses
+algébriques des séries DNB n’a révélé aucun écart.
+
+Les [143 cas figés](../tests/fixtures/algebra-2e1.json) enregistrent la source,
+la saisie, les réponses, la forme et le verdict de 0bd9e99. Le test
+`algebraExact.test.mjs` les rejoue dans le validateur et le correcteur sans
+Git ni génération. Aucun des 143 verdicts ne change en 2E.2. Pour une
+évolution pédagogique validée, conserver `reference` et ajouter au seul cas
+concerné un objet `evolution` avec `lot`, `reason` et `expected` (nouveau
+couple valid/errorCode). Les anomalies des deux TODO restent hors des
+exigences de compatibilité.
+
+Le contrôle complémentaire des formes a révélé un faux refus hors corpus.
+La clé structurelle de réduction utilise désormais le rationnel normalisé
+du lexème. Dans `2(x+1)+3(x+1.00000000000000001)`, les facteurs sont distincts,
+alors que la variante avec `1,00` conserve le verdict NOT_REDUCED.
+Les seuils d’exposant sont vérifiés sur les entiers exacts. Le minimum des
+exposants et le calcul de la taille initiale pour la racine entière ne
+manipulent que de petits entiers représentables exactement.
+
+Hors de cette comparaison, quatre approximations acceptées en 2E.1 donnent
+maintenant WRONG_ALGEBRA_VALUE. Il s’agit du tiers tronqué à neuf décimales,
+de l’ajout de 10⁻¹⁰ à `x+1`, de la différence entre `0,1` et
+`0,10000000000000001` et du terme `0,0000000000001x` comparé à zéro.
+Les chaînes `9007199254740992` et `9007199254740993` passent du refus de
+domaine à deux valeurs admises distinctes. Les quatre anciens témoins de
+dépassement de Number sont repris en acceptation dans le nouveau test.
+L’exposant de `x^(1-1)` est désormais reconnu comme nul, tandis que
+`x^1.00000000000000001` est rejeté comme non entier. Le refus de `y = x+2`
+et celui de la division par `0,1+0,2-0,3` restent inchangés.
+
+### Durées indicatives par validation, en millisecondes
+
+Médiane de cinq séries après une série de chauffe, ordre des moteurs alterné,
+hors campagne de tests. Chaque appel comprend l’analyse et la comparaison
+en forme equivalent. Les trois derniers cas ont pour référence zéro.
+
+| Saisie | Appels par série | 2E.1 | 2E.2 |
+|---|---:|---:|---:|
+| 3(x+2) face à 3x+6 | 1 000 | 0,037 | 0,050 |
+| (x/2+1)² face à x²/4+x+1 | 500 | 0,048 | 0,063 |
+| (x+y)³ face à son développement | 300 | 0,121 | 0,140 |
+| (a+b+c+d)^8, 165 termes | 8 | 5,64 | 5,99 |
+| (x+y+z)^30, 496 termes | 1 | 63,82 | 67,25 |
+| (a+b+c+d+e)^9, refus au plafond des monômes | 3 | 25,87 | 30,53 |
+
+Ces temps dépendent de la machine. Les grands développements synchrones
+peuvent encore prendre plusieurs dizaines de millisecondes. Aucun temps
+de rendu dans le lecteur ne se déduit de ces mesures Node.
