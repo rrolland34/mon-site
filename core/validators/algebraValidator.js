@@ -1,4 +1,14 @@
-// core/validators/algebraValidator.js
+import { normalizeMathMinus } from "../answerParser.js";
+
+// Plafonds techniques par expression (voir docs/moteur-algebrique.md).
+const limits = Object.freeze({
+  length: 4096, tokens: 2048, depth: 128, exponent: 128,
+  monomials: 512, operations: 20000, coefficient: Number.MAX_SAFE_INTEGER
+});
+
+function guard(condition, code) {
+  if (!condition) throw new RangeError(code);
+}
 
 /**
  * Normalise une expression algébrique
@@ -18,7 +28,10 @@ function normalizeAlgebraInput(
     return "";
   }
 
-  return String(userInput)
+  guard(typeof userInput !== "number" || Number.isFinite(userInput), "INVALID_NUMBER");
+  const text = String(userInput);
+  guard(text.length <= limits.length, "EXPRESSION_TOO_LONG");
+  return normalizeMathMinus(text)
     .trim()
 
     // Retire les délimiteurs MathJax.
@@ -30,10 +43,6 @@ function normalizeAlgebraInput(
       /\\d?frac\{([^{}]+)\}\{([^{}]+)\}/g,
       "($1)/($2)"
     )
-
-    // Virgule décimale française.
-    .replace(/\{,\}/g, ".")
-    .replace(/,/g, ".")
 
     // Multiplications.
     .replace(/\\times/g, "*")
@@ -67,52 +76,22 @@ function tokenizeAlgebra(
     const character =
       expression[index];
 
-    // Nombre entier ou décimal.
-    if (
-      /[0-9.]/.test(
-        character
-      )
-    ) {
-      let number =
-        character;
-
-      index++;
-
-      while (
-        index <
-          expression.length &&
-        /[0-9.]/.test(
-          expression[index]
-        )
-      ) {
-        number +=
-          expression[index];
-
-        index++;
+    guard(tokens.length < limits.tokens, "TOO_MANY_TOKENS");
+    if (/[0-9.,]/.test(character) || expression.startsWith("{,}", index)) {
+      const start = index;
+      while (index < expression.length) {
+        if (expression.startsWith("{,}", index)) index += 3;
+        else if (/[0-9.,]/.test(expression[index])) index++;
+        else break;
       }
-
-      // Un nombre ne peut contenir
-      // qu'un seul point décimal.
-      if (
-        (
-          number.match(
-            /\./g
-          ) ?? []
-        ).length > 1
-      ) {
-        throw new Error(
-          "INVALID_NUMBER"
-        );
+      const lexeme = expression.slice(start, index);
+      const decimal = lexeme.replaceAll("{,}", ".").replaceAll(",", ".");
+      if (!/^(?:[0-9]+(?:[.][0-9]*)?|[.][0-9]+)$/.test(decimal)) {
+        throw new Error("INVALID_NUMBER");
       }
-
-      tokens.push({
-        type:
-          "number",
-
-        value:
-          number
-      });
-
+      const value = Number(decimal);
+      guard(Number.isFinite(value) && (value !== 0 || !/[1-9]/.test(decimal)), "INVALID_NUMBER");
+      tokens.push({ type: "number", value, lexeme });
       continue;
     }
 
@@ -317,6 +296,8 @@ function areNumbersClose(
 }
 
 
+// Échantillon corrélé et incomplet, jamais une preuve ni un repli du validateur.
+
 export function areAlgebraExpressionsEquivalent(
   ast1,
   ast2,
@@ -324,6 +305,7 @@ export function areAlgebraExpressionsEquivalent(
     tolerance = 1e-9
   } = {}
 ) {
+  let compared = false;
   const testValues = [
     -5,
     -3,
@@ -382,6 +364,7 @@ export function areAlgebraExpressionsEquivalent(
       continue;
     }
 
+    compared = true;
 
     if (
       !areNumbersClose(
@@ -394,7 +377,7 @@ export function areAlgebraExpressionsEquivalent(
     }
   }
 
-  return true;
+  return compared;
 }
 
 
@@ -454,6 +437,17 @@ function parseMonomialKey(
 }
 
 
+function checkedCoefficient(value) {
+  guard(Number.isFinite(value) && Math.abs(value) <= limits.coefficient, "COEFFICIENT_LIMIT");
+  return value;
+}
+
+function accumulate(result, key, value) {
+  const sum = (result.get(key) ?? 0) + checkedCoefficient(value);
+  guard(result.size < limits.monomials || result.has(key), "MONOMIAL_LIMIT");
+  result.set(key, checkedCoefficient(sum));
+}
+
 function cleanPolynomial(
   polynomial,
   tolerance = 1e-12
@@ -498,14 +492,7 @@ function addPolynomials(
       coefficient
     ] of polynomial2
   ) {
-    result.set(
-      key,
-      (
-        result.get(
-          key
-        ) ?? 0
-      ) + coefficient
-    );
+    accumulate(result, key, coefficient);
   }
 
   return cleanPolynomial(
@@ -527,11 +514,7 @@ function scalePolynomial(
       coefficient
     ] of polynomial
   ) {
-    result.set(
-      key,
-      coefficient *
-      factor
-    );
+    result.set(key, checkedCoefficient(coefficient * factor));
   }
 
   return cleanPolynomial(
@@ -573,6 +556,7 @@ function multiplyMonomialKeys(
         ] ?? 0
       ) +
       exponent;
+    guard(resultPowers[variable] <= limits.exponent, "EXPONENT_LIMIT");
   }
 
   return createMonomialKey(
@@ -610,14 +594,7 @@ function multiplyPolynomials(
         coefficient1 *
         coefficient2;
 
-      result.set(
-        key,
-        (
-          result.get(
-            key
-          ) ?? 0
-        ) + coefficient
-      );
+      accumulate(result, key, coefficient);
     }
   }
 
@@ -627,187 +604,90 @@ function multiplyPolynomials(
 }
 
 
-export function astToPolynomial(
-  node
-) {
-  switch (
-    node.type
-  ) {
-    case "number":
-      return new Map([
-        [
-          "",
-          node.value
-        ]
-      ]);
+export function astToPolynomial(node) {
+  return convertPolynomial(node);
+}
 
-
-    case "variable":
-      return new Map([
-        [
-          createMonomialKey({
-            [node.name]: 1
-          }),
-          1
-        ]
-      ]);
-
-
-    case "parentheses":
-      return astToPolynomial(
-        node.expression
-      );
-
-
-    case "unaryPlus":
-      return astToPolynomial(
-        node.operand
-      );
-
-
-    case "unaryMinus":
-      return scalePolynomial(
-        astToPolynomial(
-          node.operand
-        ),
-        -1
-      );
-
-
-    case "add":
-      return addPolynomials(
-        astToPolynomial(
-          node.left
-        ),
-        astToPolynomial(
-          node.right
-        )
-      );
-
-
-    case "subtract":
-      return addPolynomials(
-        astToPolynomial(
-          node.left
-        ),
-        scalePolynomial(
-          astToPolynomial(
-            node.right
-          ),
-          -1
-        )
-      );
-
-
-    case "multiply":
-      return multiplyPolynomials(
-        astToPolynomial(
-          node.left
-        ),
-        astToPolynomial(
-          node.right
-        )
-      );
-
-
-    case "power": {
-      const exponentPolynomial =
-        astToPolynomial(
-          node.exponent
-        );
-
-      if (
-        exponentPolynomial.size !== 1 ||
-        !exponentPolynomial.has("")
-      ) {
-        throw new Error(
-          "NON_CONSTANT_EXPONENT"
-        );
-      }
-
-      const exponent =
-        exponentPolynomial.get("");
-
-      if (
-        !Number.isInteger(
-          exponent
-        ) ||
-        exponent < 0
-      ) {
-        throw new Error(
-          "INVALID_POLYNOMIAL_EXPONENT"
-        );
-      }
-
-      const base =
-        astToPolynomial(
-          node.base
-        );
-
-      let result =
-        new Map([
-          [
-            "",
-            1
-          ]
-        ]);
-
-      for (
-        let index = 0;
-        index < exponent;
-        index++
-      ) {
-        result =
-          multiplyPolynomials(
-            result,
-            base
-          );
-      }
-
-      return result;
-    }
-
-
-    case "divide": {
-      const denominator =
-        astToPolynomial(
-          node.right
-        );
-
-      if (
-        denominator.size !== 1 ||
-        !denominator.has("")
-      ) {
-        throw new Error(
-          "NON_CONSTANT_DENOMINATOR"
-        );
-      }
-
-      const divisor =
-        denominator.get("");
-
-      if (
-        divisor === 0
-      ) {
-        throw new Error(
-          "DIVISION_BY_ZERO"
-        );
-      }
-
-      return scalePolynomial(
-        astToPolynomial(
-          node.left
-        ),
-        1 / divisor
-      );
-    }
-
-
-    default:
-      throw new Error(
-        "UNSUPPORTED_POLYNOMIAL_NODE"
-      );
+// Pendant la validation, mémoriser uniquement les clés utiles au contrôle
+// de réduction. Aucune donnée ne survit à la validation ou ne modifie l'AST.
+function convertPolynomial(node, monomialKeys) {
+  let remaining = limits.operations;
+  function spend(amount) {
+    remaining -= amount;
+    guard(remaining >= 0, "POLYNOMIAL_WORK_LIMIT");
   }
+
+  function multiply(a, b) {
+    spend(a.size * b.size);
+    return multiplyPolynomials(a, b);
+  }
+
+  function scale(poly, factor) {
+    spend(poly.size);
+    return scalePolynomial(poly, checkedCoefficient(factor));
+  }
+
+  function convert(current, depth) {
+    guard(depth <= limits.depth, "EXPRESSION_TOO_DEEP");
+    spend(1);
+    const polynomial = visit(current, depth);
+    if (monomialKeys) {
+      monomialKeys.set(current, polynomial.size === 1 ? polynomial.keys().next().value : null);
+    }
+    return polynomial;
+  }
+
+  function visit(current, depth) {
+    const child = next => convert(next, depth + 1);
+    switch (current.type) {
+      case "number":
+        return new Map([["", checkedCoefficient(current.value)]]);
+      case "variable":
+        return new Map([[createMonomialKey({ [current.name]: 1 }), 1]]);
+      case "parentheses":
+        return child(current.expression);
+      case "unaryPlus":
+        return child(current.operand);
+      case "unaryMinus":
+        return scale(child(current.operand), -1);
+      case "add":
+      case "subtract": {
+        const left = child(current.left);
+        const right = child(current.right);
+        spend(left.size + right.size);
+        return addPolynomials(left, current.type === "add" ? right : scale(right, -1));
+      }
+      case "multiply":
+        return multiply(child(current.left), child(current.right));
+      case "power": {
+        const power = child(current.exponent);
+        guard(power.size === 1 && power.has(""), "NON_CONSTANT_EXPONENT");
+        const exponent = power.get("");
+        guard(Number.isInteger(exponent) && exponent >= 0, "INVALID_POLYNOMIAL_EXPONENT");
+        guard(exponent <= limits.exponent, "EXPONENT_LIMIT");
+        const base = child(current.base);
+        if (exponent === 0) {
+          guard(base.size && !(base.size === 1 && base.get("") === 0), "ZERO_TO_ZERO");
+        }
+        let result = new Map([["", 1]]);
+        for (let i = 0; i < exponent; i++) {
+          spend(1);
+          result = multiply(result, base);
+        }
+        return result;
+      }
+      case "divide": {
+        const denominator = child(current.right);
+        guard(denominator.size && denominator.get("") !== 0, "DIVISION_BY_ZERO");
+        guard(denominator.size === 1 && denominator.has(""), "NON_CONSTANT_DENOMINATOR");
+        return scale(child(current.left), 1 / denominator.get(""));
+      }
+      default:
+        throw new Error("UNSUPPORTED_POLYNOMIAL_NODE");
+    }
+  }
+
+  return convert(node, 0);
 }
 
 
@@ -1277,9 +1157,8 @@ function collectAdditiveTerms(
 }
 
 
-function getMonomialKeyFromAst(
-  node
-) {
+function getMonomialKeyFromAst(node, keys) {
+  if (keys?.has(node)) return keys.get(node);
   try {
     const polynomial =
       astToPolynomial(
@@ -1400,9 +1279,7 @@ function isNonMonomialFactor(
 }
 
 
-function getTermReductionKey(
-  node
-) {
+function getTermReductionKey(node, keys) {
   const currentNode =
     unwrapParentheses(
       node
@@ -1414,9 +1291,7 @@ function getTermReductionKey(
 
 
   const monomialKey =
-    getMonomialKeyFromAst(
-      currentNode
-    );
+    getMonomialKeyFromAst(currentNode, keys);
 
 
   if (
@@ -1473,9 +1348,7 @@ function getTermReductionKey(
 
 
     const rightKey =
-      getTermReductionKey(
-        currentNode.right
-      );
+      getTermReductionKey(currentNode.right, keys);
 
     if (
       rightKey?.startsWith(
@@ -1487,9 +1360,7 @@ function getTermReductionKey(
 
 
     const leftKey =
-      getTermReductionKey(
-        currentNode.left
-      );
+      getTermReductionKey(currentNode.left, keys);
 
     if (
       leftKey?.startsWith(
@@ -1505,9 +1376,7 @@ function getTermReductionKey(
 }
 
 
-function containsLikeTerms(
-  node
-) {
+function containsLikeTerms(node, keys) {
   const currentNode =
     unwrapParentheses(
       node
@@ -1535,9 +1404,7 @@ function containsLikeTerms(
       const term of terms
     ) {
       const key =
-        getTermReductionKey(
-          term.node
-        );
+        getTermReductionKey(term.node, keys);
 
       if (
         key !== null
@@ -1568,9 +1435,7 @@ function containsLikeTerms(
 
     case "unaryPlus":
     case "unaryMinus":
-      return containsLikeTerms(
-        currentNode.operand
-      );
+      return containsLikeTerms(currentNode.operand, keys);
 
 
     case "add":
@@ -1578,23 +1443,15 @@ function containsLikeTerms(
     case "multiply":
     case "divide":
       return (
-        containsLikeTerms(
-          currentNode.left
-        ) ||
-        containsLikeTerms(
-          currentNode.right
-        )
+        containsLikeTerms(currentNode.left, keys) ||
+        containsLikeTerms(currentNode.right, keys)
       );
 
 
     case "power":
       return (
-        containsLikeTerms(
-          currentNode.base
-        ) ||
-        containsLikeTerms(
-          currentNode.exponent
-        )
+        containsLikeTerms(currentNode.base, keys) ||
+        containsLikeTerms(currentNode.exponent, keys)
       );
 
 
@@ -1604,9 +1461,11 @@ function containsLikeTerms(
 }
 
 
-export function isAlgebraReduced(
-  node
-) {
+export function isAlgebraReduced(node) {
+  return checkReduction(node);
+}
+
+function checkReduction(node, keys) {
   if (!node) {
     return false;
   }
@@ -1622,9 +1481,7 @@ export function isAlgebraReduced(
 
 
   if (
-    containsLikeTerms(
-      node
-    )
+    containsLikeTerms(node, keys)
   ) {
     return false;
   }
@@ -2419,6 +2276,14 @@ function parseAlgebraTokens(
   }
 
 
+  let nesting = 0;
+  function nested(parse) {
+    guard(++nesting <= limits.depth, "EXPRESSION_TOO_DEEP");
+    const result = parse();
+    nesting--;
+    return result;
+  }
+
   function parsePrimary() {
     const token =
       currentToken();
@@ -2436,15 +2301,11 @@ function parseAlgebraTokens(
     ) {
       consumeToken();
 
-      return {
-        type:
-          "number",
-
-        value:
-          Number(
-            token.value
-          )
-      };
+      // Métadonnée invisible aux parcours énumérables et à JSON.stringify.
+      return Object.defineProperty(
+        { type: "number", value: token.value },
+        "lexeme", { value: token.lexeme }
+      );
     }
 
 
@@ -2475,7 +2336,7 @@ function parseAlgebraTokens(
       consumeToken();
 
       const expression =
-        parseExpression();
+        nested(parseExpression);
 
       const closingParenthesis =
         currentToken();
@@ -2526,7 +2387,7 @@ function parseAlgebraTokens(
       consumeToken();
 
       const right =
-        parsePower();
+        nested(parsePower);
 
       left = {
         type:
@@ -2569,7 +2430,7 @@ function parseAlgebraTokens(
             : "unaryMinus",
 
         operand:
-          parseUnary()
+          nested(parseUnary)
       };
     }
 
@@ -2724,6 +2585,14 @@ function parseAlgebraTokens(
   }
 
 
+  // Les chaînes associatives à gauche sont construites par des boucles.
+  function checkDepth(node, depth) {
+    guard(depth <= limits.depth, "EXPRESSION_TOO_DEEP");
+    for (const child of Object.values(node)) {
+      if (typeof child === "object") checkDepth(child, depth + 1);
+    }
+  }
+  checkDepth(ast, 0);
   return ast;
 }
 
@@ -2755,13 +2624,7 @@ export function parseAlgebraExpression(
 }
 
 
-/**
- * Première version du validateur.
- *
- * Pour l'instant, elle expose seulement
- * la normalisation afin de pouvoir
- * tester les différentes saisies.
- */
+/** Compare d'abord les polynômes, puis contrôle la forme de la saisie. */
 export function validateAlgebra({
   userInput,
   validAnswers,
@@ -2771,6 +2634,8 @@ export function validateAlgebra({
     1e-9
 }) {
   let userAst;
+  let userPolynomial;
+  const keys = form === "reduced" || form === "developedAndReduced" ? new WeakMap() : null;
 
 
   try {
@@ -2778,6 +2643,7 @@ export function validateAlgebra({
       parseAlgebraExpression(
         userInput
       );
+    userPolynomial = convertPolynomial(userAst, keys);
 
   } catch (
     error
@@ -2818,13 +2684,7 @@ export function validateAlgebra({
 
 
       if (
-        areAlgebraExpressionsSymbolicallyEquivalent(
-          userAst,
-          referenceAst,
-          {
-            tolerance
-          }
-        )
+        arePolynomialsEqual(userPolynomial, astToPolynomial(referenceAst), tolerance)
       ) {
         equivalent =
           true;
@@ -2880,9 +2740,7 @@ export function validateAlgebra({
 
     case "reduced":
       if (
-        !isAlgebraReduced(
-          userAst
-        )
+        !checkReduction(userAst, keys)
       ) {
         return {
           valid:
@@ -2913,9 +2771,7 @@ export function validateAlgebra({
 
 
       if (
-        !isAlgebraReduced(
-          userAst
-        )
+        !checkReduction(userAst, keys)
       ) {
         return {
           valid:
