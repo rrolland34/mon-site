@@ -1,12 +1,10 @@
 import { addRational, compareRational, multiplyRational, rational, reduceRational } from '../../core/rationalArithmetic.js';
 import { linearValueKey, negateRational, subtractRational } from '../../core/linearEquationArithmetic.js';
+import { withinMagnitude } from './linearEquationDomains.js';
 
 const zero = rational(0n);
 const one = rational(1n);
 const abs = value => value < 0n ? -value : value;
-
-export const withinMagnitude = (value, cap, denominator) =>
-  abs(value.numerator) <= BigInt(cap) * value.denominator && value.denominator <= BigInt(denominator);
 
 const multiply = (a, b) => reduceRational(multiplyRational(a, b));
 

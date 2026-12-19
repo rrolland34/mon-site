@@ -204,6 +204,46 @@ Une évolution des programmes ne déclenche aucune modification automatique des
 séries existantes ou de leur classification. Toute modification de cette nature
 requiert une validation pédagogique préalable.
 
+#### Indépendance des générateurs vis-à-vis des évolutions institutionnelles
+
+Le site est un outil pédagogique pérenne. Son développement s’inscrit au-delà
+de chaque session du DNB et de chaque version des programmes scolaires.
+Définir les capacités des générateurs selon la cohérence mathématique,
+l’intérêt pédagogique et les possibilités de progression des élèves. Prendre
+les sujets officiels comme points de départ et sources d’inspiration pour
+généraliser les modèles au-delà des situations évaluées.
+
+Distinguer systématiquement trois niveaux.
+
+1. Les capacités mathématiques intrinsèques des générateurs.
+2. Les configurations pédagogiques adaptées aux niveaux, aux objectifs
+   d’apprentissage et aux besoins des élèves.
+3. Les configurations de préparation aux examens, éventuellement adaptées
+   à une session particulière.
+
+Les prescriptions institutionnelles peuvent guider les deux derniers
+niveaux. Les capacités intrinsèques restent définies selon les critères
+mathématiques et pédagogiques ci-dessus. Privilégier les adaptations par
+paramétrage lors d’une évolution des programmes ou des modalités d’examen.
+Toute suppression d’une famille d’exercices, d’un paramètre, d’une
+fonctionnalité ou d’un mode de présentation demande une décision explicite.
+Une notion retirée d’un programme peut rester disponible pour son intérêt
+mathématique et pédagogique.
+
+Distinguer les modalités pédagogiques d’entraînement des modalités
+officielles d’évaluation.
+
+- Un générateur d’équations peut proposer des familles au-delà des attendus
+  d’une session particulière du DNB.
+- Les modes QCM et Mixte conservent leur intérêt pédagogique même si un
+  examen ne propose plus de QCM.
+- Les générateurs de transformations géométriques peuvent conserver les
+  rotations et les homothéties indépendamment de leur présence dans les
+  programmes en vigueur.
+
+Les choix de configurations pédagogiques et d’examen restent soumis à la
+validation de l’enseignant.
+
 ### 4.8. Composition des générateurs
 
 Séparer la construction des objets mathématiques de leur présentation sous

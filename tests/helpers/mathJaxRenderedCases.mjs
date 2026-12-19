@@ -31,8 +31,15 @@ async function inspectScenario({ suite, seed, mode, presentation }) {
     if (suite.filter && !suite.filter.includes(question.id)) continue;
     const expected = sourceSurfaces(question, effective, options);
     await settled("#question,#qcm-buttons,#multi-answer-container", options);
-    const statement = inspectRendered([document.getElementById("question")], { ...options, exclude: controls });
+    const helpSelector = "#zero-product-input-help";
+    const statement = inspectRendered([document.getElementById("question")], { ...options, exclude: `${controls},${helpSelector}` });
     const parts = { statement: renderedIssues(expected.statement, statement) };
+    const inputHelp = document.querySelector(helpSelector);
+    if (expected.inputHelp && presentation === "response") {
+      parts.inputHelp = renderedIssues(expected.inputHelp, inspectRendered(inputHelp ? [inputHelp] : [], options));
+    } else if (inputHelp) {
+      parts.inputHelp = [{ code: "extra-pedagogy" }];
+    }
     if (document.documentElement.scrollWidth > innerWidth + 1) {
       parts.statement.push({ code: "page-overflow", detail: document.documentElement.scrollWidth - innerWidth });
     }

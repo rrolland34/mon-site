@@ -7,6 +7,7 @@ import { createLinearEquationGenerator } from "./linearEquation.js";
 import { createPowerOfTenExpressionGenerator } from "./powerOfTenExpression.js";
 import { createPythagorasGenerator } from "./pythagorasEquality.js";
 import { createScratchNumberGenerator } from "./scratchSquareProduct.js";
+import { createZeroProductEquationGenerator } from "./zeroProductEquation.js";
 import { calculationProfiles } from "./calculationProfiles.js";
 import { pick } from "./generatedQuestion.js";
 
@@ -54,6 +55,18 @@ function createDnbLinearEquation() {
   return random => pick(pick(generators, random), random)(random);
 }
 
+function createDnbZeroProductEquation() {
+  const familyWeights = { 'two-simple': 20, 'one-affine': 20, 'two-affines': 20, 'factor-x': 25, 'factor-ax': 15 };
+  const generators = dnbSumProfiles.map(calculationProfile => createZeroProductEquationGenerator({
+    calculationProfile, equationTypes: Object.keys(familyWeights), familyWeights, factorCount: 2, solutionCount: 2,
+    solutionRange: [-9, 9], coefficientRange: [1, 6], constantRange: [0, 15],
+    allowedSolutions: [0, -7, -5, -4, -3, -2, -1, 1, 2, 3, 4, 5, 7, '-5/2', '-3/2', '-2/3', '1/2', '2/3', '5/4'],
+    allowNegativeCoefficients: true, allowDecimalSolution: true, allowNonTerminatingFractionSolution: true,
+    allowRepeatedRoot: false, shuffleFactors: true, correctionStyle: 'concise'
+  }));
+  return random => pick(generators, random)(random);
+}
+
 function pilot(id, title, subtitle, configure, supportedProfiles, dnbProfiles = profiles) {
   let build;
   return Object.freeze({
@@ -98,7 +111,9 @@ export const customDnbQuestionGenerators = Object.freeze([
     createDnbPowerExpression, dnbSumProfiles),
   pilot("dnb.difference-of-squares-evaluation", "Calcul numérique", "Identité remarquable",
     createDnbDifferenceOfSquares, dnbSumProfiles, Object.freeze(["Générale"])),
-  pilot("dnb.linear-equation", "Calcul littéral", "Résolution d'une équation", createDnbLinearEquation, dnbSumProfiles)
+  pilot("dnb.linear-equation", "Calcul littéral", "Résolution d'une équation", createDnbLinearEquation, dnbSumProfiles),
+  pilot("dnb.zero-product-equation", "Calcul littéral", "Résolution d'une équation",
+    createDnbZeroProductEquation, dnbSumProfiles, Object.freeze(["Générale"]))
 ]);
 
 export const customDnbPilotPrintStyles = `

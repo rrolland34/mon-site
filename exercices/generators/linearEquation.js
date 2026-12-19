@@ -1,22 +1,13 @@
-import { normalizeAnswer } from '../../core/answerParser.js';
-import { readProofRational } from '../../core/proofRational.js';
-import { compareRational, rational, reduceRational } from '../../core/rationalArithmetic.js';
+import { compareRational, rational } from '../../core/rationalArithmetic.js';
 import { negateRational, linearValueKey } from '../../core/linearEquationArithmetic.js';
 import { getCalculationPreset } from './calculationProfiles.js';
 import { pick } from './generatedQuestion.js';
 import { renderLinearQuestion } from './linearEquationPresentation.js';
-import { prepareLinearFamily, withinMagnitude } from './linearEquationIndex.js';
+import { prepareLinearFamily } from './linearEquationIndex.js';
+import { absoluteValue, inRange, linearCalculationPresets, rangeOf, readValue, solutionKind,
+  unique, vocabulary, withinMagnitude } from './linearEquationDomains.js';
 
 const one = rational(1n);
-
-// Valeurs libres, valeurs dérivées, taille des calculs et complexité des quotients.
-const presets = {
-  mental: { coefficient: 6, factor: 4, offset: 9, constant: 36, product: 36, reduced: 48, denominator: 12, division: 72, solution: 10, solutionDenominator: 6, decimals: 1 },
-  'written-easy': { coefficient: 9, factor: 5, offset: 12, constant: 60, product: 60, reduced: 90, denominator: 24, division: 144, solution: 15, solutionDenominator: 9, decimals: 2 },
-  'written-intermediate': { coefficient: 12, factor: 6, offset: 15, constant: 100, product: 100, reduced: 150, denominator: 48, division: 360, solution: 20, solutionDenominator: 12, decimals: 2 },
-  'written-hard': { coefficient: 16, factor: 7, offset: 18, constant: 160, product: 160, reduced: 240, denominator: 100, division: 900, solution: 30, solutionDenominator: 18, decimals: 2 },
-  calculator: { coefficient: 20, factor: 8, offset: 20, constant: 250, product: 240, reduced: 400, denominator: 200, division: 2000, solution: 40, solutionDenominator: 25, decimals: 2 }
-};
 
 const term = (degree, value) => ({ degree, value });
 const variableTerm = value => term(1, value);
@@ -36,46 +27,6 @@ const families = {
   'distributed-both-sides': { factored: true, slope: 'coefficient', inside: true, outside: true, rightSlope: true,
     left: ({ factor, leftSlope, inside, outside }) => [group(factor, leftSlope, inside), constantTerm(outside)] }
 };
-
-function readValue(raw, name) {
-  const text = normalizeAnswer(raw);
-  const value = /^-?\d+(?:\.\d+|\/-?\d+)?$/.test(text) && !String(raw).includes('^') && readProofRational(text);
-  if (!value) throw new RangeError(`${name} : une valeur rationnelle exacte est attendue.`);
-  return reduceRational(value);
-}
-
-function rangeOf(raw, fallback, name, magnitude = false) {
-  if (raw === undefined) return fallback.map(value => rational(BigInt(value)));
-  if (!Array.isArray(raw) || raw.length !== 2) throw new RangeError(`${name} : deux bornes sont attendues.`);
-  const bounds = raw.map(value => readValue(value, name));
-  if (compareRational(...bounds) > 0 || (magnitude && bounds[0].numerator < 0n)) {
-    throw new RangeError(`${name} : bornes croissantes${magnitude ? ' et positives ou nulles' : ''} attendues.`);
-  }
-  return bounds;
-}
-
-const absoluteValue = value => value.numerator < 0n ? negateRational(value) : value;
-const inRange = (value, [min, max]) => compareRational(value, min) >= 0 && compareRational(value, max) <= 0;
-
-function solutionKind(value) {
-  if (value.denominator === 1n) return 'integer';
-  let rest = value.denominator;
-  for (const factor of [2n, 5n]) while (rest % factor === 0n) rest /= factor;
-  return rest === 1n ? 'decimal' : 'non-terminating';
-}
-
-const fractionalVocabulary = ['1/2', '3/2', '5/2', '7/2', '1/3', '2/3', '4/3', '5/3', '5/7',
-  '1/4', '3/4', '5/4', '7/4', '11/4', '1/5', '2/5', '3/5', '1/10', '7/10'];
-
-function unique(values) {
-  return [...new Map(values.map(value => [linearValueKey(value), value])).values()];
-}
-
-function vocabulary(cap, bounds, signed) {
-  const positives = [...Array.from({ length: cap + 1 }, (_, index) => rational(BigInt(index))),
-    ...fractionalVocabulary.map(value => readValue(value, 'vocabulaire')), ...bounds.map(absoluteValue)];
-  return unique(signed ? [...positives, ...positives.map(negateRational)] : positives);
-}
 
 function terminalIntervals([min, max], cap, signed, allowZero) {
   const ceiling = rational(BigInt(cap));
@@ -99,7 +50,7 @@ export function createLinearEquationGenerator({
   allowTrivialTerms = false, shuffleMembers = false, shuffleTerms = false, requireIrreducible = false,
   calculationProfile = 'written-easy', correctionStyle = 'detailed'
 } = {}) {
-  const preset = getCalculationPreset(presets, calculationProfile);
+  const preset = getCalculationPreset(linearCalculationPresets, calculationProfile);
   const types = [...new Set(Array.isArray(equationTypes) ? equationTypes : [equationTypes])];
   if (!types.length || !types.every(type => Object.hasOwn(families, type))) throw new RangeError('equationTypes : famille inconnue.');
   if (!['detailed', 'concise'].includes(correctionStyle)) throw new RangeError('correctionStyle : choisir detailed ou concise.');

@@ -41,6 +41,11 @@ export function compareRational(left, right) {
   return difference < 0n ? -1 : difference > 0n ? 1 : 0;
 }
 
+export function distinctRationals(values) {
+  const canonical = values.map(reduceRational);
+  return [...new Map(canonical.map(value => [`${value.numerator}/${value.denominator}`, value])).values()].sort(compareRational);
+}
+
 export function toExactDecimal(value, maxDecimals = 12) {
   const { numerator, denominator } = reduceRational(value);
   let scale = 1n, places = 0;

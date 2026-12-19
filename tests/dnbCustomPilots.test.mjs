@@ -19,9 +19,9 @@ function seeded(state) {
 }
 
 for (const [profiles, counts] of [
-  [["Générale"], [119, 12, 107]],
+  [["Générale"], [120, 13, 107]],
   [["Professionnelle"], [57, 11, 46]],
-  [["Générale", "Professionnelle"], [165, 12, 153]]
+  [["Générale", "Professionnelle"], [166, 13, 153]]
 ]) {
   for (const [index, nature] of ["all", "random", "fixed"].entries()) {
     test(`réservoir ${profiles.join(" + ")} / ${nature}`, () => {
@@ -146,16 +146,16 @@ test("Recommencer renouvelle chaque modèle sans nouveau choix ni changement d�
   }
 });
 
-test("les douze modèles ont une identité stable, des métadonnées et une question complète", () => {
+test("les treize modèles ont une identité stable, des métadonnées et une question complète", () => {
   assert.deepEqual(pilots.map(pilot => pilot.id), [
     "dnb.supplementary-angle", "dnb.divisibility-criteria", "dnb.fraction-multiplication",
     "dnb.pythagoras-equality", "dnb.scratch-square-product", "dnb.complementary-angle", "dnb.fraction-division",
     "dnb.fraction-addition", "dnb.fraction-subtraction", "dnb.power-of-ten-expression",
-    "dnb.difference-of-squares-evaluation", "dnb.linear-equation"
+    "dnb.difference-of-squares-evaluation", "dnb.linear-equation", "dnb.zero-product-equation"
   ]);
   for (const pilot of pilots) {
     assert.equal(pilot.nature, "random");
-    assert.deepEqual(pilot.profiles, pilot.id === "dnb.difference-of-squares-evaluation"
+    assert.deepEqual(pilot.profiles, ["dnb.difference-of-squares-evaluation", "dnb.zero-product-equation"].includes(pilot.id)
       ? ["Générale"] : ["Générale", "Professionnelle"]);
     const entry = bank.find(({ generatorId }) => generatorId === pilot.id);
     assert.equal(entry.calculationProfiles, pilot.calculationProfiles);
@@ -163,7 +163,9 @@ test("les douze modèles ont une identité stable, des métadonnées et une ques
     assert.ok(!entry.calculationProfiles?.includes("calculator"));
     for (const seed of [0, 17, 2026, 98765]) {
       const actual = pilot.generate(seeded(seed));
-      assert.match(actual.question, /^<div class="dnb-pilot-question">/);
+      for (const html of typeof actual.question === "string" ? [actual.question] : [actual.question.direct, actual.question.qcm]) {
+        assert.match(html, /^<div class="dnb-pilot-question">/);
+      }
       assert.equal(actual.title, pilot.title);
       assert.equal(actual.subtitle, pilot.subtitle);
       assert.equal(actual.preserveQcmOrder, true);
@@ -177,7 +179,7 @@ test("les douze modèles ont une identité stable, des métadonnées et une ques
 });
 
 test("les dix modèles conservent leurs données, choix, corrections et consommation aléatoire", () => {
-  const previous = pilots.filter(model => !["dnb.difference-of-squares-evaluation", "dnb.linear-equation"].includes(model.id)).map(model =>
+  const previous = pilots.filter(model => !["dnb.difference-of-squares-evaluation", "dnb.linear-equation", "dnb.zero-product-equation"].includes(model.id)).map(model =>
     [model.id, [0, 17, 2026, 98765, 2434534].map(seed => {
       const random = seeded(seed);
       let consumed = 0;

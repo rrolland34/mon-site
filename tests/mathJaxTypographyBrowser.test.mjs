@@ -226,7 +226,7 @@ test("les Corrections et les Archives conservent leurs chaînes dans la largeur 
           if (id !== "perso" && id !== "perso-lot2a") return printSource(suite, 17, "direct", variant);
           // Rejouer les témoins physiques T1 et 2A sur leurs modèles d’origine.
           const exercise = await buildCase(suite, 17);
-          const questions = exercise.questions.filter(q => q.id !== "dnb.linear-equation" &&
+          const questions = exercise.questions.filter(q => !["dnb.linear-equation", "dnb.zero-product-equation"].includes(q.id) &&
             (id !== "perso" || q.id !== "dnb.difference-of-squares-evaluation"));
           return printSource({ ...suite, build: () => ({ ...exercise, questions }) }, 17, "direct", variant);
         }, { id, variant });

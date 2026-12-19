@@ -41,6 +41,11 @@ function renderNumber(value, decimals = 0) {
   return (value.numerator < 0n ? '-' : '') + tex;
 }
 
+export function renderRationalSet(values, wrap = pieces => pieces.join('')) {
+  return wrap(values.map((value, index) => (index === 0 ? '\\{' : '') + renderNumber(value) +
+    (index === values.length - 1 ? '\\}' : String.raw`;\;`)));
+}
+
 function renderTerms(terms, variable, decimals, final = false) {
   if (!terms.length) return '0';
   return terms.map((item, index) => {
@@ -126,8 +131,12 @@ export function renderLinearQuestion(random, data, options, sourceData) {
   const instruction = requireIrreducible ? wrapped('instruction',
     wrapped('term', String.raw`\text{Donner un entier ou}`) + wrapped('term', String.raw`\text{une fraction irréductible.}`)) : '';
   const rows = linearEquationSteps(left, right, { detailed: correctionStyle === 'detailed', swapped })
-    .map(row => renderRow(row, variable, decimals)).filter((row, index, list) => index === 0 || row !== list[index - 1]);
-  const steps = rows.map(row => ({ html: block(row) }));
+    .map(row => {
+      // Un membre vide et un terme constant nul affichent le même zéro.
+      const canonicalZero = side => side.length === 1 && side[0].value?.numerator === 0n && !side[0].raw ? [] : side;
+      return renderRow({ ...row, left: canonicalZero(row.left), right: canonicalZero(row.right) }, variable, decimals);
+    }).filter((row, index, list) => index === 0 || row !== list[index - 1]);
+  const steps = [...rows, wrapped('prompt', 'S=' + renderRationalSet([solution]))].map(row => ({ html: block(row) }));
   return createGeneratedQuestion(random, {
     title: 'Calcul littéral', subtitle: "Résolution d'une équation",
     questionText: styles + block(wrapped('prompt', String.raw`\text{Résoudre l'équation.}${initial}${instruction}`)),
@@ -137,3 +146,6 @@ export function renderLinearQuestion(random, data, options, sourceData) {
     progressiveCorrection: { kind: 'steps', steps }, sourceData
   });
 }
+
+export { styles as linearEquationStyles, block as linearEquationBlock, renderNumber as renderLinearNumber,
+  renderTerms as renderLinearTerms, renderRow as renderLinearRow };

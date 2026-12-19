@@ -8,6 +8,7 @@ import { createDifferenceOfSquaresGenerator } from "../../exercices/generators/d
 import { createFractionOperationGenerator } from "../../exercices/generators/fractionMultiplication.js";
 import { createFractionSumGenerator } from "../../exercices/generators/fractionSum.js";
 import { createLinearEquationGenerator } from "../../exercices/generators/linearEquation.js";
+import { createZeroProductEquationGenerator } from "../../exercices/generators/zeroProductEquation.js";
 import { createPowerOfTenExpressionGenerator } from "../../exercices/generators/powerOfTenExpression.js";
 import { createPythagorasGenerator } from "../../exercices/generators/pythagorasEquality.js";
 import { createScratchNumberGenerator } from "../../exercices/generators/scratchSquareProduct.js";
@@ -42,6 +43,7 @@ export const suites = [
 export const parameterCases = [
   { id: "variantes", build: parameterBank },
   { id: "equations-lineaires", build: linearEquationVariants },
+  { id: "equations-produits-nuls", build: zeroProductVariants },
   { id: "difference-carres-variantes", build: differenceOfSquaresVariants },
   { id: "difference-carres-entiers", build: differenceOfSquaresIntegers },
   { id: "fractions-sommes-variantes", build: fractionSumVariants },
@@ -162,6 +164,43 @@ function linearEquationVariants(seed) {
       const question = createLinearEquationGenerator({ equationTypes, ...options })(seeded(seed + index * 100));
       return { ...question, id: equationTypes, correctionLabel: "Réponse :",
         question: `<div class="dnb-pilot-question">${question.question}</div>` };
+    })
+  };
+}
+
+function zeroProductVariants(seed) {
+  const cases = [
+    ["deux-simples", { equationTypes: "two-simple", allowedSolutions: [-7, 3], solutionCount: 2 }],
+    ["une-affine", { equationTypes: "one-affine", allowedSolutions: ["-5/2", 3], coefficientRange: [2, 2],
+      allowDecimalSolution: true, solutionCount: 2, requireIrreducible: true }],
+    ["deux-affines", { equationTypes: "two-affines", allowedSolutions: ["-2/3", "5/3"], coefficientRange: [3, 3],
+      allowNonTerminatingFractionSolution: true, solutionCount: 2, shuffleTerms: true, correctionStyle: "concise" }],
+    ["facteur-x", { equationTypes: "factor-x", allowedSolutions: [0, "-5/2"], coefficientRange: [2, 2],
+      allowDecimalSolution: true, correctionStyle: "concise" }],
+    ["facteur-ax", { equationTypes: "factor-ax", allowedSolutions: [0, "7/3"], coefficientRange: [3, 3],
+      allowNonTerminatingFractionSolution: true, shuffleFactors: true }],
+    ["proportionnels", { equationTypes: "proportional", allowedSolutions: [3], coefficientRange: [2, 3] }],
+    ["carre", { equationTypes: "square", allowedSolutions: ["5/2"], coefficientRange: [2, 2],
+      allowDecimalSolution: true }],
+    ["trois-racines", { equationTypes: "one-affine", factorCount: 3, solutionCount: 3, allowedSolutions: ["-5/2", 3, -7],
+      coefficientRange: [2, 2], allowDecimalSolution: true, allowedVariables: ["t"] }],
+    ["trois-deux-racines", { equationTypes: "proportional", factorCount: 3, solutionCount: 2, allowedSolutions: [3, -5],
+      coefficientRange: [2, 3], correctionStyle: "concise" }],
+    ["trois-zero", { equationTypes: "factor-x", factorCount: 3, allowedSolutions: [0], coefficientRange: [2, 3],
+      correctionStyle: "concise" }],
+    ["coefficients-fractionnaires", { equationTypes: "factor-ax", factorCount: 3, solutionCount: 3,
+      allowedSolutions: [0, "-5/7", "3/2"], coefficientRange: ["2/3", "2/3"], allowFractionalCoefficients: true,
+      allowDecimalSolution: true, allowNonTerminatingFractionSolution: true, calculationProfile: "written-hard" }],
+    ["coefficients-decimaux", { equationTypes: "one-affine", allowedSolutions: [-2, 1], coefficientRange: ["1,5", "1,5"],
+      solutionCount: 2, allowDecimalCoefficients: true }]
+  ];
+  return {
+    title: "Équations produits nuls", preserveQcmOrder: true,
+    evaluationPrintStyles: customDnbPilotPrintStyles, archivePrintStyles: customDnbPilotPrintStyles,
+    questions: cases.map(([id, options], index) => {
+      const question = createZeroProductEquationGenerator({ allowNegativeCoefficients: true, ...options })(seeded(seed + index * 100));
+      return { ...question, id, correctionLabel: "Réponse :", question: Object.fromEntries(
+        Object.entries(question.question).map(([mode, html]) => [mode, `<div class="dnb-pilot-question">${html}</div>`])) };
     })
   };
 }
@@ -322,6 +361,7 @@ export function sourceSurfaces(question, mode, options) {
   const output = {};
   const labels = [...statement.matchAll(/<label\b[^>]*>([\s\S]*?)<\/label>/gi)];
   output.statement = sourceManifest(statement.replace(/<label\b[^>]*>[\s\S]*?<\/label>/gi, ""), options);
+  if (mode === "direct" && question.directInputHelp) output.inputHelp = sourceManifest(question.directInputHelp, options);
   for (const [prefix, items] of [["checkbox", labels.map(match => match[1])], ["choice", choices], ["field", fields], ["step", steps]]) {
     items.forEach((html, index) => { output[`${prefix}:${index + 1}`] = sourceManifest(html, options); });
   }

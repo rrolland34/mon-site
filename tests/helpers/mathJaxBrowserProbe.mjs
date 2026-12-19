@@ -100,6 +100,7 @@ window.mathJaxProbe = {
     displayCorrectionAnswer();
   },
   next() { return progressiveCorrectionPlayer?.next() ?? false; },
+  showAll() { return progressiveCorrectionPlayer?.showAll() ?? false; },
   export(variant) {
     exportExercise({
       exercice, questions: tableauSelectionne, userAnswers,

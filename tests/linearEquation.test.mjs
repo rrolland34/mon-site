@@ -6,6 +6,7 @@ import test from 'node:test';
 import { linearEquationSteps } from '../core/linearEquationArithmetic.js';
 import { readProofRational } from '../core/proofRational.js';
 import { createLinearEquationGenerator } from '../exercices/generators/linearEquation.js';
+import { renderLinearQuestion } from '../exercices/generators/linearEquationPresentation.js';
 import { customDnbQuestionGenerators } from '../exercices/generators/dnbCustomQuestionGenerators.js';
 import { buildCase, parameterCases, seeded } from './fixtures/mathJaxCases.mjs';
 
@@ -34,6 +35,33 @@ function assertUnique(data) {
 const hydrate = side => side.map(item => item.terms
   ? { factor: readProofRational(item.factor), terms: hydrate(item.terms) }
   : { degree: item.degree, value: readProofRational(item.value) });
+
+test('les sept familles rappellent l’équation sans étape jumelle et concluent par son ensemble solution', async () => {
+  const fixture = parameterCases.find(item => item.id === 'equations-lineaires');
+  const zeroMember = { left: [{ degree: 1, value: '2' }, { degree: 0, value: '2' }],
+    right: [{ degree: 0, value: '0' }], variable: 'x', solution: '-1' };
+  for (const seed of [17, 2026, 98765]) {
+    const { questions } = await buildCase(fixture, seed);
+    for (const data of [zeroMember, ...questions.map(question => question.sourceData)]) {
+      for (const correctionStyle of ['concise', 'detailed']) {
+        const { left, right, solution, variable } = data;
+        const question = renderLinearQuestion(seeded(seed), {
+          left: hydrate(left), right: hydrate(right), solution: readProofRational(solution), variable
+        }, { correctionStyle, allowDecimalCoefficients: true, decimalPlaces: 2 });
+        const html = question.progressiveCorrection.steps.map(step => step.html);
+        assert.equal(html.join(''), question.display_answer.direct);
+        const visible = step => step.replace(/\\class\{[^}]+\}/g, '').replace(/[{}]/g, '');
+        assert.ok(html.slice(1).every((step, index) => visible(step) !== visible(html[index])));
+        assert.match(html.at(-1), /S=\\\{.+\\\}/);
+        if (data === zeroMember) {
+          assert.match(visible(html[0]), /2x\+2=0/);
+          assert.equal(html.filter(step => /2x\+2=0/.test(visible(step))).length, 1);
+          assert.match(html.at(-1), /S=\\\{-1\\\}/);
+        }
+      }
+    }
+  }
+});
 
 test('import et préparation sans tirage global', () => {
   const code = `Math.random = () => { throw Error('Tirage global') };
