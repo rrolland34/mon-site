@@ -69,7 +69,7 @@ export function createProgressiveCorrectionPlayer({
     content = container.ownerDocument.createElement("div");
     slot.append(content);
     container.replaceChildren(slot);
-    render({ container: content, scene: complete
+    render({ container: content, alignmentSteps: complete ? null : steps, scene: complete
       ? createCompleteCorrectionScene(steps)
       : steps[progression.getCurrentStepIndex()] });
     afterRender();

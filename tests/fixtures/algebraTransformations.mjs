@@ -20,7 +20,7 @@ export function witnesses(options) {
     const { styles, correction, ...progression } = algebraPresentation(transformAlgebra(input), options);
     return createQuestion({
       title, subtitle: 'Développer et réduire', id: 'transformation-' + i,
-      questionText: styles + progression.progressiveCorrection.steps[0].html,
+      questionText: styles + progression.progressiveCorrection.steps.find(row=>row.kind==='initial').html,
       answer, answerRule: { type: 'algebra', requireDeveloped: true, requireReduced: true },
       displayAnswer: correction, ...progression,
       renderResponseCorrection: () => '<div class="explanation correction-text">' + correction + '</div>'

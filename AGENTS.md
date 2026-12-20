@@ -106,6 +106,14 @@ Les tests automatisés de conformité MathJax doivent prendre explicitement en c
 
 Pour les formules de tableur, éviter les écritures dont les priorités opératoires diffèrent entre les mathématiques, Excel et LibreOffice Calc.
 
+### 3.3. Conclusion des résolutions d’équations
+
+Dans tout générateur d’équations, y compris les futurs générateurs du lot 2G,
+conclure la résolution par l’ensemble des solutions systématiquement encadré
+en MathJax avec `\boxed{S=...}`. Cette convention vaut pour l’ensemble vide, une ou
+plusieurs solutions, rationnelles ou irrationnelles exactes, en correction
+détaillée ou concise, progressive, statique et imprimée.
+
 ## 4. Génération des exercices
 
 - Préserver les graines aléatoires reproductibles.

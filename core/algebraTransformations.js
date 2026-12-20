@@ -53,6 +53,7 @@ function terms(n, invert = false) {
   if (additive(n)) return [...terms(n.left, invert), ...terms(n.right, invert !== (n.type === 'subtract'))];
   return [invert ? minus(n) : n];
 }
+export { terms as signedAlgebraTerms };
 
 function sum(items) {
   return items.reduce((a, b) => negative(b) ? binary('subtract', a, b.operand) : binary('add', a, b));

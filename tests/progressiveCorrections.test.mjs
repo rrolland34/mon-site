@@ -1,3 +1,4 @@
+import { resolveForcedQcm } from "../core/mixedMode.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
@@ -74,7 +75,7 @@ function setup({ mode = "slideshow", answerMode = "direct", enabled = true, scra
     URLSearchParams, console, document: doc,
     window: { location: { search: "?table=fixture" } },
     loadExercise: () => fixture,
-    getProgressiveCorrectionSteps,
+    resolveForcedQcm, getProgressiveCorrectionSteps,
     getScratchCorrection,
     highlightCorrectQCMButton(answer, visible = true) { highlighted = visible; },
     setCorrectionChoiceHighlight(correction, visible) { highlighted = visible; },

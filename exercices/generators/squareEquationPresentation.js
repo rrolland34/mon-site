@@ -3,7 +3,7 @@ import { rational, invertRational, reduceRational, multiplyRational } from '../.
 import { negateRational } from '../../core/linearEquationArithmetic.js';
 import { createSurdSetAnswerRule, surdSetKey } from '../../core/surdSetAnswerRule.js';
 import { createGeneratedQuestion, math, fraction } from './generatedQuestion.js';
-import { linearEquationStyles, linearEquationBlock as block, renderLinearNumber as num } from './linearEquationPresentation.js';
+import { boxedSolutionSet, linearEquationStyles, linearEquationBlock as block, renderLinearNumber as num } from './linearEquationPresentation.js';
 import { styles, css, flow, center, initializeResponse } from './zeroProductEquationPresentation.js';
 
 const help = block(center([String.raw`\text{Séparer les solutions}`,String.raw`\text{par un point-virgule.}`]) +
@@ -95,7 +95,7 @@ export function renderSquareQuestion(random,data,o,sourceData) {
     return values.length ? flow(values.map((v,i) => (i ? '' : '\\{') + (display.get(S.serialize(v)) ?? radicalTex(v)) +
       (i===values.length-1 ? '\\}' : ';\\;'))) : '\\varnothing';
   }
-  line('\\boxed{S='+setTex(solutions)+'}');
+  line(boxedSolutionSet(setTex(solutions)));
   const choices = new Map();
   function add(values) {
     const key = surdSetKey(values);

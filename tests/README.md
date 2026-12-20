@@ -166,3 +166,14 @@ Les exécuter après la génération des sorties du lot concerné.
 `sixiemeCatalog.test.mjs`, partagé avec les tests des séries de remédiation,
 vérifie la présence de chaque série attendue (dont `ordre_nombres_decimaux`),
 l'unicité des boutons, le registre des exercices et les destinations des liens.
+
+## Calcul littéral 2E.5
+
+La [fiche de qualification](../docs/generateur-calcul-litteral.md#reproduction) rassemble les commandes.
+La suite `perso` couvre les neuf modèles via le registre. La suite `algebre` couvre les variantes
+du générateur sans série publique. Les captures et exports restent hors du dépôt.
+
+Après ajustements, la [qualification ciblée](../docs/generateur-calcul-litteral.md#ajustements-après-validation-humaine)
+utilise `node --expose-gc tests/helpers/algebraAdjustmentCampaign.mjs` pour les trois distributions.
+Le test `algebraExpressionBrowser.test.mjs` contrôle également le centrage, la stabilité des égalités
+et les cadres des trois familles d’équations. Définir `ALGEBRA_OUTPUT` hors synchronisation pour les captures.

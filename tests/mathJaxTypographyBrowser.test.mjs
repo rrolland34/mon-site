@@ -174,7 +174,7 @@ test("les chaînes du lecteur se replient à 320 et 375 px et restent horizontal
                       const bounds = part.getBoundingClientRect();
                       return bounds.left < statementBounds.left - 0.6 || bounds.right > statementBounds.right + 0.6;
                     });
-                  rows.push({ id, question: question.id, ...measureEqualityTypography(root),
+                  rows.push({ id: question.id.startsWith("dnb.algebra-") ? "algebre" : id, question: question.id, ...measureEqualityTypography(root),
                     color: getComputedStyle(root).color, ...(statement && { statementOverflow: overflow }) });
                 }
               } while (mathJaxProbe.next());
@@ -183,13 +183,13 @@ test("les chaînes du lecteur se replient à 320 et 375 px et restent horizontal
           return rows;
         }, { chainSelector });
         assert.deepEqual(Object.fromEntries([...Map.groupBy(measurements, row => row.id)].map(([id, rows]) => [id, rows.length])), {
-          sud: 8, ref2: 4, perso: 7, variantes: 6, "fractions-sommes-variantes": 7,
+          sud: 8, ref2: 4, perso: 7, algebre: 23, variantes: 6, "fractions-sommes-variantes": 7,
           "difference-carres-variantes": 6, "difference-carres-entiers": 7
         });
         for (const row of measurements) {
           assert.deepEqual(row.issues, [], `${width} px : ${JSON.stringify(row)}`);
           assert.ok(!row.statementOverflow, `${width} px : ${JSON.stringify(row)}`);
-          const color = row.id === "fractions-sommes-variantes" ? "rgb(255, 255, 255)" : "rgb(255, 138, 128)";
+          const color = ["fractions-sommes-variantes", "algebre"].includes(row.id) ? "rgb(255, 255, 255)" : "rgb(255, 138, 128)";
           assert.equal(row.color, color, JSON.stringify(row));
           // La variante hors DNB peut dépasser même la colonne du lecteur à 1 440 px.
           // La mesure signale déjà un repli prématuré si le dernier membre y tient.
@@ -226,7 +226,8 @@ test("les Corrections et les Archives conservent leurs chaînes dans la largeur 
           if (id !== "perso" && id !== "perso-lot2a") return printSource(suite, 17, "direct", variant);
           // Rejouer les témoins physiques T1 et 2A sur leurs modèles d’origine.
           const exercise = await buildCase(suite, 17);
-          const questions = exercise.questions.filter(q => !["dnb.linear-equation", "dnb.zero-product-equation", "dnb.square-equation"].includes(q.id) &&
+          const questions = exercise.questions.filter(q => !q.id.startsWith("dnb.algebra-") &&
+            !["dnb.linear-equation", "dnb.zero-product-equation", "dnb.square-equation"].includes(q.id) &&
             (id !== "perso" || q.id !== "dnb.difference-of-squares-evaluation"));
           return printSource({ ...suite, build: () => ({ ...exercise, questions }) }, 17, "direct", variant);
         }, { id, variant });

@@ -38,7 +38,7 @@ On isole le carré dans **a(bx+c)²+d=e**, avec k=(e−d)/a. Le générateur cho
 
 ## Calcul exact et saisie
 
-Dans les deux styles, après isolation du carré, le corrigé montre les deux racines avant de les évaluer pour tout carré parfait strictement positif, y compris rationnel. Ainsi, pour x² = 64, on lit x = √64 ou x = −√64, puis x = 8 ou x = −8. Une racine laissée telle quelle apparaît sur une seule ligne de résolution. La conclusion encadre l’ensemble des solutions.
+Dans les deux styles, après isolation du carré, le corrigé montre les deux racines avant de les évaluer pour tout carré parfait strictement positif, y compris rationnel. Ainsi, pour x² = 64, on lit x = √64 ou x = −√64, puis x = 8 ou x = −8. Une racine laissée telle quelle apparaît sur une seule ligne de résolution. La conclusion encadre l’ensemble des solutions avec `boxedSolutionSet`, partagé avec le premier degré et les produits nuls.
 
 L’aide à la saisie conserve « Séparer les solutions par un point-virgule. ». La syntaxe `sqrt(...)` reste acceptée sans être affichée dans cette aide.
 

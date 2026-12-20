@@ -9,6 +9,17 @@ const styles = '<style>' + equalityWrapStyles(prefix) + `
 .evaluation-question .algebra-step-formula { color:#111; }
 .algebra-step-focus { color:${CORRECTION_RED_CSS}; }
 .algebra-step-formula mjx-container { margin:0; }
+@media screen {
+  #question .algebra-step-formula mjx-mrow.algebra-step-chain { justify-content:center; }
+  #question .algebra-step-formula, #feedback .algebra-step-formula[data-identity] { text-align:center; }
+  #feedback :is(.correction-text,.step-correction-content):has(.algebra-step-formula) {
+    display:grid; grid-template-columns:minmax(0,1fr) var(--algebra-width,fit-content(100%)) minmax(0,1fr);
+    width:100%; min-width:0;
+  }
+  #feedback .step-correction-content > div:has(> .algebra-step-formula) { display:contents; }
+  #feedback .algebra-step-formula { grid-column:2; min-width:0; }
+  #feedback .algebra-step-formula[data-identity] { grid-column:1/-1; margin-bottom:.65em; }
+}
 </style>`;
 const formulas = {
   sum: ['(a+b)^2', ['a^2','{}+2ab','{}+b^2']],
@@ -72,6 +83,10 @@ function fragments(n, focus) {
   return focus.has(n) ? parts.map(mark) : parts;
 }
 
+export function algebraChoice(ast) {
+  return '<span class="algebra-choice">' + formatEqualityChain([fragments(ast, new Set())], prefix) + '</span>';
+}
+
 export function algebraPresentation(steps, {
   correctionStyle = 'detailed', showIdentityFormula = true, highlightTransformations = true
 } = {}) {
@@ -79,7 +94,8 @@ export function algebraPresentation(steps, {
       typeof showIdentityFormula !== 'boolean' || typeof highlightTransformations !== 'boolean')
     throw new TypeError('INVALID_PRESENTATION');
   const rows = [];
-  const block = terms => '<span class="algebra-step-formula">' + formatEqualityChain(terms, prefix) + '</span>';
+  const block = (terms, identity = false) => '<span class="algebra-step-formula"' +
+    (identity ? ' data-identity' : '') + '>' + formatEqualityChain(terms, prefix) + '</span>';
   let previous;
   for (const step of steps) {
     if (correctionStyle === 'concise' && !step.essential) continue;
@@ -88,12 +104,14 @@ export function algebraPresentation(steps, {
     previous = plain;
     if (showIdentityFormula && (step.kind === 'expand' || (step.kind === 'products' && correctionStyle === 'concise'))) {
       for (const formula of new Set(step.changes.map(c => c.formula).filter(Boolean))) {
-        rows.push({ kind: 'formula', html: block(formulas[formula]) });
+        rows.push({ kind: 'formula', html: block(formulas[formula], true) });
       }
     }
     const focus = new Set(highlightTransformations ? step.focus : []);
     rows.push({ kind: step.kind, html: block(['A', fragments(step.ast, focus)]) });
   }
+  // Les rappels précèdent le calcul et ne participent pas à la colonne des égalités.
+  rows.sort((a,b) => Number(b.kind === 'formula') - Number(a.kind === 'formula'));
   return { styles, correction: rows.map(row => row.html).join(''), correctionMode: 'progressive',
     progressiveCorrection: { kind: 'steps', steps: rows } };
 }

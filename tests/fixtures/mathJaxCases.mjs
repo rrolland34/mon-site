@@ -1,3 +1,4 @@
+import { createAlgebraExpressionGenerator, expressionTypes, simplificationTypes } from "../../exercices/generators/algebraExpression.js";
 import { createSquareEquationGenerator } from "../../exercices/generators/squareEquation.js";
 import { getDisplayAnswer } from "../../core/answerDisplay.js";
 import { getQuestionText } from "../../core/questionDisplay.js";
@@ -43,6 +44,7 @@ export const suites = [
 
 export const parameterCases = [
   { id: "variantes", build: parameterBank },
+  { id: "algebre", build: algebraVariants },
   { id: "equations-lineaires", build: linearEquationVariants },
   { id: "equations-carrees", build: squareVariants },
   { id: "equations-produits-nuls", build: zeroProductVariants },
@@ -79,6 +81,31 @@ export async function buildCase(suite, seed) {
   } finally {
     Math.random = saved;
   }
+}
+
+export function algebraVariants(seed) {
+  const cases = [
+    ...expressionTypes.slice(1).map(type => ({ expressionTypes: [type], allowedVariables: ["x","y"],
+      variableCount: 2, allowFractionalCoefficients: true, termCount: type === "composite" ? 6 : undefined })),
+    ...simplificationTypes.map(rule => ({ expressionTypes: ["simplification"], simplificationTypes: [rule],
+      allowedVariables: ["x","y"], variableCount: rule === "literal-product" ? 2 : 1 })),
+    { expressionTypes: ["double-expansion"], taskType: "expand", allowDecimalCoefficients: true },
+    ...[true,false].flatMap(showIdentityFormula => [true,false].flatMap(highlightTransformations =>
+      ["detailed","concise"].map(correctionStyle => ({ expressionTypes: ["difference-square"],
+        correctionStyle, showIdentityFormula, highlightTransformations })))),
+    ...["simplification","product","sum","double-expansion","composite"].map((type,i)=>({
+      expressionTypes: type, allowedVariables: ["a","b","c","d"], variableCount: i<3?3:4,
+      ...(i===0?{simplificationTypes:"literal-product",termCount:5}:{}),
+      ...(i===2?{termCount:4,requireTermCancellation:true}:{}),
+      ...(i===4?{termCount:5}:{}),
+      allowFractionalCoefficients:i>0, maxDegree:3
+    })),
+    { expressionTypes:"double-expansion",allowDecimalCoefficients:true,maxDegree:1,calculationProfile:"written-easy" }
+  ];
+  return { title: "Calcul littéral", preserveQcmOrder: true,
+    questions: cases.map((options,index) => ({
+      ...createAlgebraExpressionGenerator(options)(seeded(seed+index*100)), id: "algebre-"+index
+    })) };
 }
 
 function customBank(seed) {

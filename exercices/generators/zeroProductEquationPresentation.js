@@ -5,7 +5,7 @@ import { clearMath } from '../../core/mathRendering.js';
 import { affineFactorSide } from '../../core/zeroProductArithmetic.js';
 import { createGeneratedQuestion, math } from './generatedQuestion.js';
 import { readValue } from './linearEquationDomains.js';
-import { linearEquationStyles, linearEquationBlock as block,
+import { boxedSolutionSet, linearEquationStyles, linearEquationBlock as block,
   renderLinearRow, renderLinearTerms, renderRationalSet } from './linearEquationPresentation.js';
 
 const styles = `<style>
@@ -162,7 +162,7 @@ export function renderZeroProductQuestion(random, data, { correctionStyle, requi
     ? block(center([String.raw`\text{Une solution commune}`, String.raw`\text{à plusieurs facteurs}`,
       String.raw`\text{ne s'écrit qu'une fois.}`]))
     : '';
-  steps.push({ html: conclusion + block(center(['S=' + renderSet(answer)])) });
+  steps.push({ html: conclusion + block(center([boxedSolutionSet(renderSet(answer))])) });
 
   return createGeneratedQuestion(random, {
     title: 'Calcul littéral', subtitle: "Résolution d'une équation",

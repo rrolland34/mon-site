@@ -1,4 +1,4 @@
-# Moteur algébrique — calcul exact, formes et transformations (2E.4)
+# Moteur algébrique — calcul exact, formes et transformations (2E.5)
 
 Le point d’entrée reste [algebraValidator.js](../core/validators/algebraValidator.js).
 Le correcteur appelle `validateAlgebra` avec une saisie, une ou plusieurs références,
@@ -430,7 +430,7 @@ tests de séquences. Le vérificateur seul ne prouve pas l'intérêt d'une ligne
   de signes au résultat réduit. Le mode `concise` conserve les suppressions
   de parenthèses portant sur des sommes, les produits calculés et le résultat.
 - `showIdentityFormula` vaut vrai. Un rappel par identité distincte et par
-  passage précède son application, même en concis. Deux identités différentes
+  passage est présenté avant le bloc des calculs, même en concis. Deux identités différentes
   dans le même passage donnent deux rappels. Désactiver cette option conserve
   la substitution détaillée.
 - `highlightTransformations` vaut vrai. Le rendu parcourt les nœuds signalés,
@@ -439,7 +439,8 @@ tests de séquences. Le vérificateur seul ne prouve pas l'intérêt d'une ligne
   doux du lecteur et la variable commune d'export. Le corps des lignes est
   blanc dans le lecteur sombre et sombre sur papier. Sans mise en évidence
   les calculs restent complets. Les trois réglages sont indépendants.
-- La lettre de travail est A. Les égalités s'alignent à gauche grâce à
+- La lettre de travail est A. Le lecteur centre l’expression et le bloc de correction.
+  Les égalités gardent un bord gauche commun dans le bloc grâce à
   `formatEqualityChain` et `equalityWrapStyles`. Le repli est possible entre
   termes, aussi à l'intérieur des parenthèses. Les fractions et les produits
   élémentaires restent insécables. Deux rendus consécutifs identiques avant
@@ -479,7 +480,7 @@ sommes autres que les exposants littéraux 0, 1 et 2. Les erreurs remontent
 Une limite de calcul ne garantit pas la lisibilité d'un monôme très long.
 Les futurs modèles devront borner aussi leurs données pour la largeur utile.
 
-Le lot 2E.5 pourra définir des entrées et sélectionner les méthodes. Les lots
+Le lot 2E.5 définit des entrées et sélectionne les méthodes. Les lots
 2F et 2G pourront reprendre les sous-arbres, les étapes et la comparaison
 exacte, en adaptant les objectifs de forme. Aucune factorisation constructive,
 résolution d'équation composée, série publique ou intégration DNB dans ce lot.
@@ -509,3 +510,22 @@ résolution d'équation composée, série publique ou intégration DNB dans ce l
 | (x/2+3)² | 0,675 | 0,066 |
 | 3(x+2)−(2x−1)(x+4) | 1,003 | 0,099 |
 | (x+2)²−(x−2)² | 0,812 | 0,087 |
+
+## 2E.5 — Calcul littéral
+
+La [fiche du générateur et du registre DNB](generateur-calcul-litteral.md) précise les paramètres,
+les limites des patrons, les profils et les mesures de qualification. Le module
+[algebraExpression.js](../exercices/generators/algebraExpression.js) construit des sources,
+vérifie la tâche sur la forme initiale et appelle le moteur. L’export `signedAlgebraTerms` expose
+la décomposition déjà utilisée en réduction. La comparaison des clés non nulles avant et après
+regroupement distingue une annulation d’un produit initialement nul. La présentation réutilise
+les fragments MathJax du moteur pour les propositions. La fin de la chaîne peut être avancée
+aux produits calculés pour un développement seul, après contrôle de la forme demandée.
+
+La nature du calcul, la tâche et le parcours de correction restent séparés. Par exemple,
+(x+3)²−x² donne 6x+9 par développement puis réduction. Une stratégie ultérieure pourrait
+intercaler une différence de carrés et la réduction des facteurs. Pour (x+1)(x+2)−(x+1)x,
+la voie actuelle donne 2x+2. Une mise en facteur intermédiaire pourrait conduire à 2(x+1)
+avant un développement éventuel. Le futur parcours devra réutiliser les étapes vérifiées
+dans leur contexte et respecter la forme visée. Aucune API de factorisation ou d’équation
+composée n’est introduite ici.

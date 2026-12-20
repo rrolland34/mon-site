@@ -91,6 +91,15 @@ async function draw(page, mixedNatures) {
     ["Calcul numérique", "Addition de fractions"], ["Calcul numérique", "Soustraction de fractions"], ["Calcul numérique", "Puissances"],
     ["Calcul numérique", "Identité remarquable"],
     ["Calcul littéral", "Résolution d'une équation"],
+    ["Calcul littéral", "Simplifier l’écriture d’une expression littérale"],
+    ["Calcul littéral", "Réduire une expression littérale"],
+    ["Calcul littéral", "Supprimer des parenthèses"],
+    ["Calcul littéral", "Développer par distributivité simple numérique"],
+    ["Calcul littéral", "Développer par distributivité simple littérale"],
+    ["Calcul littéral", "Développer et réduire par double distributivité"],
+    ["Calcul littéral", "Développer le carré d’une somme"],
+    ["Calcul littéral", "Développer le carré d’une différence"],
+    ["Calcul littéral", "Développer le produit d’une somme par une différence"],
     ["Algorithmique et programmation", "Programme Scratch"]
   ]) await chooseSubdomain(page, domain, subtitle);
   if (mixedNatures) await chooseSubdomain(page, "Fonctions", "Image par une fonction affine");
@@ -141,9 +150,9 @@ test("panneau DNB : les neuf capacités, seuils, sélections masquées et mémoi
       assert.equal(await page.locator(".dnb-generate").isEnabled(), n > 0);
     };
     for (const [general, professional, counts] of [
-      [true, false, [121, 14, 107]],
-      [true, true, [167, 14, 153]],
-      [false, true, [57, 11, 46]]
+      [true, false, [130, 23, 107]],
+      [true, true, [176, 23, 153]],
+      [false, true, [60, 14, 46]]
     ]) {
       if (general) await profile(page, "Générale").check();
       if (professional) await profile(page, "Professionnelle").check();
@@ -160,12 +169,12 @@ test("panneau DNB : les neuf capacités, seuils, sélections masquées et mémoi
     await profile(page, "Professionnelle").uncheck();
     await nature(page, "all");
     await page.locator(".dnb-select-all").click();
-    await range(page, "dnb-count", 21);
+    await range(page, "dnb-count", 25);
     await nature(page, "random");
-    await capacity(14);
-    assert.equal(await page.locator("#dnb-count").inputValue(), "14");
+    await capacity(23);
+    assert.equal(await page.locator("#dnb-count").inputValue(), "23");
     await nature(page, "fixed");
-    assert.equal(await page.locator("#dnb-count").inputValue(), "21");
+    assert.equal(await page.locator("#dnb-count").inputValue(), "25");
     await page.locator(".dnb-select-none").click();
     await nature(page, "all");
     await chooseSubdomain(page, "Géométrie", "Angle supplémentaire");
@@ -314,7 +323,7 @@ for (const width of [320, 375, 1440]) {
           await draw(page, false);
           await start(page, mode, presentation);
           const initial = await readSession(page);
-          assert.equal(initial.questions.length, 14);
+          assert.equal(initial.questions.length, 23);
           for (const [i, question] of initial.questions.entries()) {
             const state = await readSession(page);
             assert.equal(state.index, i);
@@ -502,7 +511,7 @@ test("neuf PDF A4 de la série personnalisée, exactement les questions et l’o
       await reset(page);
       await draw(page, true);
       const drawn = (await readSession(page)).drawn;
-      assert.equal(drawn.filter(q => q.dataNature === "random").length, 14);
+      assert.equal(drawn.filter(q => q.dataNature === "random").length, 23);
       assert.ok(drawn.some(q => q.dataNature !== "random"));
       await start(page, mode, "slideshow");
       for (let round = 0; round < 2; round++) {

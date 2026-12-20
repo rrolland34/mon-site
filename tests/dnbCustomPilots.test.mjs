@@ -19,9 +19,9 @@ function seeded(state) {
 }
 
 for (const [profiles, counts] of [
-  [["Générale"], [121, 14, 107]],
-  [["Professionnelle"], [57, 11, 46]],
-  [["Générale", "Professionnelle"], [167, 14, 153]]
+  [["Générale"], [130, 23, 107]],
+  [["Professionnelle"], [60, 14, 46]],
+  [["Générale", "Professionnelle"], [176, 23, 153]]
 ]) {
   for (const [index, nature] of ["all", "random", "fixed"].entries()) {
     test(`réservoir ${profiles.join(" + ")} / ${nature}`, () => {
@@ -146,16 +146,31 @@ test("Recommencer renouvelle chaque modèle sans nouveau choix ni changement d�
   }
 });
 
-test("les quatorze modèles ont une identité stable, des métadonnées et une question complète", () => {
+test("les vingt-trois modèles ont une identité stable, des métadonnées et une question complète", () => {
   assert.deepEqual(pilots.map(pilot => pilot.id), [
     "dnb.supplementary-angle", "dnb.divisibility-criteria", "dnb.fraction-multiplication",
     "dnb.pythagoras-equality", "dnb.scratch-square-product", "dnb.complementary-angle", "dnb.fraction-division",
     "dnb.fraction-addition", "dnb.fraction-subtraction", "dnb.power-of-ten-expression",
-    "dnb.difference-of-squares-evaluation", "dnb.linear-equation", "dnb.zero-product-equation", "dnb.square-equation"
+    "dnb.difference-of-squares-evaluation", "dnb.linear-equation", "dnb.zero-product-equation", "dnb.square-equation",
+    "dnb.algebra-simplification",
+    "dnb.algebra-reduction",
+    "dnb.algebra-parentheses",
+    "dnb.algebra-numeric-distributivity",
+    "dnb.algebra-literal-distributivity",
+    "dnb.algebra-double-expansion",
+    "dnb.algebra-sum-square",
+    "dnb.algebra-difference-square",
+    "dnb.algebra-conjugate-product"
   ]);
   for (const pilot of pilots) {
     assert.equal(pilot.nature, "random");
-    assert.deepEqual(pilot.profiles, ["dnb.difference-of-squares-evaluation", "dnb.zero-product-equation", "dnb.square-equation"].includes(pilot.id)
+    assert.deepEqual(pilot.profiles, ["dnb.difference-of-squares-evaluation", "dnb.zero-product-equation", "dnb.square-equation",
+      "dnb.algebra-parentheses",
+      "dnb.algebra-literal-distributivity",
+      "dnb.algebra-double-expansion",
+      "dnb.algebra-sum-square",
+      "dnb.algebra-difference-square",
+      "dnb.algebra-conjugate-product"].includes(pilot.id)
       ? ["Générale"] : ["Générale", "Professionnelle"]);
     const entry = bank.find(({ generatorId }) => generatorId === pilot.id);
     assert.equal(entry.calculationProfiles, pilot.calculationProfiles);
@@ -179,7 +194,7 @@ test("les quatorze modèles ont une identité stable, des métadonnées et une q
 });
 
 test("les dix modèles conservent leurs données, choix, corrections et consommation aléatoire", () => {
-  const previous = pilots.filter(model => !["dnb.difference-of-squares-evaluation", "dnb.linear-equation", "dnb.zero-product-equation", "dnb.square-equation"].includes(model.id)).map(model =>
+  const previous = pilots.slice(0, 14).filter(model => !["dnb.difference-of-squares-evaluation", "dnb.linear-equation", "dnb.zero-product-equation", "dnb.square-equation"].includes(model.id)).map(model =>
     [model.id, [0, 17, 2026, 98765, 2434534].map(seed => {
       const random = seeded(seed);
       let consumed = 0;

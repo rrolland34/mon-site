@@ -1,3 +1,4 @@
+import { createAlgebraExpressionGenerator, simplificationTypes } from "./algebraExpression.js";
 import { createSquareEquationGenerator } from "./squareEquation.js";
 import { createAngleGenerator } from "./supplementaryAngle.js";
 import { createDivisibilityGenerator } from "./divisibilityCriteria.js";
@@ -101,6 +102,29 @@ function pilot(id, title, subtitle, configure, supportedProfiles, dnbProfiles = 
   });
 }
 
+const algebraModels = [
+  ["simplification", "Simplifier l’écriture d’une expression littérale", "simplify", true],
+  ["reduction", "Réduire une expression littérale", "reduce", true],
+  ["parentheses", "Supprimer des parenthèses", "reduce", false],
+  ["numeric-distributivity", "Développer par distributivité simple numérique", "expand", true],
+  ["literal-distributivity", "Développer par distributivité simple littérale", "expand", false],
+  ["double-expansion", "Développer et réduire par double distributivité", "expandAndReduce", false],
+  ["sum-square", "Développer le carré d’une somme", "expandAndReduce", false],
+  ["difference-square", "Développer le carré d’une différence", "expandAndReduce", false],
+  ["conjugate-product", "Développer le produit d’une somme par une différence", "expandAndReduce", false],
+].map(([id, subtitle, taskType, shared]) => pilot("dnb.algebra-" + id, "Calcul littéral", subtitle,
+  () => createAlgebraExpressionGenerator({
+    subtitle, taskType, expressionTypes: [id === "reduction" ? "sum" : id],
+    cancellationProbability: { reduction: 0.102, parentheses: 0.15, "double-expansion": 0.10 }[id],
+    calculationProfile: dnbSumProfiles, correctionStyle: "concise",
+    maxDegree: id === "simplification" || id === "reduction" ? 2 : 1,
+    maxIntermediateDegree: id === "simplification" ? 4 : 2,
+    termCount: id === "reduction" ? [3, 4] : taskType === "expand" ? 2 : undefined,
+    ...(id === "simplification" ? { simplificationTypes: simplificationTypes.filter(rule =>
+      !["power-zero", "literal-product"].includes(rule)) } : {}),
+    shuffleTerms: id === "reduction", shuffleFactors: id === "simplification"
+  }), dnbSumProfiles, shared ? profiles : Object.freeze(["Générale"])));
+
 export const customDnbQuestionGenerators = Object.freeze([
   pilot("dnb.supplementary-angle", "Géométrie", "Angle supplémentaire",
     () => createAngleGenerator("supplementary", dnbCalculation), dnbCalculationProfiles),
@@ -127,7 +151,8 @@ export const customDnbQuestionGenerators = Object.freeze([
   pilot("dnb.linear-equation", "Calcul littéral", "Résolution d'une équation", createDnbLinearEquation, dnbSumProfiles),
   pilot("dnb.zero-product-equation", "Calcul littéral", "Résolution d'une équation",
     createDnbZeroProductEquation, dnbSumProfiles, Object.freeze(["Générale"])),
-  pilot("dnb.square-equation", "Calcul littéral", "Résolution d'une équation", createDnbSquareEquation, dnbSumProfiles, Object.freeze(["Générale"]))
+  pilot("dnb.square-equation", "Calcul littéral", "Résolution d'une équation", createDnbSquareEquation, dnbSumProfiles, Object.freeze(["Générale"])),
+  ...algebraModels
 ]);
 
 export const customDnbPilotPrintStyles = `
