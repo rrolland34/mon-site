@@ -7,6 +7,10 @@ export function validatePower({
   allowOneForZeroExponent = true
 }) {
 
+  if (!Number.isFinite(expectedValue)) return { valid: false, indeterminate: true,
+    diagnostic: { kind: "configuration", code: "INVALID_EXPECTED_VALUE" } };
+  const limit = { valid: false, indeterminate: true, errorCode: "INVALID_POWER_VALUE",
+    diagnostic: { kind: "numeric-limit", code: "NUMBER_RANGE" } };
   const normalized =
     String(userInput)
       .trim()
@@ -71,21 +75,9 @@ export function validatePower({
       match[3]
     );
 
+  if (!Number.isFinite(base) || (base === 0 && /[1-9]/.test(match[1] ?? match[2]))) return limit;
   if (expectedBase !== null && base !== expectedBase) {
     return { valid: false, errorCode: "INVALID_POWER_FORMAT" };
-  }
-
-
-  if (
-    !Number.isFinite(base) ||
-    !Number.isInteger(exponent)
-  ) {
-    return {
-      valid: false,
-
-      errorCode:
-        "INVALID_POWER_VALUE"
-    };
   }
 
 
@@ -102,20 +94,12 @@ export function validatePower({
   }
 
 
+  if (!Number.isSafeInteger(exponent)) return limit;
   const value =
     base ** exponent;
 
 
-  if (
-    !Number.isFinite(value)
-  ) {
-    return {
-      valid: false,
-
-      errorCode:
-        "INVALID_POWER_VALUE"
-    };
-  }
+  if (!Number.isFinite(value) || (value === 0 && base !== 0)) return limit;
 
 
   const tolerance =

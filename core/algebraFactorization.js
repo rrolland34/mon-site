@@ -2,7 +2,7 @@ import { algebraFocus, signedAlgebraTerms, binary, minus, parens, product, squar
   withLiteral, structure, signature, checkSize } from './algebraTransformations.js';
 import { astToExactPolynomial as polynomial, parseAlgebraExpression as parse,
   createMonomialKey as keyOf, parseMonomialKey as powersOf, positiveIntegerRoot,
-  checkedCoefficient } from './validators/algebraValidator.js';
+  checkedCoefficient, algebraFailure } from './validators/algebraValidator.js';
 import { rational as q, gcd, compareRational } from './rationalArithmetic.js';
 import { divideRational as divide } from './linearEquationArithmetic.js';
 
@@ -292,7 +292,9 @@ export function factorAlgebra(input, options = {}) {
     }
     return { status: steps.length ? 'found' : 'none', steps };
   } catch (error) {
-    if (!(error instanceof RangeError) || !/(TOO_MANY_TOKENS|_LIMIT|_TOO_DEEP|_TOO_LONG|TRANSFORMATION_SIZE)$/.test(error.message)) throw error;
+    if (!(error instanceof RangeError)) throw error;
+    if (!['FACTOR_WORK_LIMIT', 'FACTOR_RESULTS_LIMIT', 'TRANSFORMATION_SIZE'].includes(error.message)
+        && !algebraFailure(error)) throw error;
     return { status: 'limited', reason: error.message, steps };
   }
 }

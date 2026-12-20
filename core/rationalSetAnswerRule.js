@@ -1,3 +1,4 @@
+import { compareExactAnswers, exactLimit } from './exactRationalAnswerRule.js';
 import { normalizeAnswer } from './answerParser.js';
 import { readProofRational } from './proofRational.js';
 import { distinctRationals, isExactFraction } from './rationalArithmetic.js';
@@ -32,10 +33,9 @@ export function rationalSetKey(values) {
 
 export function createRationalSetAnswerRule(options) {
   return { type: 'custom', validate({ userInput, validAnswers }) {
-    const values = readRationalSet(userInput, options);
-    return { valid: values !== null && validAnswers.some(answer => {
-      const expected = readRationalSet(answer);
-      return expected !== null && rationalSetKey(values) === rationalSetKey(expected);
-    }) };
+    return compareExactAnswers(userInput, validAnswers, (input, reference) => {
+      if (String(input ?? '').trim().length > 1024) return exactLimit('SOLUTION_LENGTH_LIMIT', reference);
+      return readRationalSet(input, reference ? {} : options);
+    }, (a, b) => rationalSetKey(a) === rationalSetKey(b));
   } };
 }

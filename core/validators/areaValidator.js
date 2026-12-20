@@ -1,7 +1,7 @@
 // core/validators/areaValidator.js
 
 import {
-  parseAnswer
+  unavailableReference, numericLimit, conversionLimited, parseAnswer
 } from "../answerParser.js";
 
 import {
@@ -171,6 +171,7 @@ function parseAreaAnswer(
         numericPart
       );
 
+    if (parsedNumber.indeterminate) return numericLimit(unit);
     if (
       !parsedNumber.valid ||
       parsedNumber.unit !== ""
@@ -240,6 +241,9 @@ export function validateAreaAnswer({
       valueRule
     );
 
+  if (parsedUserAnswer.indeterminate && requiredUnit && parsedUserAnswer.unit !== normalizeUnit(requiredUnit)) {
+    return { valid: false, errorCode: "WRONG_AREA_UNIT" };
+  }
   if (!parsedUserAnswer.valid) {
     return parsedUserAnswer;
   }
@@ -261,7 +265,9 @@ export function validateAreaAnswer({
       parsedUserAnswer.value,
       parsedUserAnswer.unit
     );
+  if (conversionLimited(userValueInSquareMeters, parsedUserAnswer.value)) return numericLimit();
 
+  let pending;
   for (
     const validAnswer
     of validAnswers
@@ -273,6 +279,7 @@ export function validateAreaAnswer({
       );
 
     if (!parsedValidAnswer.valid) {
+      pending = unavailableReference(parsedValidAnswer);
       continue;
     }
 
@@ -281,6 +288,10 @@ export function validateAreaAnswer({
         parsedValidAnswer.value,
         parsedValidAnswer.unit
       );
+    if (conversionLimited(validValueInSquareMeters, parsedValidAnswer.value)) {
+      pending = unavailableReference(numericLimit());
+      continue;
+    }
 
     const sameArea =
       Math.abs(
@@ -304,9 +315,8 @@ export function validateAreaAnswer({
     }
   }
 
-  return {
+  return pending ?? {
     valid: false,
-    errorCode:
-      "WRONG_AREA_VALUE"
+    errorCode: "WRONG_AREA_VALUE"
   };
 }

@@ -1,14 +1,16 @@
+import { compareExactAnswers, exactLimit } from './exactRationalAnswerRule.js';
 import { gcd, readExactDecimal } from './rationalArithmetic.js';
 import * as S from './quadraticSurdArithmetic.js';
 import { splitSolutionSet } from './rationalSetAnswerRule.js';
 
+class Limit extends RangeError {}
 function invalid() { throw new RangeError('Expression non admise.'); }
 
 // Descente récursive bornée. Les contraintes portent sur les opérandes avant réduction.
 function expression(raw, { requireIrreducible, requireSimplifiedRadicals }) {
   const tokens = raw.replaceAll('−','-').replaceAll(',','.').replaceAll('×','*')
     .match(/sqrt|√|\d+(?:\.\d+)?|[^\s]/gu) ?? [];
-  if (tokens.length > 64) invalid();
+  if (tokens.length > 64) throw new Limit('SURD_TOKEN_LIMIT');
   let i = 0;
   const take = t => tokens[i] === t && ++i;
   const radical = () => ['sqrt','√'].includes(tokens[i]);
@@ -23,12 +25,14 @@ function expression(raw, { requireIrreducible, requireSimplifiedRadicals }) {
       if (radical()) invalid();
       const arg = atom();
       if (arg.v.numerator) invalid();
+      if (arg.u.numerator * arg.u.denominator > 100000000n) throw new Limit('RADICAND_LIMIT');
       const root = S.sqrtRational(arg.u);
       if (requireSimplifiedRadicals && (arg.u.denominator !== 1n || root.d !== arg.u.numerator || root.d === 1n)) invalid();
       return root;
     }
     const token = tokens[i++];
-    if (!token || token.length > 18 || !/^\d+(?:\.\d+)?$/.test(token)) invalid();
+    if (token?.length > 18) throw new Limit('SURD_LITERAL_LIMIT');
+    if (!token || !/^\d+(?:\.\d+)?$/.test(token)) invalid();
     const value = readExactDecimal(token);
     if (!value) invalid();
     return S.fromRational(value);
@@ -71,12 +75,13 @@ function expression(raw, { requireIrreducible, requireSimplifiedRadicals }) {
 export function surdSetKey(values) {
   return [...new Set([...values].sort(S.compare).map(S.serialize))].join(' ; ') || '∅';
 }
-export function readSurdSet(input, options = {}) {
+export function readSurdSet(input, options = {}, onLimit) {
   const text = String(input ?? '');
   if (!text.trim() || text.length > 1024) return null;
   if (/^(?:s\s*=\s*)?(?:∅|aucune solution|pas de solution)$/i.test(text.trim())) return [];
   const parts = splitSolutionSet(text);
-  if (!parts || parts.length > 12) return null;
+  if (!parts) return null;
+  if (parts.length > 12) return onLimit?.('SOLUTION_COUNT_LIMIT') ?? null;
   try {
     return parts.map(part => {
       const sides = part.split('=').map(s => s.trim());
@@ -85,16 +90,16 @@ export function readSurdSet(input, options = {}) {
       return expression(sides[0],options);
     });
   } catch (error) {
-    if (error instanceof RangeError) return null;
+    if (error instanceof Limit || error.code === 'SURD_DOMAIN_LIMIT') return onLimit?.(error.code ?? error.message) ?? null;
+    if (error instanceof RangeError && ['Expression non admise.', 'Dénominateur nul.', 'Radicande hors domaine.'].includes(error.message)) return null;
     throw error;
   }
 }
 export function createSurdSetAnswerRule(options) {
   return { type:'custom', validate({ userInput, validAnswers }) {
-    const values = readSurdSet(userInput,options);
-    return { valid: values !== null && validAnswers.some(answer => {
-      const expected = readSurdSet(answer);
-      return expected !== null && surdSetKey(values) === surdSetKey(expected);
-    }) };
+    return compareExactAnswers(userInput, validAnswers, (input, reference) => {
+      if (String(input ?? '').length > 1024) return exactLimit('SOLUTION_LENGTH_LIMIT', reference);
+      return readSurdSet(input, reference ? {} : options, code => exactLimit(code, reference));
+    }, (a, b) => surdSetKey(a) === surdSetKey(b));
   } };
 }

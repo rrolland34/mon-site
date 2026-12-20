@@ -17,7 +17,7 @@ export function validateSymbolicExact({
     );
 
   const normalizedValidAnswers =
-    validAnswers.map(
+    validAnswers.filter(answer => answer != null && String(answer).trim()).map(
       answer =>
         normalizeSymbolicExpression(
           answer
@@ -29,6 +29,10 @@ export function validateSymbolicExact({
       normalizedInput
     );
 
+  if (!valid && normalizedValidAnswers.length !== validAnswers.length) {
+    return { valid: false, indeterminate: true,
+      diagnostic: { kind: "reference-invalid", code: "INVALID_REFERENCE" } };
+  }
   return {
     valid,
 

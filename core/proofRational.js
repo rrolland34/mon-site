@@ -29,7 +29,7 @@ export function multiplyProofRationals(left, right) {
   };
 }
 
-export function readProofRational(input, { acceptExpression = true } = {}) {
+export function readProofRational(input, { acceptExpression = true, onLimit } = {}) {
   if (typeof input !== "string" || input.length > 1024) return null;
   const normalizedInput = normalizeMathMinus(input);
   if (!acceptExpression) return readDecimal(normalizedInput.replace(",", "."), false);
@@ -45,6 +45,8 @@ export function readProofRational(input, { acceptExpression = true } = {}) {
   for (const term of expression.split("+")) {
     const [left, right = "1", extra] = term.split("/");
     if (extra !== undefined) return null;
+    if (onLimit && [left, right].some(part => /^-?10\^-?\d+$/.test(part) &&
+        Math.abs(Number(part.split('^')[1])) > 1000)) return onLimit('RATIONAL_EXPONENT_LIMIT');
     const dividend = readDecimal(left);
     const divisor = readDecimal(right);
     if (!dividend || !divisor || divisor.numerator === 0n) return null;

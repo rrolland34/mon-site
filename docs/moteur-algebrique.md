@@ -3,8 +3,10 @@
 Le point d’entrée reste [algebraValidator.js](../core/validators/algebraValidator.js).
 Le correcteur appelle `validateAlgebra` avec une saisie, une ou plusieurs références,
 une forme et éventuellement une tolérance. Le résultat conserve les propriétés
-`valid` et `errorCode`. Une référence invalide est ignorée. La saisie est
-convertie une fois avant le parcours des références.
+`valid` et `errorCode`. La saisie est convertie une fois avant le parcours
+des références. Depuis T2.B, une référence inexploitable laisse l'équivalence
+indéterminée si aucune autre référence ne convient. Une exigence de forme
+indépendante peut encore être réfutée. Voir le [contrat](evaluation-resultats.md).
 
 ## Arbre syntaxique public
 
@@ -123,7 +125,11 @@ sont réutilisées dans une WeakMap locale à la validation.
   symbolique renvoie faux. Le validateur renvoie INVALID_ALGEBRA_EXPRESSION
   pour une saisie impossible à analyser ou convertir. Cela inclut les
   quotients littéraux et les exposants hors domaine auparavant classés
-  WRONG_ALGEBRA_VALUE. Un polynôme valide différent garde ce dernier code.
+  WRONG_ALGEBRA_VALUE. Un polynôme valide différent de toutes les références
+  évaluées sans incident garde ce dernier code. Le code historique seul ne
+  suffit jamais pour noter. Une protection technique déclenche
+  `indeterminate: true` et le diagnostic conserve la cause exacte. La fonction
+  booléenne de comparaison ne permet pas de distinguer ces cas.
 - Les six formes equivalent, developed, reduced, developedAndReduced,
   factorized et fullyFactorized conservent leurs critères. Les écritures
   x*x, les facteurs neutres, les termes nuls et les fractions relèvent des nouvelles exigences optionnelles. Les
@@ -832,11 +838,9 @@ générale d'une consigne sur les données du générateur.
 
 Dans ces deux cas, `indeterminate: true` accompagne `valid: false` puis
 `correct: false`. Le correcteur indique l'équivalence et masque la réponse.
-**Avant toute activation des exigences concernées dans une série notée,
-une prise en charge transversale de ce statut est nécessaire.** L'évaluation,
-le score, les compteurs et l'historique devront distinguer un résultat
-indéterminé d'une réponse erronée, sans pénaliser l'élève.
-Aucun changement des scores ni des séries dans ce lot.
+T2.A a introduit la neutralisation dans le lecteur. T2.B distingue une
+sélection de sous-produit interrompue de la recherche de factorisation
+complète. Les deux conservent l'égalité polynomiale déjà établie.
 
 ### Qualification
 

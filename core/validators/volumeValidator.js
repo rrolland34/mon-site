@@ -1,7 +1,7 @@
 // core/validators/volumeValidator.js
 
 import {
-  parseAnswer
+  unavailableReference, numericLimit, conversionLimited, parseAnswer
 } from "../answerParser.js";
 
 import {
@@ -136,11 +136,15 @@ function parseVolumeAnswer(
         piValidation.coefficient
     };
   } else {
+    if (valueRule?.type === "exactDecimal" && numericPart.replace(/\s+/g, "").length > 1024) {
+      return { valid: false, unit, indeterminate: true, diagnostic: { kind: "exact-limit", code: "RATIONAL_LENGTH_LIMIT" } };
+    }
     const parsedNumber =
       parseAnswer(
         numericPart
       );
 
+    if (parsedNumber.indeterminate) return numericLimit(unit);
     if (
       !parsedNumber.valid ||
       parsedNumber.unit !== ""
@@ -213,6 +217,9 @@ export function validateVolumeAnswer({
       valueRule
     );
 
+  if (parsedUserAnswer.indeterminate && requiredUnit && parsedUserAnswer.unit !== normalizeUnit(requiredUnit)) {
+    return { valid: false, errorCode: "WRONG_VOLUME_UNIT" };
+  }
   if (!parsedUserAnswer.valid) {
     return parsedUserAnswer;
   }
@@ -234,7 +241,9 @@ export function validateVolumeAnswer({
       parsedUserAnswer.value,
       parsedUserAnswer.unit
     );
+  if (valueRule?.type !== "exactDecimal" && conversionLimited(userValueInCubicMillimeters, parsedUserAnswer.value)) return numericLimit();
 
+  let pending;
   for (
     const validAnswer
     of validAnswers
@@ -246,6 +255,7 @@ export function validateVolumeAnswer({
       );
 
     if (!parsedValidAnswer.valid) {
+      pending = unavailableReference(parsedValidAnswer);
       continue;
     }
 
@@ -254,6 +264,10 @@ export function validateVolumeAnswer({
         parsedValidAnswer.value,
         parsedValidAnswer.unit
       );
+    if (valueRule?.type !== "exactDecimal" && conversionLimited(validValueInCubicMillimeters, parsedValidAnswer.value)) {
+      pending = unavailableReference(numericLimit());
+      continue;
+    }
 
     const sameVolume = valueRule?.type === "exactDecimal"
       ? sameProofRational(exactDecimalVolume(parsedUserAnswer), exactDecimalVolume(parsedValidAnswer))
@@ -278,7 +292,7 @@ export function validateVolumeAnswer({
     }
   }
 
-  return {
+  return pending ?? {
     valid: false,
     errorCode:
       "WRONG_VOLUME_VALUE"

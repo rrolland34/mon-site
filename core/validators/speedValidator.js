@@ -1,7 +1,7 @@
 // core/validators/speedValidator.js
 
 import {
-  parseAnswer
+  unavailableReference, numericLimit, conversionLimited, parseAnswer
 } from "../answerParser.js";
 
 const SPEED_UNIT_FACTORS = {
@@ -77,6 +77,7 @@ function parseSpeedAnswer(userInput) {
       numericPart
     );
 
+  if (parsedNumber.indeterminate) return numericLimit(unit);
   if (
     !parsedNumber.valid ||
     parsedNumber.unit !== ""
@@ -127,13 +128,7 @@ export function validateSpeedAnswer({
       userInput
     );
 
-  if (!parsedUserAnswer.valid) {
-    return {
-      valid: false,
-      errorCode:
-        parsedUserAnswer.errorCode
-    };
-  }
+  if (!parsedUserAnswer.valid) return parsedUserAnswer;
 
   const normalizedRequiredUnit =
     requiredUnit
@@ -159,7 +154,9 @@ export function validateSpeedAnswer({
     SPEED_UNIT_FACTORS[
       parsedUserAnswer.unit
     ];
+  if (conversionLimited(userValueInMetersPerSecond, parsedUserAnswer.value)) return numericLimit();
 
+  let pending;
   for (
     const validAnswer
     of validAnswers
@@ -170,6 +167,7 @@ export function validateSpeedAnswer({
       );
 
     if (!parsedValidAnswer.valid) {
+      pending = unavailableReference(parsedValidAnswer);
       continue;
     }
 
@@ -178,6 +176,10 @@ export function validateSpeedAnswer({
       SPEED_UNIT_FACTORS[
         parsedValidAnswer.unit
       ];
+    if (conversionLimited(validValueInMetersPerSecond, parsedValidAnswer.value)) {
+      pending = unavailableReference(numericLimit());
+      continue;
+    }
 
     if (
       Math.abs(
@@ -192,9 +194,8 @@ export function validateSpeedAnswer({
     }
   }
 
-  return {
+  return pending ?? {
     valid: false,
-    errorCode:
-      "INCORRECT_SPEED_VALUE"
+    errorCode: "INCORRECT_SPEED_VALUE"
   };
 }

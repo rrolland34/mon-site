@@ -1,5 +1,5 @@
 import { formatAnswer } from '../../core/answerFormatting.js';
-import { readProofRational, sameProofRational } from '../../core/proofRational.js';
+import { validateExactDecimal } from '../../core/exactRationalAnswerRule.js';
 import { createQuestion } from '../../core/questionFactory.js';
 import { melangerTableau } from '../../core/tableaux.js';
 import { validateFractionFormat } from '../../core/validators/fractionValidator.js';
@@ -23,13 +23,7 @@ const measure = (value, unit) => String.raw`${number(value)}\,${unit}`;
 const choose = (values, random) => values[Math.floor(random() * values.length)];
 const integer = (min, max, random) => min + Math.floor(random() * (max - min + 1));
 
-const exactDecimal = {
-  type: 'custom',
-  validate({ userInput, validAnswers }) {
-    const actual = readProofRational(String(userInput).trim(), { acceptExpression: false });
-    return { valid: validAnswers.some(answer => sameProofRational(actual, readProofRational(answer))) };
-  }
-};
+const exactDecimal = { type: 'custom', validate: validateExactDecimal };
 
 function question(id, random, { choices, formatChoice, answer, answers = [String(answer)],
   correctChoice = choices[0], correction, ...properties }) {
@@ -127,8 +121,10 @@ const colors = ['rouge', 'verte', 'bleue'];
 const fractionProbability = {
   type: 'custom',
   validate({ userInput, validAnswers }) {
-    const valid = validateFractionFormat(userInput).valid &&
-      validateProbability({ userInput, validAnswers }).valid;
+    const result = validateFractionFormat(userInput).valid
+      ? validateProbability({ userInput, validAnswers }) : { valid: false };
+    if (result.indeterminate) return result;
+    const { valid } = result;
     return { valid, feedback: 'Une fraction égale à la probabilité est attendue.' };
   }
 };

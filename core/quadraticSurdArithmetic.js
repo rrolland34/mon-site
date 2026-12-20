@@ -33,7 +33,7 @@ export function solveAffine(b,c,r) {
 }
 export const negate = x => make(neg(x.u),neg(x.v),x.d);
 const different = (x,y) => x.v.numerator && y.v.numerator && x.d !== y.d;
-function unsupported() { throw new RangeError('Plusieurs radicaux indépendants.'); }
+function unsupported() { throw Object.assign(new RangeError('Plusieurs radicaux indépendants.'), { code: 'SURD_DOMAIN_LIMIT' }); }
 
 export function add(x,y) {
   if (different(x,y)) unsupported();

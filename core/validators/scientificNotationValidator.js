@@ -5,6 +5,10 @@ export function validateScientificNotation({
   expectedValue
 }) {
 
+  if (!Number.isFinite(expectedValue)) return { valid: false, indeterminate: true,
+    diagnostic: { kind: "configuration", code: "INVALID_EXPECTED_VALUE" } };
+  const limit = { valid: false, indeterminate: true, errorCode: "INVALID_SCIENTIFIC_VALUE",
+    diagnostic: { kind: "numeric-limit", code: "NUMBER_RANGE" } };
   const normalized =
     String(userInput)
       .trim()
@@ -83,23 +87,6 @@ export function validateScientificNotation({
 
 
   if (
-    !Number.isFinite(
-      coefficient
-    ) ||
-    !Number.isInteger(
-      exponent
-    )
-  ) {
-    return {
-      valid: false,
-
-      errorCode:
-        "INVALID_SCIENTIFIC_VALUE"
-    };
-  }
-
-
-  if (
     Math.abs(
       coefficient
     ) < 1 ||
@@ -121,6 +108,7 @@ export function validateScientificNotation({
     10 ** exponent;
 
 
+  if (!Number.isFinite(value) || value === 0) return limit;
   const tolerance =
     1e-12 *
     Math.max(

@@ -34,6 +34,22 @@ export function normalizeAnswer(value) {
     );
 }
 
+export function numericLimit(unit = "") {
+  return { valid: false, value: null, unit, indeterminate: true, errorCode: "NUMBER_RANGE",
+    diagnostic: { kind: "numeric-limit", code: "NUMBER_RANGE" } };
+}
+
+export function conversionLimited(value, original) {
+  return !Number.isFinite(value) || (value === 0 && original !== 0);
+}
+
+export function unavailableReference(result) {
+  return { valid: false, indeterminate: true, diagnostic: {
+    kind: result.indeterminate ? 'reference-limit' : 'reference-invalid',
+    code: result.diagnostic?.code ?? result.errorCode ?? 'INVALID_REFERENCE'
+  } };
+}
+
 /**
  * Transforme une réponse normalisée en valeur numérique et unité.
  */
@@ -56,6 +72,10 @@ export function parseAnswer(value) {
   const unit = match[2];
 
   let numericValue;
+  function outsideRange(part) {
+    return /^-?\d+(?:\.\d+)?$/.test(part) &&
+      (!Number.isFinite(Number(part)) || (Number(part) === 0 && /[1-9]/.test(part)));
+  }
 
   /*
   * Cas d'une somme de plusieurs termes :
@@ -75,6 +95,7 @@ export function parseAnswer(value) {
       if (
         /^-?\d+(?:\.\d+)?\/-?\d+(?:\.\d+)?$/.test(term)
       ) {
+        if (term.split("/").some(outsideRange)) return numericLimit(unit);
         const [numerator, denominator] =
           term.split("/").map(Number);
 
@@ -88,9 +109,11 @@ export function parseAnswer(value) {
 
         termValue =
           numerator / denominator;
+        if (conversionLimited(termValue, numerator)) return numericLimit(unit);
       } else if (
         /^-?\d+(?:\.\d+)?$/.test(term)
       ) {
+        if (outsideRange(term)) return numericLimit(unit);
         termValue = Number(term);
       } else {
         return {
@@ -100,13 +123,7 @@ export function parseAnswer(value) {
         };
       }
 
-      if (!Number.isFinite(termValue)) {
-        return {
-          valid: false,
-          value: null,
-          unit
-        };
-      }
+      if (!Number.isFinite(termValue)) return numericLimit(unit);
 
       sum += termValue;
     }
@@ -121,6 +138,7 @@ export function parseAnswer(value) {
   else if (
     /^-?\d+(?:\.\d+)?\/-?\d+(?:\.\d+)?$/.test(valueString)
   ) {
+    if (valueString.split("/").some(outsideRange)) return numericLimit(unit);
     const [numerator, denominator] = valueString
       .split("/")
       .map(Number);
@@ -134,6 +152,7 @@ export function parseAnswer(value) {
     }
 
     numericValue = numerator / denominator;
+    if (conversionLimited(numericValue, numerator)) return numericLimit(unit);
   }
 
   /*
@@ -144,6 +163,7 @@ export function parseAnswer(value) {
   else if (
     /^-?\d+(?:\.\d+)?$/.test(valueString)
   ) {
+    if (outsideRange(valueString)) return numericLimit(unit);
     numericValue = Number(valueString);
   }
 
@@ -158,13 +178,7 @@ export function parseAnswer(value) {
     };
   }
 
-  if (!Number.isFinite(numericValue)) {
-    return {
-      valid: false,
-      value: null,
-      unit
-    };
-  }
+  if (!Number.isFinite(numericValue)) return numericLimit(unit);
 
   if (unit === "%") {
     numericValue /= 100;

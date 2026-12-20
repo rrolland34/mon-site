@@ -17,10 +17,12 @@ test("Chromium – soumissions verrouillées, neutralisation et bilan", { skip: 
     page.on("pageerror", error => errors.push(error.message));
     for (const width of [320, 375, 1440]) {
       await page.setViewportSize({ width, height: 900 });
-      for (const [pattern, expected] of [["CCCFF","3 / 5"], ["CCCFI","3 / 4"], ["CCCCI","4 / 4"], ["IIIII","Score non calculable"], ["CCCCU","4 / 4"]]) {
+      for (const [pattern, expected] of [["CCCFF","3 / 5"], ["CCCFI","3 / 4"], ["CCCCI","4 / 4"], ["IIIII","Score non calculable"], ["CCCCU","4 / 4"], ["CCCCX","4 / 4"]]) {
         await page.evaluate(pattern => {
           document.querySelector(".question-title").textContent = "Calcul";
-          const questions = [...pattern].map(letter => letter === "I" ? {
+          const questions = [...pattern].map(letter => letter === "X" ? {
+            question: "\\(\\text{Calculer}\\) \\(2-2.\\)", answers: ["0"], answerRule: { type: "algebra" }
+          } : letter === "I" ? {
             question: '<div style="font-size:clamp(1.1rem,5vw,2rem)">\\(\\text{Factoriser}\\) \\(\\text{complètement}\\) \\(12x^2-27.\\)</div>',
             answers: ["12x²-27"], display_answer: "\\(3(2x-3)(2x+3)\\)",
             answerRule: { type: "algebra", requireFullyFactorized: true, factorSearch: { maxWork: 1 } }
@@ -32,14 +34,15 @@ test("Chromium – soumissions verrouillées, neutralisation et bilan", { skip: 
         for (const [i, letter] of [...pattern].entries()) {
           const state = await page.evaluate(({ i, letter }) => {
             if (i) mathJaxProbe.advance();
-            return mathJaxProbe.submit(letter === "I" ? "3(4x²-9)" : letter === "C" ? "0" : "1");
+            return mathJaxProbe.submit(letter === "X" ? "2^129-2^129" : letter === "I" ? "3(4x²-9)" : letter === "C" ? "0" : "1");
           }, { i, letter });
+          if (letter === "X") assert.equal(state.entries[i].diagnostic.code, "EXPONENT_LIMIT");
           assert.equal(state.answeredCount, i + 1);
-          assert.equal(state.entries[i].status, { I:"indeterminate", U:"indeterminate", C:"correct", F:"incorrect" }[letter]);
+          assert.equal(state.entries[i].status, { X:"indeterminate", I:"indeterminate", U:"indeterminate", C:"correct", F:"incorrect" }[letter]);
         }
         const result = await page.locator("#result").innerText();
         assert.ok(result.includes(expected), result);
-        if (/[IU]/.test(pattern)) {
+        if (/[IUX]/.test(pattern)) {
           assert.match(result, pattern === "IIIII" ? /5 questions non évaluées/ : /1 question non évaluée/);
           await page.waitForSelector(".evaluation-neutral mjx-container");
           assert.match(await page.locator("#feedback").innerText(), /Réponse non évaluée/);

@@ -370,7 +370,10 @@ soumission, le déclencheur, le verdict et la contribution. Le statut canonique
 est « correct », « incorrect » ou « indeterminate ». Conserver les diagnostics
 structurés et les faits démontrés, sans les déduire du texte affiché.
 
-Une incapacité technique à conclure ne pénalise jamais l’élève. Pour des
+Une incapacité technique à conclure ne pénalise jamais l’élève. Distinguer
+les protections internes du moteur des limites pédagogiques explicitement
+annoncées dans la consigne. Seules ces dernières peuvent justifier un refus
+pour dépassement. Pour des
 conditions cumulatives, une erreur certaine suffit à conclure à l’échec.
 Sinon, une condition indéterminée neutralise la question entière. Conserver les
 résultats individuels. Identifier indépendamment la référence QCM sans repli

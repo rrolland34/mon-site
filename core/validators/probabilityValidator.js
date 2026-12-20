@@ -26,9 +26,13 @@ function probabilityRatio(input) {
 export function validateProbability({ userInput, validAnswers }) {
   const actual = probabilityRatio(userInput);
   if (!actual) return { valid: false, errorCode: "INVALID_PROBABILITY" };
+  let invalid = false;
   const valid = (validAnswers ?? []).some(answer => {
     const expected = probabilityRatio(answer);
+    if (!expected) invalid = true;
     return expected && actual.numerator * expected.denominator === expected.numerator * actual.denominator;
   });
+  if (!valid && invalid) return { valid: false, indeterminate: true,
+    diagnostic: { kind: "reference-invalid", code: "INVALID_REFERENCE" } };
   return { valid, errorCode: valid ? null : "WRONG_PROBABILITY_VALUE" };
 }

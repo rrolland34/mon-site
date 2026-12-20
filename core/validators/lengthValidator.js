@@ -1,7 +1,7 @@
 // core/validators/lengthValidator.js
 
 import {
-  parseAnswer
+  unavailableReference, numericLimit, conversionLimited, parseAnswer
 } from "../answerParser.js";
 
 import {
@@ -188,6 +188,7 @@ function parseLengthAnswer(
         numericPart
       );
 
+    if (parsedNumber.indeterminate) return numericLimit(unit);
     if (
       !parsedNumber.valid ||
       parsedNumber.unit !== ""
@@ -275,6 +276,9 @@ export function validateLengthAnswer({
       valueRule
     );
 
+  if (parsedUserAnswer.indeterminate && requiredUnit && parsedUserAnswer.unit !== normalizeUnit(requiredUnit)) {
+    return { valid: false, errorCode: "WRONG_LENGTH_UNIT" };
+  }
   if (!parsedUserAnswer.valid) {
     return parsedUserAnswer;
   }
@@ -295,7 +299,9 @@ export function validateLengthAnswer({
       parsedUserAnswer.value,
       parsedUserAnswer.unit
     );
+  if (conversionLimited(userValueInMeters, parsedUserAnswer.value)) return numericLimit();
 
+  let pending;
   for (
     const validAnswer
     of validAnswers
@@ -307,6 +313,7 @@ export function validateLengthAnswer({
       );
 
     if (!parsedValidAnswer.valid) {
+      pending = unavailableReference(parsedValidAnswer);
       continue;
     }
 
@@ -315,6 +322,10 @@ export function validateLengthAnswer({
         parsedValidAnswer.value,
         parsedValidAnswer.unit
       );
+    if (conversionLimited(validValueInMeters, parsedValidAnswer.value)) {
+      pending = unavailableReference(numericLimit());
+      continue;
+    }
 
     const sameLength =
       Math.abs(
@@ -338,7 +349,7 @@ export function validateLengthAnswer({
     }
   }
 
-  return {
+  return pending ?? {
     valid: false,
     errorCode: "WRONG_LENGTH_VALUE"
   };

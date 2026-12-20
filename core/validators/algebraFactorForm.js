@@ -1,5 +1,5 @@
 import { parseAlgebraExpression as parse, astToExactPolynomial as polynomial,
-  parseMonomialKey, createMonomialKey, checkedCoefficient } from './algebraValidator.js';
+  parseMonomialKey, createMonomialKey, checkedCoefficient, algebraFailure, unresolved } from './algebraValidator.js';
 import { factorAlgebra, factorRules, checkFactorOptions, polynomialContent,
   polynomialFactorRatio } from '../algebraFactorization.js';
 import { product } from '../algebraTransformations.js';
@@ -147,10 +147,10 @@ function extracted({ factors, numbers, numeric }, target) {
 }
 
 function completion(factors, options) {
-  let limited = false;
+  let limited;
   for (const factor of factors) {
-    const { status, steps } = factorAlgebra(factor.ast, options);
-    if (status === 'limited') limited = true;
+    const { status, steps, reason } = factorAlgebra(factor.ast, options);
+    if (status === 'limited') limited = reason;
     for (const step of steps) {
       const result = decompose(step.ast, factor.polynomial);
       if (result.count > 1 || (!unit(result.numeric) &&
@@ -159,7 +159,7 @@ function completion(factors, options) {
       }
     }
   }
-  return limited ? 'FACTORIZATION_UNDETERMINED' : null;
+  return limited ? unresolved('FACTORIZATION_UNDETERMINED', 'search-limit', limited) : null;
 }
 
 function diagnose(ast, p, options, { needsProduct, target }) {
@@ -178,29 +178,47 @@ function diagnose(ast, p, options, { needsProduct, target }) {
     }
   }
   if (options.requirePositiveNumericFactor && shape.numeric.numerator < 0n) return 'NEGATIVE_NUMERIC_FACTOR';
-  if (target && !extracted(decompose(ast, p, true), target)) return 'MISSING_COMMON_FACTOR';
+  let pending;
+  try {
+    if (target && !extracted(decompose(ast, p, true), target)) return 'MISSING_COMMON_FACTOR';
+  } catch (error) {
+    pending = factorLimit(error);
+  }
   if (shape.count < options.minNonConstantFactors || shape.count > options.maxNonConstantFactors) {
     return 'WRONG_FACTOR_COUNT';
   }
   if (options.requireLinearFactors && shape.factors.some(f => f.degree !== 1)) return 'NON_LINEAR_FACTOR';
-  return options.requireFullyFactorized ? completion(shape.factors, options.factorSearch) : null;
+  const full = options.requireFullyFactorized ? completion(shape.factors, options.factorSearch) : null;
+  return full ?? pending ?? null;
+}
+
+function factorLimit(error) {
+  if (error instanceof RangeError && error.message === 'COMMON_FACTOR_LIMIT') {
+    return unresolved('FACTORIZATION_UNDETERMINED', 'factor-selection-limit', error.message);
+  }
+  const cause = algebraFailure(error);
+  if (!cause) throw error;
+  return unresolved('FACTORIZATION_UNDETERMINED', 'exact-limit', cause);
 }
 
 export function checkFactorForm(ast, p, options) {
   let config;
   try {
     config = configure(options);
-  } catch {
-    return { valid: false, errorCode: 'INVALID_FACTORIZATION_REQUIREMENTS', indeterminate: true };
+  } catch (error) {
+    if (!(error instanceof RangeError && ['INVALID_FACTOR_OPTIONS', 'INVALID_FACTORIZATION_REQUIREMENTS'].includes(error.message))) {
+      const cause = algebraFailure(error);
+      if (cause) return unresolved('FACTORIZATION_UNDETERMINED', 'reference-limit', cause);
+    }
+    return unresolved('INVALID_FACTORIZATION_REQUIREMENTS', 'configuration');
   }
   if (!config) return null;
   let errorCode;
   try {
     errorCode = diagnose(ast, p, options, config);
   } catch (error) {
-    if (!(error instanceof RangeError)) throw error;
-    errorCode = 'FACTORIZATION_UNDETERMINED';
+    return factorLimit(error);
   }
-  if (errorCode === 'FACTORIZATION_UNDETERMINED') return { valid: false, errorCode, indeterminate: true };
+  if (errorCode?.indeterminate) return errorCode;
   return errorCode ? { valid: false, errorCode } : null;
 }

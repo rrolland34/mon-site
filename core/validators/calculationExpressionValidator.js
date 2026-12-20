@@ -1,4 +1,4 @@
-import { parseAlgebraExpression } from "./algebraValidator.js";
+import { parseAlgebraExpression, algebraFailure, unresolved, astToExactPolynomial } from "./algebraValidator.js";
 
 /**
  * Declarative rule (JSON serializable):
@@ -25,7 +25,8 @@ const failure = errorCode => ({ valid: false, errorCode });
 function parse(input) {
   if (!["string", "number"].includes(typeof input)) throw new Error("INPUT");
   const text = String(input);
-  if (!text.trim() || text.length > 4096) throw new Error("INPUT");
+  if (text.length > 4096) throw new RangeError("EXPRESSION_TOO_LONG");
+  if (!text.trim()) throw new Error("INPUT");
   return parseAlgebraExpression(text
     .replace(/\\div(?![a-zA-Z])/g, "/")
     .replace(/÷/g, "/"));
@@ -33,7 +34,7 @@ function parse(input) {
 
 // Validate every subtree, including intermediate arithmetic, before matching.
 function inspect(node, depth = 0) {
-  if (!node || depth > 128) throw new Error("DEPTH");
+  if (depth > 128) throw new RangeError("EXPRESSION_TOO_DEEP");
   const child = value => inspect(value, depth + 1);
   let value;
   switch (node.type) {
@@ -50,13 +51,13 @@ function inspect(node, depth = 0) {
     case "divide": {
       const numerator = child(node.left);
       const denominator = child(node.right);
-      if (denominator === 0) throw new Error("DIVISION_BY_ZERO");
+      if (!astToExactPolynomial(node.right).size) throw new Error("DIVISION_BY_ZERO");
       value = numerator / denominator;
       break;
     }
     default: throw new Error("UNSUPPORTED_NODE");
   }
-  if (!Number.isFinite(value)) throw new Error("NON_FINITE");
+  if (!Number.isFinite(value)) throw new RangeError("INVALID_NUMBER_RANGE");
   return value;
 }
 
@@ -75,7 +76,10 @@ function numberOnly(node) {
 
 function structure(node, options) {
   node = unwrap(node);
-  if (node.type === "number") return `number(${node.value})`;
+  if (node.type === "number") {
+    const q = astToExactPolynomial(node).get("");
+    return q ? "number(" + q.numerator + "/" + q.denominator + ")" : "number(0)";
+  }
   if (node.type === "unaryPlus" || node.type === "unaryMinus") {
     return `${node.type}(${structure(node.operand, options)})`;
   }
@@ -100,6 +104,12 @@ function structure(node, options) {
 export function validateCalculationExpression({
   userInput, patterns, equivalences = {}, allowNumberOnly = false
 } = {}) {
+  function cause(error) {
+    if (error instanceof Error && ["INPUT", "IMPLICIT_PRODUCT", "UNSUPPORTED_NODE", "NUMBER_PATTERN",
+      "CONFIGURATION"].includes(error.message)) return null;
+    return algebraFailure(error);
+  }
+  let pending;
   let references;
   try {
     if (!Array.isArray(patterns) || !patterns.length || patterns.length > 64 ||
@@ -110,12 +120,20 @@ export function validateCalculationExpression({
       throw new Error("CONFIGURATION");
     }
     references = Array.from(patterns, pattern => {
-      const ast = parse(pattern);
-      inspect(ast);
-      if (!allowNumberOnly && numberOnly(ast)) throw new Error("NUMBER_PATTERN");
-      return structure(ast, equivalences);
+      try {
+        const ast = parse(pattern);
+        inspect(ast);
+        if (!allowNumberOnly && numberOnly(ast)) throw new Error("NUMBER_PATTERN");
+        return structure(ast, equivalences);
+      } catch (error) {
+        const code = cause(error);
+        if (!code) throw error;
+        pending = unresolved("INVALID_CALCULATION_CONFIGURATION", "reference-limit", code);
+        return null;
+      }
     });
-  } catch {
+  } catch (error) {
+    cause(error);
     return failure("INVALID_CALCULATION_CONFIGURATION");
   }
   try {
@@ -124,8 +142,10 @@ export function validateCalculationExpression({
     if (!allowNumberOnly && numberOnly(ast)) return failure("EXPECTED_CALCULATION");
     return references.includes(structure(ast, equivalences))
       ? { valid: true, errorCode: null }
-      : failure("WRONG_CALCULATION_STRUCTURE");
-  } catch {
-    return failure("INVALID_CALCULATION_EXPRESSION");
+      : pending ?? failure("WRONG_CALCULATION_STRUCTURE");
+  } catch (error) {
+    const code = cause(error);
+    return code ? unresolved("INVALID_CALCULATION_EXPRESSION", "exact-limit", code)
+      : failure("INVALID_CALCULATION_EXPRESSION");
   }
 }

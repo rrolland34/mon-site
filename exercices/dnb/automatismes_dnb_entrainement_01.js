@@ -2,7 +2,7 @@ import { createQuestion } from '../../core/questionFactory.js';
 import { formatAnswer } from '../../core/answerFormatting.js';
 import { createExactRationalAnswerRule as exactRule } from '../../core/exactRationalAnswerRule.js';
 import { melangerTableau } from '../../core/tableaux.js';
-import { readProofRational, sameProofRational } from '../../core/proofRational.js';
+import { validateExactDecimal } from '../../core/exactRationalAnswerRule.js';
 import { validateIntegerPlusDecimalFraction } from '../../core/validators/decompositionValidator.js';
 import { validateFractionFormat } from '../../core/validators/fractionValidator.js';
 import { median } from '../generators/median.js';
@@ -37,13 +37,7 @@ function gcd(a, b) {
   return Math.abs(a);
 }
 
-const exactDecimal = {
-  type: 'custom',
-  validate({ userInput, validAnswers }) {
-    const value = readProofRational(String(userInput).trim(), { acceptExpression: false });
-    return { valid: validAnswers.some(answer => sameProofRational(value, readProofRational(answer))) };
-  }
-};
+const exactDecimal = { type: 'custom', validate: validateExactDecimal };
 
 function question(random, {
   id, title, subtitle, prompt, figure, answer, answerRule, correction, choices, sourceData, ...properties

@@ -9,7 +9,7 @@ import {
 } from "./validators/symbolicExactValidator.js";
 
 import {
-  normalizeMathMinus,
+  normalizeMathMinus, unavailableReference,
   parseAnswer
 } from "./answerParser.js";
 
@@ -188,6 +188,7 @@ function validateAnswer({
       equivalences: answerRule.equivalences,
       allowNumberOnly: answerRule.allowNumberOnly
     });
+    if (validation.indeterminate) return validation;
     const messages = {
       INVALID_CALCULATION_CONFIGURATION: "Aucun modèle de calcul valide n'est configuré.",
       INVALID_CALCULATION_EXPRESSION: "L’expression saisie n’est pas valide.",
@@ -204,6 +205,7 @@ function validateAnswer({
 
   if (answerRule?.type === "probability") {
     const validation = validateProbability({ userInput, validAnswers });
+    if (validation.indeterminate) return validation;
     return {
       correct: validation.valid,
       feedback: validation.valid ? "Bonne réponse !" : validation.errorCode === "INVALID_PROBABILITY"
@@ -233,6 +235,7 @@ function validateAnswer({
 
         tolerance
       });
+    if (validation.indeterminate) return validation;
 
     if (validation.valid) {
       return {
@@ -333,6 +336,7 @@ function validateAnswer({
           null,
         tolerance
       });
+    if (validation.indeterminate) return validation;
 
     let feedback = "";
 
@@ -465,6 +469,7 @@ function validateAnswer({
         tolerance
       });
 
+    if (validation.indeterminate) return validation;
     let feedback = "";
 
     switch (validation.errorCode) {
@@ -565,6 +570,11 @@ function validateAnswer({
     let feedback = "";
 
 
+    if (validation.referenceDiagnostic ||
+        (validation.indeterminate && !["FACTORIZATION_UNDETERMINED", "INVALID_FACTORIZATION_REQUIREMENTS"].includes(validation.errorCode))) {
+      return { ...validation, feedback: "", showCorrectAnswer: false };
+    }
+
     switch (
       validation.errorCode
     ) {
@@ -628,10 +638,9 @@ function validateAnswer({
     }[validation.errorCode];
     if (factorHint) {
       return {
-        correct: false, errorCode: validation.errorCode, showCorrectAnswer: false,
+        ...validation, correct: false, showCorrectAnswer: false,
         feedback: "L’expression est correcte. " + factorHint,
-        facts: { equivalent: true, requiredForm: validation.indeterminate ? "indeterminate" : "incorrect" },
-        ...(validation.indeterminate ? { indeterminate: true } : {})
+        facts: { equivalent: true, requiredForm: validation.indeterminate ? "indeterminate" : "incorrect" }
       };
     }
 
@@ -733,6 +742,7 @@ function validateAnswer({
 
         tolerance
       });
+    if (validation.indeterminate) return validation;
 
     let feedback = "";
 
@@ -971,6 +981,7 @@ function validateAnswer({
         userInput,
         validAnswers
       });
+    if (validation.indeterminate) return validation;
 
     return {
       correct:
@@ -1133,6 +1144,7 @@ function validateAnswer({
           ?? true
       });
 
+    if (validation.indeterminate) return validation;
     let feedback = "";
 
     if (
@@ -1230,6 +1242,7 @@ function validateAnswer({
           answerRule.expectedValue
       });
 
+    if (validation.indeterminate) return validation;
     let feedback = "";
 
     if (
@@ -1276,6 +1289,7 @@ function validateAnswer({
   const userAnswer =
     parseAnswer(userInput);
 
+  if (userAnswer.indeterminate) return userAnswer;
   if (!userAnswer.valid) {
     return {
       correct: false,
@@ -1335,12 +1349,15 @@ function validateAnswer({
   }
 
   let matchingAnswerFound = false;
+  let unavailable;
+  let wrongUnit = false;
 
   for (const validAnswer of validAnswers) {
     const parsedValidAnswer =
       parseAnswer(validAnswer);
 
     if (!parsedValidAnswer.valid) {
+      unavailable = unavailableReference(parsedValidAnswer);
       continue;
     }
 
@@ -1371,16 +1388,13 @@ function validateAnswer({
       break;
     }
 
-    if (sameValue && !sameUnit) {
-      return {
-        correct: false,
-        feedback:
-          "Bonne valeur mais mauvaise unité",
-        showCorrectAnswer: true
-      };
-    }
+    if (sameValue && !sameUnit) wrongUnit = true;
   }
 
+  if (!matchingAnswerFound && unavailable) return unavailable;
+  if (!matchingAnswerFound && wrongUnit) {
+    return { correct: false, feedback: "Bonne valeur mais mauvaise unité", showCorrectAnswer: true };
+  }
   if (matchingAnswerFound) {
     if (
       answerRule?.type ===

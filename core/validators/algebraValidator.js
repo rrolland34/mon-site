@@ -5,6 +5,24 @@ import { normalizeMathMinus } from "../answerParser.js";
 import { checkFactorForm } from "./algebraFactorForm.js";
 import { inspectAlgebraForm } from "./algebraForm.js";
 
+export function unresolved(errorCode, kind, code = errorCode) {
+  return { valid: false, indeterminate: true, errorCode, diagnostic: { kind, code } };
+}
+
+const limitsReached = new Set(["EXPRESSION_TOO_LONG", "TOO_MANY_TOKENS", "EXPRESSION_TOO_DEEP",
+  "INVALID_NUMBER_RANGE", "INEXACT_NUMBER_INPUT", "COEFFICIENT_LIMIT", "EXPONENT_LIMIT",
+  "MONOMIAL_LIMIT", "POLYNOMIAL_WORK_LIMIT", "RATIONAL_WORK_LIMIT"]);
+const rejected = new Set(["INVALID_NUMBER", "INVALID_CHARACTER", "UNEXPECTED_TOKEN", "UNEXPECTED_END",
+  "MISSING_CLOSING_PARENTHESIS", "EXPECTED_VALUE", "EMPTY_ALGEBRA_EXPRESSION",
+  "NON_CONSTANT_EXPONENT", "INVALID_POLYNOMIAL_EXPONENT", "ZERO_TO_ZERO",
+  "DIVISION_BY_ZERO", "NON_CONSTANT_DENOMINATOR"]);
+
+export function algebraFailure(error) {
+  if (error instanceof RangeError && limitsReached.has(error.message)) return error.message;
+  if (error instanceof Error && rejected.has(error.message)) return null;
+  throw error;
+}
+
 // Plafonds techniques par expression (voir docs/moteur-algebrique.md).
 const limits = Object.freeze({
   length: 4096, tokens: 2048, depth: 128, exponent: 128,
@@ -98,7 +116,7 @@ function tokenizeAlgebra(
       const lexeme = expression.slice(start, index);
       const decimal = decimalFromLexeme(lexeme);
       const value = Number(decimal);
-      guard(Number.isFinite(value) && (value !== 0 || !/[1-9]/.test(decimal)), "INVALID_NUMBER");
+      guard(Number.isFinite(value) && (value !== 0 || !/[1-9]/.test(decimal)), "INVALID_NUMBER_RANGE");
       tokens.push({ type: "number", value, lexeme });
       continue;
     }
@@ -2447,6 +2465,9 @@ export function validateAlgebra({
   requireIrreducibleCoefficients = false,
   ...factorOptions
 }) {
+  if ([requireDeveloped, requireReduced, requireIrreducibleCoefficients].some(flag => typeof flag !== "boolean")) {
+    return unresolved("INVALID_ALGEBRA_REQUIREMENTS", "configuration");
+  }
   let userAst;
   let userPolynomial;
   const keys = form === "reduced" || form === "developedAndReduced" ? new WeakMap() : null;
@@ -2461,209 +2482,77 @@ export function validateAlgebra({
       );
     userPolynomial = convertPolynomial(userAst, keys, formData);
 
-  } catch (
-    error
-  ) {
-    return {
-      valid:
-        false,
-
-      errorCode:
-        "INVALID_ALGEBRA_EXPRESSION"
-    };
+  } catch (error) {
+    const cause = algebraFailure(error);
+    const errorCode = "INVALID_ALGEBRA_EXPRESSION";
+    return cause ? unresolved(errorCode, "exact-limit", cause) : { valid: false, errorCode };
   }
 
-
-  const referenceExpressions =
-    Array.isArray(
-      validAnswers
-    )
-      ? validAnswers
-      : [
-          validAnswers
-        ];
-
-
-  let equivalent =
-    false;
-
-
-  for (
-    const referenceExpression
-    of referenceExpressions
-  ) {
-    try {
-      const referenceAst =
-        parseAlgebraExpression(
-          referenceExpression
-        );
-
-
-      if (
-        arePolynomialsEqual(userPolynomial, astToExactPolynomial(referenceAst))
-      ) {
-        equivalent =
-          true;
-
-        break;
-      }
-
-    } catch (
-      error
-    ) {
+  const references = Array.isArray(validAnswers) ? validAnswers : [validAnswers];
+  let pending = references.length ? null : unresolved("MISSING_VALID_ANSWERS", "configuration");
+  let equivalent = false;
+  for (const reference of references) {
+    if (!["string", "number"].includes(typeof reference)) {
+      pending ??= unresolved("INVALID_REFERENCE", "reference-invalid");
       continue;
     }
-  }
-
-
-  if (
-    !equivalent
-  ) {
-    return {
-      valid:
-        false,
-
-      errorCode:
-        "WRONG_ALGEBRA_VALUE"
-    };
-  }
-
-
-  switch (
-    form
-  ) {
-    case "equivalent":
-      break;
-
-
-    case "developed":
-      if (
-        !isAlgebraDeveloped(
-          userAst
-        )
-      ) {
-        return {
-          valid:
-            false,
-
-          errorCode:
-            "NOT_DEVELOPED"
-        };
+    try {
+      if (arePolynomialsEqual(userPolynomial, astToExactPolynomial(parseAlgebraExpression(reference)))) {
+        equivalent = true;
+        break;
       }
-
-      break;
-
-
-    case "reduced":
-      if (
-        !checkReduction(userAst, keys)
-      ) {
-        return {
-          valid:
-            false,
-
-          errorCode:
-            "NOT_REDUCED"
-        };
-      }
-
-      break;
-
-
-    case "developedAndReduced":
-      if (
-        !isAlgebraDeveloped(
-          userAst
-        )
-      ) {
-        return {
-          valid:
-            false,
-
-          errorCode:
-            "NOT_DEVELOPED"
-        };
-      }
-
-
-      if (
-        !checkReduction(userAst, keys)
-      ) {
-        return {
-          valid:
-            false,
-
-          errorCode:
-            "NOT_REDUCED"
-        };
-      }
-
-      break;
-
-
-    case "factorized":
-      if (
-        !isAlgebraFactorized(
-          userAst
-        )
-      ) {
-        return {
-          valid:
-            false,
-
-          errorCode:
-            "NOT_FACTORIZED"
-        };
-      }
-
-      break;
-
-
-    case "fullyFactorized":
-      if (
-        !isAlgebraFullyFactorized(
-          userAst
-        )
-      ) {
-        return {
-          valid:
-            false,
-
-          errorCode:
-            "NOT_FULLY_FACTORIZED"
-        };
-      }
-
-      break;
-
-
-    default:
-      return {
-        valid:
-          false,
-
-        errorCode:
-          "UNKNOWN_ALGEBRA_FORM"
-      };
-  }
-
-  const failure = checkFactorForm(userAst, userPolynomial, factorOptions);
-  if (failure) return failure;
-
-  if (formData) {
-    const shape = inspectAlgebraForm(userAst, formData);
-    if (requireDeveloped && !shape.developed) return { valid: false, errorCode: "NOT_DEVELOPED" };
-    if (requireReduced && !shape.reduced) return { valid: false, errorCode: "NOT_REDUCED" };
-    if (requireIrreducibleCoefficients && !shape.irreducible) {
-      return { valid: false, errorCode: "NOT_IRREDUCIBLE_COEFFICIENTS" };
+    } catch (error) {
+      const cause = algebraFailure(error);
+      if (cause) pending = unresolved("REFERENCE_UNAVAILABLE", "reference-limit", cause);
+      else pending ??= unresolved("INVALID_REFERENCE", "reference-invalid", error.message);
     }
   }
+  if (!equivalent && !pending) return { valid: false, errorCode: "WRONG_ALGEBRA_VALUE" };
 
-  return {
-    valid:
-      true,
+  const failure = checkForm();
+  if (equivalent) {
+    if (failure?.indeterminate) return { ...failure, facts: { equivalent: true, requiredForm: "indeterminate" } };
+    return failure ?? { valid: true, errorCode: null };
+  }
+  if (failure && !failure.indeterminate) {
+    return { ...failure, facts: { equivalent: "indeterminate", requiredForm: "incorrect" },
+      referenceDiagnostic: pending.diagnostic };
+  }
+  return pending;
 
-    errorCode:
-      null
-  };
+  function checkForm() {
+    switch (form) {
+      case "equivalent": break;
+      case "developed":
+      case "developedAndReduced":
+        if (!isAlgebraDeveloped(userAst)) return { valid: false, errorCode: "NOT_DEVELOPED" };
+        if (form === "developed") break;
+        // La forme combinée exige ensuite la réduction.
+      case "reduced":
+        if (!checkReduction(userAst, keys)) return { valid: false, errorCode: "NOT_REDUCED" };
+        break;
+      case "factorized":
+        if (!isAlgebraFactorized(userAst)) return { valid: false, errorCode: "NOT_FACTORIZED" };
+        break;
+      case "fullyFactorized":
+        if (!isAlgebraFullyFactorized(userAst)) return { valid: false, errorCode: "NOT_FULLY_FACTORIZED" };
+        break;
+      default:
+        return unresolved("UNKNOWN_ALGEBRA_FORM", "configuration");
+    }
+
+    const failure = checkFactorForm(userAst, userPolynomial, factorOptions);
+    if (failure && !failure.indeterminate) return failure;
+
+    if (formData) {
+      const shape = inspectAlgebraForm(userAst, formData);
+      if (requireDeveloped && !shape.developed) return { valid: false, errorCode: "NOT_DEVELOPED" };
+      if (requireReduced && !shape.reduced) return { valid: false, errorCode: "NOT_REDUCED" };
+      if (requireIrreducibleCoefficients && !shape.irreducible) {
+        return { valid: false, errorCode: "NOT_IRREDUCIBLE_COEFFICIENTS" };
+      }
+    }
+
+    return failure;
+  }
 }
