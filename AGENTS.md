@@ -114,6 +114,19 @@ en MathJax avec `\boxed{S=...}`. Cette convention vaut pour l’ensemble vide, u
 plusieurs solutions, rationnelles ou irrationnelles exactes, en correction
 détaillée ou concise, progressive, statique et imprimée.
 
+### 3.4. Stratégies de factorisation
+
+Arrêter la correction à la forme demandée et encadrer uniquement ce résultat.
+Une méthode de référence ne restreint pas les réponses acceptées. Distinguer une
+méthode préférée d’une méthode imposée. En cas de recherche interrompue, ne pas
+conclure à la complétude.
+
+En correction détaillée, rendre visibles le facteur commun et ses quotients,
+y compris le facteur 1 utile. Expliciter les changements de signe et conserver
+les étapes décisives en style concis. Présenter les rappels hors du calcul.
+Limiter le surlignage au facteur commun, parenthèses comprises, et éventuellement
+au signe de multiplication associé. Désactiver la couleur conserve le calcul.
+
 ## 4. Génération des exercices
 
 - Préserver les graines aléatoires reproductibles.

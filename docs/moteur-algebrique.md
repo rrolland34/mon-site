@@ -845,3 +845,123 @@ les recherches limitées, l'extension locale et 64 graines indépendantes.
 Pour 2F.3, utiliser les étapes vérifiées et leur zone de travail pour préparer
 les corrections, sans imposer leur chemin au validateur. Conserver les
 branches alternatives et signaler les limites sans affirmer l'irréductibilité.
+
+## 2F.3 — Stratégies de calcul
+
+Le point d'entrée de `core/algebraStrategies.js` accepte une chaîne ou un AST.
+Exemple d'utilisation hors catalogue, avec la présentation de
+`exercices/algebraPresentation.js` importée séparément.
+
+```js
+const result = planAlgebra('(4x-3)(2x+1)-(4x-3)²', {
+  goal: 'factor',
+  preferred: 'common-expression',
+  requirements: { requireFullyFactorized: true }
+});
+if (result.status === 'found') {
+  const view = algebraPresentation(result.steps, {
+    label: 'D', correctionStyle: 'detailed', factorHighlightMode: 'factor-only'
+  });
+}
+```
+
+### Objectifs et choix de méthode
+
+- `factor` (défaut) cherche une transformation menant à un produit visible.
+  Le premier résultat satisfaisant suffit. `requirements` reprend les exigences
+  de 2F.2, notamment `requiredCommonFactor` signé, `requireMaximalNumericFactor`,
+  `requireMaximalLiteralFactor`, `requireLinearFactors`, `requireFullyFactorized`
+  et les bornes du nombre de facteurs. `requireReduced` demande en plus la
+  forme réduite de 2E.3. Les quotients de référence sont normalement réduits
+  même si le correcteur accepte d'autres formes. Un monôme demandé peut être
+  un diviseur strict du contenu avec quotient numérique entier.
+- `simplify` et `develop` ont ici la même cible polynomiale développée et
+  réduite, à coefficients irréductibles. Par défaut ils emploient directement
+  `transformAlgebra` avec `method` égal à `auto` ou `distribute`. Choisir
+  `preferred: 'factor'` pour essayer d'abord la factorisation intermédiaire,
+  ou `required: 'factor'` pour exclure le repli direct. `direct` sélectionne
+  le développement seul. Les exigences de produit concernent uniquement
+  la cible factorisée.
+- `rules` est le registre autorisé de 2F.1, également utilisé par le contrôle
+  de complétude. Un identifiant de règle ou une variante du contenu
+  (`numeric`, `literal`, `combined`) dans `required` filtre la première
+  factorisation. `preferred` réordonne les candidats. Une réduction préalable
+  reste possible. L'ordre usuel favorise le facteur apparent, les identités
+  puis le contenu combiné. Les rapports entiers évitent des fractions inutiles.
+  La méthode ne fait pas partie des exigences du validateur de réponses.
+
+### Composition et limites
+
+Chaque nœud de recherche est un AST. La recherche en profondeur considère
+les sommes, leurs sous-sommes syntaxiques, les facteurs d'un produit et les
+bases des puissances. `algebraFocus` réinsère les résultats locaux. Les
+variantes de regroupement de 2F.1 sont activées par `alternatives` pour le
+planificateur uniquement. Elles permettent notamment d'isoler un produit
+au milieu d'une somme. Les sources et rapports exacts donnent les égalités
+auxiliaires. La réduction des quotients utilise le polynôme rationnel exact.
+Le passage éventuel au développement est terminal. Les cycles sont détectés
+sur la structure des AST. `verifyAlgebraSteps` recontrôle toute chaîne retenue.
+
+`found` fournit `steps` et `route` (identifiants des factorisations).
+`none` indique l'absence de chemin dans cette exploration, sans preuve
+d'irréductibilité générale. `limited` expose `reason` et préserve notamment
+les diagnostics indéterminés de 2F.2. Les deux derniers statuts ne livrent
+aucune correction. Limites par défaut et plafonds respectifs en nombre
+d'états `maxStates` 64/256, en lignes mathématiques `maxSteps` 32/32,
+en travail par appel `maxWork` 512/2048 et en résultats locaux `maxResults`
+16/32. Le nombre de sites explorés est borné à quatre fois `maxStates`.
+La complétude est celle du contrôle 2F.2 sur les facteurs restants avec le
+registre choisi. Les regroupements ne parcourent pas toutes les partitions
+possibles. Aucun calcul de racines générales ni recherche exhaustive de
+diviseurs composés.
+
+Pour ajouter une technique, passer une règle locale `{id, recognize, build}`
+au registre. Vérifier ses préconditions sur chaque sous-expression et appeler
+`spend()` dans les boucles coûteuses. Un résultat ordinaire constitue une
+étape essentielle. Les témoins `factor` et `quotient` permettent de détailler
+une extraction. Le champ facultatif `identity` des règles d'identité indique
+la formule de 2E.4 à inverser. Un assistant de saisie libre pourra demander
+plusieurs plans indépendants pour un même AST et comparer leurs routes,
+sans changer l'évaluation ni consommer de tirage.
+
+### Présentation
+
+Les lignes conservent l'AST, le chemin des changements, les produits à
+marquer, les notes et le caractère essentiel de l'étape. Le style `concise`
+filtre les détails du style `detailed` par défaut. La lettre `label` vaut A
+par défaut et peut être vide. Son espace est réservé par un fantôme MathJax.
+Le cadre est un contour CSS du groupe MathJax final, ce qui autorise le
+repli entre facteurs sur téléphone. Les étapes progressives et la correction
+statique proviennent des mêmes blocs. Les anciens appels sans stratégie
+conservent leurs conventions.
+
+Avec `highlightTransformations` actif par défaut, `factor-and-operator`
+colore le facteur et la multiplication, `factor-only` s'arrête au facteur.
+La valeur false désactive les deux marquages. Les classes reprennent les
+couleurs écran et impression du site. `showIdentityFormula` reste actif
+par défaut. `showDistributivityFormula` est désactivé par défaut pour
+éviter un rappel systématique. Il adapte le signe aux deux quotients.
+Les rappels distincts précèdent le calcul.
+
+Les exemples techniques restent dans `tests/fixtures/algebraStrategies.mjs`.
+Exécuter `node --test tests/algebraStrategies.test.mjs` puis, avec Playwright
+et Chrome configurés comme pour 2E.4, `node --test tests/algebraTransformationsBrowser.test.mjs`.
+Le dossier facultatif `ALGEBRA_OUTPUT` doit être local et hors synchronisation.
+
+### Reconnaissance détaillée et lecture mobile
+
+La fonction `identityTerms` de 2E.4 est utilisée dans les deux sens.
+À partir des bases reconnues, l'étape facultative `recognize-identity`
+reconstruit les carrés et le double produit avant l'application de la règle.
+La comparaison structurelle conserve les multiplications explicites et
+ignore les parenthèses de groupement ainsi que l'association des produits.
+Les bases colorées ont des références propres pour éviter de marquer un
+autre facteur issu de la même identité. La vérification exacte porte sur
+la chaîne entière, même si le style concis masque cette étape.
+Le rappel de formule reste indépendant du marquage des opérandes.
+
+À 480 px et moins, le retour de correction des stratégies utilise la largeur
+de la fenêtre moins 20 px. Le corps de base des calculs varie entre 20 et
+25 px. Les petits binômes et les paires de termes courts restent groupés.
+La règle de largeur et de taille est réservée à l'écran. Le cadre final et
+la mesure des scènes progressives restent ceux du lot initial.

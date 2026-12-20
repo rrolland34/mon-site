@@ -84,22 +84,26 @@ function calculated(n, decimals) {
   return withLiteral(coefficient(value, decimals), key);
 }
 
+export function identityTerms(formula, a, b) {
+  const operands = [a,b];
+  if (formula === 'conjugates') return {formula, products:[square(a),minus(square(b))], operands};
+  const middle = product(product(parse('2'),a),b);
+  return {formula, products:[square(a),formula === 'difference' ? minus(middle) : middle,square(b)], operands};
+}
+
 function identity(n, left, right) {
   if (left.length !== 2) return;
   const [a, b] = left;
   const magnitude = negative(b) ? b.operand : b;
   if (n.type === 'power') {
-    const middle = product(product(parse('2'), a), magnitude);
-    return { formula: negative(b) ? 'difference' : 'sum',
-      products: [square(a), negative(b) ? minus(middle) : middle, square(magnitude)],
-      operands: [a, magnitude] };
+    return identityTerms(negative(b) ? 'difference' : 'sum', a, magnitude);
   }
   if (right.length !== 2) return;
   for (const [u, v] of [[a, b], [b, a]]) {
     for (const [s, t] of [right, right.slice().reverse()]) {
       if (structure(u) === structure(s) && structure(negative(v) ? v.operand : minus(v)) === structure(t)) {
         const w = negative(v) ? v.operand : v;
-        return { formula: 'conjugates', products: [square(u), minus(square(w))], operands: [u, w] };
+        return identityTerms('conjugates', u, w);
       }
     }
   }

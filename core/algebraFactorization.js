@@ -56,6 +56,17 @@ function* extractions(p) {
   if (literal && !one(numeric)) yield { kind: 'combined', numeric, powers };
 }
 
+// Une consigne peut demander un diviseur strict du contenu, signe compris.
+function requestedContent(p, requested) {
+  if (!requested || requested.size !== 1) return;
+  const [[key,numeric]] = requested;
+  const powers = powersOf(key), common = content(p);
+  if (!numeric.numerator || (!key && (one(numeric) || numeric.numerator === -numeric.denominator)) ||
+      Object.keys(powers).some(name => (common.powers[name] ?? 0) < powers[name]) ||
+      divide(common.numeric,numeric).denominator !== 1n) return;
+  return {numeric,powers,kind:!key ? 'numeric' : one(numeric) ? 'literal' : 'combined'};
+}
+
 function extract(p, { numeric, powers }) {
   const terms = [];
   for (const [key, value] of p) {
@@ -117,7 +128,7 @@ function binomial({ A, B }, op) {
 
 function squareRule(id, op) {
   return {
-    id,
+    id, identity: op === 'add' ? 'sum' : 'difference',
     *recognize({ terms }) {
       if (terms.length !== 3) return;
       const roots = terms.map(root);
@@ -181,24 +192,35 @@ function* commonCuts(nodes, spend) {
   const rows = nodes.map(n => [...cuts(n, spend)]);
   if (rows.some(row => !row.length)) return;
   for (const first of rows[0]) {
-    const ratios = [q(1n)], rests = [first.rest];
+    const ratios = [q(1n)], rests = [first.rest], sources = [first.factor];
     for (const row of rows.slice(1)) {
       for (const cut of row) {
         spend();
         const k = ratio(cut.p, first.p);
         if (!k) continue;
         ratios.push(k);
+        sources.push(cut.factor);
         rests.push(one(k) ? cut.rest : cut.rest.lexeme === '1' ? scalar(k) : times(scalar(k), cut.rest));
         break;
       }
     }
-    if (rests.length === nodes.length) yield { factor: first.factor, ratios, rests };
+    if (rests.length === nodes.length) yield { factor: first.factor, ratios, rests, sources };
   }
 }
 
-function* composed({ target, terms, spend }) {
+function* composed({ target, terms, spend, alternatives }) {
   if (terms.length < 2) return;
-  for (const groups of groupings(target, terms)) {
+  function* arrangements() {
+    yield* groupings(target, terms);
+    if (!alternatives) return;
+    for (let i = 1; i < terms.length; i++) {
+      spend();
+      const others = terms.filter((_, j) => i !== j);
+      yield [terms[i], ...others];
+      if (terms.length > 2) yield [terms[i], sum(others)];
+    }
+  }
+  for (const groups of arrangements()) {
     for (const match of commonCuts(groups, spend)) {
       const quotient = sum(match.rests);
       const base = { ...match, groups, quotient };
@@ -216,11 +238,13 @@ function* composed({ target, terms, spend }) {
 const buildProduct = ({ factor, quotient }) => times(factor, quotient);
 
 export const factorRules = Object.freeze([
-  { id: 'content', *recognize({ target, p }) {
+  { id: 'content', *recognize({ target, p, requested }) {
     if (p.size < 2 || !additive(unwrap(target))) return;
+    const chosen = requestedContent(p,requested);
+    if (chosen) yield { ...chosen, ...extract(p,chosen) };
     for (const spec of extractions(p)) yield { ...spec, ...extract(p, spec) };
   }, build: buildProduct },
-  { id: 'difference-of-squares', recognize: differences,
+  { id: 'difference-of-squares', identity: 'conjugates', recognize: differences,
     build: match => times(binomial(match, 'subtract'), binomial(match, 'add')) },
   squareRule('square-of-sum', 'add'),
   squareRule('square-of-difference', 'subtract'),
@@ -248,7 +272,8 @@ export function factorAlgebra(input, options = {}) {
     const p = polynomial(target);
     if (!nonconstant(p)) return { status: 'none', steps };
     const seen = new Set([structure(target)]);
-    const context = { target, p, terms: signedAlgebraTerms(target), spend, domain: 'Q' };
+    const context = { target, p, terms: signedAlgebraTerms(target), spend, domain: 'Q',
+      alternatives: options.alternatives === true, requested: options.requested };
     for (const rule of rules) {
       spend();
       for (const match of rule.recognize(context)) {
