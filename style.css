@@ -368,6 +368,19 @@ button {
   margin: 0.5em 0;
 }
 
+:is(.flash-reader, .exercise-reader) .evaluation-neutral {
+  background: #e8f3ff;
+  color: #183d61;
+  border-radius: .4em;
+  padding: .5em;
+  font-size: clamp(1rem, 4vw, 1.4rem);
+  line-height: 1.45;
+}
+
+:is(.flash-reader, .exercise-reader) #feedback:has(.evaluation-neutral) .answer-feedback-expected {
+  font-size: clamp(1rem, 4.5vw, 1.5rem);
+}
+
 .feedback {
   margin-top: 15px;
   font-size: 1.8em;

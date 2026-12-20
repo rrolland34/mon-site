@@ -120,7 +120,9 @@ test("Nouvelle série revient aux réglages et efface l’ancienne session sans 
   app.generator.onGenerate(app.series);
   app.page.onStart();
   vm.runInContext('tableauSelectionne = exercice.questions; inCorrectionMode = true; correctionStep = "final"; awaitingNextQuestion = true;', app.context);
+  vm.runInContext("sessionEntries.push({status:'indeterminate'}); score = answeredCount = 1", app.context);
   app.action("Nouvelle série");
+  assert.equal(vm.runInContext("sessionEntries.length + score + answeredCount", app.context), 0);
   assert.equal(app.draws, 1);
   assert.equal(app.sessions.length, 1);
   assert.equal(vm.runInContext("tableauSelectionne.length", app.context), 0);

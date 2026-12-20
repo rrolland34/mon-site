@@ -453,7 +453,8 @@ export function displayCorrectionAnswer(correction, { answerOnly = false, answer
 // Only the recorded correct option changes when a correction is revealed or hidden.
 export function setCorrectionChoiceHighlight(correction, visible) {
   if (!Array.isArray(correction.qcmAnswersOrder)) return;
-  const correct = correction.correctQCMAnswer ?? correction.correctAnswer;
+  const correct = correction.correctQCMAnswer;
+  if (correct == null) return;
   const index = correction.qcmAnswersOrder.findIndex(answer => String(answer) === String(correct));
   const button = document.querySelectorAll("#qcm-buttons button")[index];
   if (!button) return;

@@ -75,12 +75,31 @@ window.mathJaxProbe = {
     answerMode = mode;
     presentationMode = presentation;
     userAnswers = [];
+    sessionEntries = [];
+    score = answeredCount = 0;
     mixedModeDistribution = exercise.questions.map((_, i) => (seed + i) % 2 ? "qcm" : "direct");
     tableauSelectionne = exercise.questions.map(q => ({
       ...q, time: 120, ...(q.possible_answers ? { qcmAnswersOrder: [...q.possible_answers] } : {})
     }));
     selectedQuestionCount = tableauSelectionne.length;
     document.querySelector(".main-content").hidden = false;
+  },
+  begin() {
+    currentQuestionIndex = 0;
+    awaitingNextQuestion = false;
+    displayQuestion();
+    stopTimer();
+  },
+  submit(value) {
+    document.getElementById("user-answer").value = value;
+    checkAnswer();
+    checkAnswer();
+    return { entries: sessionEntries, answeredCount, score };
+  },
+  advance() {
+    awaitingNextQuestion = false;
+    nextQuestion();
+    stopTimer();
   },
   show(index) {
     currentQuestionIndex = answeredCount = index;

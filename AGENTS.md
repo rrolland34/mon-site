@@ -362,6 +362,27 @@ personnalisées.
 - Appliquer ces contrôles aux nouveaux générateurs et aux générateurs lors des
   interventions qui touchent leur espace de tirage ou leurs performances.
 
+### 4.11. Évaluation et neutralisation
+
+Évaluer une seule fois la soumission et transmettre le résultat initial à la
+rétroaction, aux corrections, à l’historique et au bilan. Distinguer l’état de
+soumission, le déclencheur, le verdict et la contribution. Le statut canonique
+est « correct », « incorrect » ou « indeterminate ». Conserver les diagnostics
+structurés et les faits démontrés, sans les déduire du texte affiché.
+
+Une incapacité technique à conclure ne pénalise jamais l’élève. Pour des
+conditions cumulatives, une erreur certaine suffit à conclure à l’échec.
+Sinon, une condition indéterminée neutralise la question entière. Conserver les
+résultats individuels. Identifier indépendamment la référence QCM sans repli
+positionnel. Signaler les incidents inattendus pour la maintenance.
+
+Chaque question contribue au plus une fois. Retirer les indéterminations du
+dénominateur historique sans modifier la progression ni le traitement des
+absences. Annoncer leur nombre et afficher « Score non calculable » si le
+dénominateur est nul. Réinitialiser la session à chaque redémarrage. Conserver
+les données personnelles en mémoire uniquement, hors des exports. Voir
+[le contrat du lecteur](docs/evaluation-resultats.md).
+
 ## 5. Modes de fonctionnement
 
 Le site utilise notamment :

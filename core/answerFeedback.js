@@ -9,6 +9,7 @@ import { formatAnswer } from "./answerFormatting.js";
 import { correctionHtml, CORRECTION_RED_CSS } from './correctionColors.js';
 
 export function displayAnswerFeedback({
+  result,
   isCorrect,
   isNotAnswered,
   correctAnswer,
@@ -90,12 +91,27 @@ export function displayAnswerFeedback({
             )
           );
 
-  if (isCorrect) {
+  if (result?.status === "indeterminate") {
+    const equivalent = result.facts?.equivalent && result.facts.requiredForm === "indeterminate";
+    const message = equivalent
+      ? "Ton expression est mathématiquement équivalente. La forme demandée n’a pas pu être vérifiée. Ta réponse ne sera pas comptabilisée dans ton score."
+      : "Ta réponse n'a pas pu être évaluée. Elle ne sera pas comptabilisée dans ton score.";
+    const text = phrase => phrase.split(" ").map(word => "\\(\\text{" + word + "}\\)").join(" ");
+    const explanation = text(message);
+    const reference = isNumericAnswer ? "\\(" + formatAnswer(normalizedCorrectAnswer, "math") + "\\)" : formattedCorrectAnswer;
+    feedbackElement.style.color = "inherit";
+    feedbackElement.innerHTML = '<div class="evaluation-neutral">' +
+      '<strong>Réponse non évaluée.</strong><div>' + explanation + '</div></div>' +
+      (!statusOnly && answerMode === "direct" && displayAnswer != null &&
+       result.diagnostic?.kind !== "configuration" ? '<div class="answer-feedback-expected">' +
+         text("Réponse de référence") + '<div>' + reference + '</div></div>' : "");
+    if (answerMode === "qcm" && highlightQCM && correctQCMAnswer != null) highlightCorrectQCMButton(correctQCMAnswer);
+    return;
+  }
+
+  if (result ? result.status === "correct" : isCorrect) {
     if (answerMode === "qcm" && highlightQCM) {
-      highlightCorrectQCMButton(
-        correctQCMAnswer ??
-        correctAnswer
-      );
+      if (correctQCMAnswer != null) highlightCorrectQCMButton(correctQCMAnswer);
     }
 
     feedbackElement.textContent =
@@ -142,10 +158,7 @@ export function displayAnswerFeedback({
   }
 
   if (answerMode === "qcm" && highlightQCM) {
-    highlightCorrectQCMButton(
-      correctQCMAnswer ??
-      correctAnswer
-    );
+    if (correctQCMAnswer != null) highlightCorrectQCMButton(correctQCMAnswer);
   }
 
   feedbackElement.style.color = CORRECTION_RED_CSS;

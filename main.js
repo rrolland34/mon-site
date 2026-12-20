@@ -1,3 +1,4 @@
+import { invoiceResponseCorrection } from "./exercices/spreadsheetPresentation.js";
 import {renderFlashMath} from "./core/flashMath.js";
 import { initializeDnbGenerator } from "./core/dnbGeneratorUI.js";
 import { createScratchProgressiveAdapter, getScratchCorrection } from "./core/scratch/scratchProgressiveAdapter.js";
@@ -12,8 +13,7 @@ import { setModeButtonsDisabled } from "./core/modes.js";
 import { loadExercise }
   from "./core/exerciseLoader.js";
 
-import { checkAnswerSmart }
-  from "./core/correcteur.js";
+import { recordEvaluation } from "./core/sessionScore.js";
 
 import {
   hideTimer,
@@ -169,6 +169,7 @@ let tableauSelectionne = [];
 let currentQuestionIndex = 0;
 let currentCorrectionIndex = 0;
 let score = 0;
+let sessionEntries = [];
 let answeredCount = 0;
 let selectedQuestionCount = 5;
 let selectedTime = 30;
@@ -203,7 +204,7 @@ function setResponseLocked(locked) {
     submitButton: document.getElementById("submit")
   });
 }
-let showCorrectAnswer = true;
+
 let progressiveCorrectionPlayer = null;
 let disposeQuestionInteraction = null;
 
@@ -220,14 +221,14 @@ function handleQCMSelection(answer) {
   selectedQCMAnswer = answer;
 }
 
-function handleTimeUp() {
+function handleTimeUp(trigger = "timeout") {
   if (presentationMode === "slideshow") {
-    saveUnansweredQuestion();
+    saveUnansweredQuestion(trigger);
     nextQuestion();
     return;
   }
 
-  checkAnswer();
+  submitAnswer(trigger);
 }
 
 function openCorrectionOverlay() {
@@ -435,7 +436,7 @@ function displayQuestion() {
   }
 }
 
-function saveUnansweredQuestion() {
+function saveUnansweredQuestion(trigger = "skip") {
   const currentQuestion =
     tableauSelectionne?.[currentQuestionIndex];
 
@@ -491,7 +492,11 @@ function saveUnansweredQuestion() {
         })
       : correctAnswer;
 
+  const entry = recordEvaluation(sessionEntries, answeredCount, {
+    submission: trigger === "skip" ? "skipped" : "absent", rawAnswer: null, userAnswer: null
+  }, trigger, currentQuestionAnswerMode);
   userAnswers.push({
+    ...entry,
     question:
       currentQuestion.question,
     ...(currentQuestion.correctionMode !== undefined ? { correctionMode: currentQuestion.correctionMode } : {}),
@@ -547,6 +552,10 @@ function saveUnansweredQuestion() {
 }
 
 function checkAnswer() {
+  submitAnswer("submit");
+}
+
+function submitAnswer(trigger) {
   if (responseLocked || awaitingNextQuestion || !tableauSelectionne[currentQuestionIndex]) {
     return;
   }
@@ -559,19 +568,18 @@ function checkAnswer() {
   const currentQuestion =
     tableauSelectionne[currentQuestionIndex];
 
-  const {
-    userAnswer,
-    isCorrect,
-    correctAnswer
-  } = evaluateCurrentAnswer({
-    question: currentQuestion,
-    answerMode:
-      currentQuestionAnswerMode,
-    selectedQCMAnswer,
-    selectedCartesianPoint
+  const evaluation = evaluateCurrentAnswer({
+    question: currentQuestion, answerMode: currentQuestionAnswerMode,
+    selectedQCMAnswer, selectedCartesianPoint
   });
+  const { userAnswer, isCorrect, correctAnswer, result, submission } = evaluation;
+  const entry = recordEvaluation(sessionEntries, answeredCount, evaluation, trigger, currentQuestionAnswerMode);
+  const correctQCMAnswer = currentQuestionAnswerMode === "qcm" &&
+    !currentQuestion.qcmPoints && !currentQuestion.answerCheckboxes
+      ? getCorrectQCMAnswer({ question: currentQuestion, evaluation }) : null;
 
   storeAnswerForCorrections({
+    entry,
     presentationMode,
     userAnswers,
     currentQuestion,
@@ -585,21 +593,9 @@ function checkAnswer() {
       getDisplayAnswer(
         currentQuestion,
         currentQuestionAnswerMode,
-        userAnswer
-      ) ??
-      correctAnswer,
-
-    correctQCMAnswer:
-      currentQuestion.qcmAnswersOrder?.find(
-        answer =>
-          checkAnswerSmart({
-            userInput: answer,
-            validAnswers:
-              currentQuestion.answers,
-            answerRule:
-              currentQuestion.answerRule
-          }).correct
+        result.status === "indeterminate" ? undefined : userAnswer
       ) ?? correctAnswer,
+    correctQCMAnswer,
 
     figureConfig:
       currentQuestion.figureConfig,
@@ -608,27 +604,7 @@ function checkAnswer() {
       currentQuestion.givenPoint
   });
 
-  const isNotAnswered =
-    Array.isArray(userAnswer)
-      ? userAnswer.every(
-          answer => answer === ""
-        )
-      : !userAnswer;
-
-  if (isNotAnswered) {
-    processAnswer(
-      false,
-      correctAnswer,
-      userAnswer,
-      true
-    );
-  } else {
-    processAnswer(
-      isCorrect,
-      correctAnswer,
-      userAnswer
-    );
-  }
+  processAnswer(isCorrect, correctAnswer, userAnswer, submission === "absent", entry, correctQCMAnswer);
 
   updateAnswerUI({
     presentationMode,
@@ -642,71 +618,23 @@ function processAnswer(
   isCorrect,
   correctAnswer,
   userAnswer,
-  isNotAnswered = false
+  isNotAnswered = false,
+  entry,
+  correctQCMAnswer
 ) {
-  let incorrectFeedback = "";
-
-  const currentQuestion =
-    tableauSelectionne[currentQuestionIndex];
-
-  if (!isCorrect && !isNotAnswered) {
-    if (
-      currentQuestion.answerCheckboxes ||
-      (Array.isArray(currentQuestion.answerFields) && currentQuestion.answerFields.length > 0)
-    ) {
-      incorrectFeedback =
-        "";
-
-      showCorrectAnswer = true;
-
-    } else if (
-      currentQuestionAnswerMode === "point"
-    ) {
-      incorrectFeedback = "";
-
-      showCorrectAnswer = false;
-
-    } else if (
-      currentQuestionAnswerMode === "qcm" &&
-      Array.isArray(
-        currentQuestion.qcmPoints
-      )
-    ) {
-      incorrectFeedback = "";
-
-      showCorrectAnswer = false;
-
-    } else {
-      const userInput =
-        currentQuestionAnswerMode === "direct"
-          ? document
-              .getElementById("user-answer")
-              .value
-              .trim()
-          : selectedQCMAnswer;
-
-      const result =
-        checkAnswerSmart({
-          userInput,
-          validAnswers:
-            currentQuestion.answers,
-          answerRule:
-            currentQuestion.answerRule
-        });
-
-      incorrectFeedback =
-        result.feedback;
-
-      showCorrectAnswer =
-        result.showCorrectAnswer ?? true;
-    }
-  }
+  const currentQuestion = tableauSelectionne[currentQuestionIndex];
+  const result = entry?.result;
+  const neutral = result?.status === "indeterminate";
+  const specialized = currentQuestion.answerCheckboxes || currentQuestion.answerFields?.length;
+  const incorrectFeedback = specialized || neutral ? "" : result?.feedback;
+  const showCorrectAnswer = currentQuestionAnswerMode !== "point" &&
+    (neutral || (result?.showCorrectAnswer ?? true));
 
   const displayAnswer =
     getDisplayAnswer(
       currentQuestion,
       currentQuestionAnswerMode,
-      userAnswer
+      neutral ? undefined : userAnswer
     ) ??
     (
       Array.isArray(
@@ -721,25 +649,8 @@ function processAnswer(
         : correctAnswer
     );
 
-  const correctQCMAnswer =
-    currentQuestionAnswerMode === "qcm" &&
-    !Array.isArray(
-      currentQuestion.qcmPoints
-    )
-      ? getCorrectQCMAnswer({
-          question:
-            currentQuestion
-        })
-      : correctAnswer;
-
-  if (
-    currentQuestionAnswerMode === "point" &&
-    isNotAnswered
-  ) {
-    showCorrectAnswer = false;
-  }
-
   displayAnswerFeedback({
+    result,
     isCorrect,
     isNotAnswered,
     correctAnswer,
@@ -752,7 +663,8 @@ function processAnswer(
 
     userAnswer,
     showCorrectAnswer,
-    statusOnly: Boolean(currentQuestion.renderResponseCorrection),
+    statusOnly: Boolean(currentQuestion.renderResponseCorrection ||
+      (neutral && (currentQuestion.progressiveCorrection?.kind === "scratch" || currentQuestion.qcmFeedback))),
     highlightQCM: !currentQuestion.answerCheckboxes
   });
 
@@ -763,11 +675,13 @@ function processAnswer(
     document.getElementById('feedback').appendChild(correction);
   }
 
+  const status = neutral ? document.getElementById("feedback").innerHTML :
+    isCorrect ? "Bonne réponse !" : isNotAnswered ? "Réponse non saisie." : "Réponse incorrecte !";
+
   // This opt-in series keeps a complete static explanation in response mode,
   // including correct answers and QCM (whose usual feedback is only a status).
   if (presentationMode === "response" && currentQuestion.progressiveCorrection?.kind === "scratch") {
     const feedback = document.getElementById("feedback");
-    const status = isCorrect ? "Bonne réponse !" : isNotAnswered ? "Réponse non saisie." : "Réponse incorrecte !";
     feedback.innerHTML = `${status}<div class="scratch-static-correction">${displayAnswer}</div>`;
   }
 
@@ -776,13 +690,16 @@ function processAnswer(
     const label = currentQuestion.correctionLabel ??
       ((currentQuestion.correctionMode ?? exercice.correctionMode) === "answer-only" ? "Réponse :" : "");
     const answerLabel = label ? `<div class="answer-feedback-label">${label}</div>` : "";
-    correction.innerHTML = answerLabel + currentQuestion.renderResponseCorrection({
-      isCorrect, isNotAnswered, userAnswer, answerMode: currentQuestionAnswerMode
-    });
+    const invoice = currentQuestion.progressiveCorrection?.kind === "invoice";
+    const content = invoice && result && (currentQuestionAnswerMode === "direct" || neutral)
+      ? invoiceResponseCorrection(displayAnswer, result)
+      : currentQuestion.renderResponseCorrection({
+          result, isCorrect, isNotAnswered, userAnswer, answerMode: currentQuestionAnswerMode
+        });
+    correction.innerHTML = answerLabel + content;
     document.getElementById("feedback").appendChild(correction);
     if (window.scratchblocks) scratchblocks.renderMatching('#feedback pre.blocks', {style:'scratch3',languages:['fr']});
   } else if (presentationMode === "response" && currentQuestion.qcmFeedback) {
-    const status = isCorrect ? "Bonne réponse !" : isNotAnswered ? "Réponse non saisie." : "Réponse incorrecte !";
     document.getElementById("feedback").innerHTML = `${status}${!isCorrect && incorrectFeedback ? `<p>${incorrectFeedback}</p>` : ""}${displayAnswer}`;
   }
 
@@ -851,9 +768,7 @@ function processAnswer(
 
   renderFlashMath(document.getElementById("feedback"));
 
-  if (isCorrect) {
-    score++;
-  }
+  score += entry?.contribution.earned ?? Number(isCorrect);
 
   answeredCount++;
 
@@ -863,7 +778,7 @@ function processAnswer(
       selectedQuestionCount,
       presentationMode,
       userAnswers,
-      score,
+      score, sessionEntries,
 
       onStopTimer: stopTimer,
 
@@ -943,7 +858,7 @@ function nextQuestion() {
       selectedQuestionCount,
       presentationMode,
       userAnswers,
-      score,
+      score, sessionEntries,
 
       onStopTimer: stopTimer,
       onStartCorrections:
@@ -1040,7 +955,7 @@ function displayCorrectionAnswer({ atEnd = false } = {}) {
       questionElement: document.getElementById('question'),
       onConclusion(visible) {
         if (correction.answerMode !== 'qcm') return;
-        highlightCorrectQCMButton(correction.correctQCMAnswer ?? correction.correctAnswer, visible);
+        if (correction.correctQCMAnswer != null) highlightCorrectQCMButton(correction.correctQCMAnswer, visible);
       }
     });
     progressiveCorrectionPlayer.start({atEnd});
@@ -1051,7 +966,7 @@ function displayCorrectionAnswer({ atEnd = false } = {}) {
       questionElement: document.getElementById("question"),
       onConclusion(visible) {
         if (correction.answerMode !== "qcm") return;
-        highlightCorrectQCMButton(correction.correctQCMAnswer ?? correction.correctAnswer, visible);
+        if (correction.correctQCMAnswer != null) highlightCorrectQCMButton(correction.correctQCMAnswer, visible);
       }
     });
     progressiveCorrectionPlayer.start({ atEnd });
@@ -1060,12 +975,13 @@ function displayCorrectionAnswer({ atEnd = false } = {}) {
       container,
       steps,
       afterRender() {
-        if (!correction.showEvaluationFeedback) return;
+        if (!correction.showEvaluationFeedback || correction.submission === "skipped" || correction.trigger === "timeout" && !correction.result) return;
         const status = document.createElement("div");
         container.prepend(status);
         displayAnswerFeedback({
+          result: correction.result,
           isCorrect: correction.isCorrect,
-          isNotAnswered: !correction.userAnswer || correction.userAnswer === "Pas de réponse",
+          isNotAnswered: correction.submission === "absent" || correction.userAnswer === "Pas de réponse",
           answerMode: correction.answerMode,
           userAnswer: correction.userAnswer,
           correctAnswer: correction.correctAnswer,
@@ -1182,7 +1098,7 @@ function showFinalScore() {
   correctionStep = "final";
 
   completeCorrectionSession({
-    score,
+    score, sessionEntries,
     selectedQuestionCount,
     presentationMode,
 
@@ -1224,6 +1140,7 @@ function startExercises() {
   if (draw || isCustomDnb) generatedSessionSettings = { answerMode, selectedQuestionCount };
   currentQuestionIndex = 0;
   score = 0;
+  sessionEntries = [];
   answeredCount = 0;
   userAnswers = [];
 
@@ -1391,7 +1308,7 @@ document.addEventListener("DOMContentLoaded", function() {
     onSkipSlideshowQuestion() {
       if (!tableauSelectionne.length || answeredCount >= selectedQuestionCount) return;
       stopTimer();
-      handleTimeUp();
+      handleTimeUp("skip");
     },
 
     clearAwaitingNextQuestion() {
@@ -1507,6 +1424,8 @@ document.addEventListener("DOMContentLoaded", function() {
         closeCorrectionOverlay();
         tableauSelectionne = [];
         userAnswers = [];
+        sessionEntries = [];
+        score = answeredCount = 0;
         inCorrectionMode = false;
         awaitingNextQuestion = false;
         correctionStep = "question";

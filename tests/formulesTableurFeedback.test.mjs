@@ -1,3 +1,4 @@
+import { recordEvaluation } from "../core/sessionScore.js";
 import { CORRECTION_RED_CSS } from '../core/correctionColors.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -32,7 +33,7 @@ for(const presentationMode of ['response','slideshow'])for(const answerMode of [
    const isCorrect=outcome==='correct',isNotAnswered=outcome==='empty';
    const userAnswer=isNotAnswered?'':answerMode==='direct'?(isCorrect?q.answers[0]:'=42'):(isCorrect?'correct':q.qcmOptions.find(o=>o.id!=='correct').id);
    const expected=isCorrect?'Bonne réponse !':isNotAnswered?'Réponse non saisie.':'Réponse incorrecte !';
-   const context=vm.createContext({document:doc,window:{},tableauSelectionne:[q],currentQuestionIndex:0,currentQuestionAnswerMode:answerMode,selectedQCMAnswer:userAnswer,
+   const context=vm.createContext({ recordEvaluation, sessionEntries: [],document:doc,window:{},tableauSelectionne:[q],currentQuestionIndex:0,currentQuestionAnswerMode:answerMode,selectedQCMAnswer:userAnswer,
     presentationMode,score:0,answeredCount:0,selectedQuestionCount:2,showCorrectAnswer:true,currentCorrectionIndex:0,exercice:series,userAnswers:[],progressiveCorrectionPlayer:null,
     checkAnswerSmart,getDisplayAnswer,getCorrectQCMAnswer:()=>q.qcmAnswer,
     displayAnswerFeedback, renderFlashMath() {},

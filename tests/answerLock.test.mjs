@@ -1,3 +1,4 @@
+import { recordEvaluation } from "../core/sessionScore.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import vm from "node:vm";
@@ -80,7 +81,7 @@ function setup({ answerMode = "direct", questions, mode = "response" } = {}) {
   const intervals = new Map(), evaluations = [], feedback = [], historyCalls = [];
   let intervalId = 0;
   questions ??= [{ question: "2+2", answers: ["4"], time: 1 }, { question: "3+3", answers: ["6"], time: 2 }];
-  const context = vm.createContext({ document, window: { location: { search: "?table=fixture" } }, URLSearchParams,
+  const context = vm.createContext({ recordEvaluation, document, window: { location: { search: "?table=fixture" } }, URLSearchParams,
     loadExercise: () => ({ questions }), setAnswerControlsLocked,
     evaluateCurrentAnswer(options) { const result = evaluateCurrentAnswer(options); evaluations.push(result); return result; },
     checkAnswerSmart, configureQuestionControls, updateAnswerUI, resolveForcedQcm,
@@ -223,4 +224,25 @@ test("diaporama des automatismes : expiration, historique et progression existan
   assert.equal(app.run("userAnswers.length"), 1); assert.equal(app.run("answeredCount"), 1);
   assert.equal(app.run("userAnswers[0].userAnswer"), "Pas de réponse");
   assert.equal(app.evaluations.length, 0); assert.equal(app.run("getTimeLeft()"), 2);
+});
+
+test("expiration indéterminée puis reprise après incident, une contribution par rang", () => {
+  let calls = 0;
+  const question = { question:"calcul", answers:["1"], time:1, answerRule:{
+    type:"custom", validate() { calls++; return { valid:false, indeterminate:true, errorCode:"LIMIT" }; }
+  }};
+  const app = setup({ questions:[question, { question:"suite", answers:["2"], time:1 }] });
+  app.input.value = " 1 ";
+  app.tick();
+  app.submit();
+  assert.equal(calls,1);
+  assert.equal(app.run("sessionEntries[0].trigger"),"timeout");
+  assert.equal(app.run("sessionEntries[0].contribution.counted"),false);
+  assert.equal(app.feedback[0].result,app.evaluations[0].result);
+  assert.equal(app.historyCalls[0].entry.result,app.feedback[0].result);
+  app.document.press();
+  app.input.value = "2";
+  app.submit();
+  assert.equal(app.run("score"),1);
+  assert.equal(app.run("answeredCount"),2);
 });

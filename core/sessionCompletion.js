@@ -1,3 +1,4 @@
+import { sessionScore } from "./sessionScore.js";
 // core/sessionCompletion.js
 
 export function handleSessionCompletion({
@@ -6,6 +7,7 @@ export function handleSessionCompletion({
   presentationMode,
   userAnswers,
   score,
+  sessionEntries,
   onStopTimer,
   onStartCorrections,
   onDisplayFinalScore,
@@ -27,8 +29,7 @@ export function handleSessionCompletion({
     }
 
     onDisplayFinalScore({
-      score,
-      questionCount: selectedQuestionCount,
+      ...sessionScore(score, selectedQuestionCount, sessionEntries),
       presentationMode
     });
 

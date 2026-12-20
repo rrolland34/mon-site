@@ -40,6 +40,8 @@ function getScoreComment(score, questionCount) {
 export function displayFinalScore({
   score,
   questionCount,
+  excluded = 0,
+  denominator = questionCount - excluded,
   presentationMode
 }) {
   const resultElement =
@@ -69,15 +71,13 @@ export function displayFinalScore({
     return;
   }
 
-  const comment =
-    getScoreComment(
-      score,
-      questionCount
-    );
-
-  resultElement.innerHTML =
-    `<strong>Score :</strong> ${score} / ${questionCount}` +
-    `<br><em>${comment}</em>`;
+  const note = excluded ? "<br>" + excluded + (excluded > 1 ? " questions non évaluées" : " question non évaluée") + " hors score." : "";
+  if (denominator === 0) {
+    resultElement.innerHTML = "<strong>Score non calculable</strong>" + note;
+    return;
+  }
+  const comment = excluded ? "" : "<br><em>" + getScoreComment(score, denominator) + "</em>";
+  resultElement.innerHTML = "<strong>Score :</strong> " + score + " / " + denominator + note + comment;
 }
 
 /**

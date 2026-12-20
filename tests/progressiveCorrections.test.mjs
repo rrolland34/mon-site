@@ -1,3 +1,4 @@
+import { recordEvaluation } from "../core/sessionScore.js";
 import { resolveForcedQcm } from "../core/mixedMode.js";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -71,7 +72,7 @@ function setup({ mode = "slideshow", answerMode = "direct", enabled = true, scra
   } : structuredClone(series);
   const scratchScenes = [];
   if (!enabled) delete fixture.correctionMode;
-  const context = vm.createContext({
+  const context = vm.createContext({ recordEvaluation,
     URLSearchParams, console, document: doc,
     window: { location: { search: "?table=fixture" } },
     loadExercise: () => fixture,
@@ -105,7 +106,7 @@ function setup({ mode = "slideshow", answerMode = "direct", enabled = true, scra
     storeAnswerForCorrections,
     getDisplayAnswer: question => question.display_answer,
     getCorrectQCMAnswer: ({ question }) => question.answers[0],
-    evaluateCurrentAnswer: () => ({ userAnswer: "18", correctAnswer: "18", isCorrect: true }),
+    evaluateCurrentAnswer: () => ({ userAnswer: "18", correctAnswer: "18", isCorrect: true, submission: "submitted", result: { status: "correct" } }),
     checkAnswerSmart: ({ userInput, validAnswers }) => ({ correct: validAnswers.includes(userInput) }),
     updateAnswerUI() {},
     setAnswerControlsLocked() {}

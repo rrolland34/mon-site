@@ -1,8 +1,10 @@
+import { sessionScore } from "./sessionScore.js";
 import {clearMath} from "./mathRendering.js";
 // core/correctionCompletion.js
 
 export function completeCorrectionSession({
   score,
+  sessionEntries,
   selectedQuestionCount,
   presentationMode,
   setInCorrectionMode,
@@ -36,9 +38,7 @@ export function completeCorrectionSession({
   }
 
   onDisplayFinalScore({
-    score,
-    questionCount:
-      selectedQuestionCount,
+    ...sessionScore(score, selectedQuestionCount, sessionEntries),
     presentationMode
   });
 

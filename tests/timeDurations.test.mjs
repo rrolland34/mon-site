@@ -1,3 +1,4 @@
+import { recordEvaluation } from "../core/sessionScore.js";
 import { correctionHtml, CORRECTION_RED_CSS } from '../core/correctionColors.js';
 import { displayQCMOptions, formatQCMAnswer } from '../core/qcm.js';
 
@@ -85,7 +86,7 @@ test('Valider réel : réponse graphique, feedback, historique et score',()=>{
     if(['correct','incorrect'].includes(outcome))drag('minutes',0);
     if(outcome==='forged')element('user-answer').value='une valeur ne suffit pas';
     const response=qcm?selected:element('user-answer').value, history=[];
-    const ctx=vm.createContext({document:doc,window:{},awaitingNextQuestion:false,responseLocked:false,
+    const ctx=vm.createContext({ recordEvaluation, sessionEntries: [],document:doc,window:{},awaitingNextQuestion:false,responseLocked:false,
       setResponseLocked(value){ctx.responseLocked=value;},stopTimer(){},disposeQuestionInteraction:dispose,
       tableauSelectionne:[q],currentQuestionIndex:0,currentQuestionAnswerMode:qcm?'qcm':'direct',selectedQCMAnswer:selected,selectedCartesianPoint:null,
       presentationMode:'response',userAnswers:history,score:0,answeredCount:0,selectedQuestionCount:5,showCorrectAnswer:true,

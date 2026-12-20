@@ -1,3 +1,4 @@
+import { evaluationResult } from "./evaluationResult.js";
 // core/correcteur.js
 import { validateProbability } from "./validators/probabilityValidator.js";
 import { validateIntegerSet } from "./validators/integerSetValidator.js";
@@ -132,7 +133,11 @@ import {
  * La valeur mathématique est vérifiée
  * avant la forme demandée.
  */
-export function checkAnswerSmart({
+export function checkAnswerSmart(options) {
+  return evaluationResult(validateAnswer(options));
+}
+
+function validateAnswer({
   userInput: rawUserInput,
   validAnswers,
   answerRule,
@@ -143,7 +148,7 @@ export function checkAnswerSmart({
     validAnswers.length === 0
   ) {
     return {
-      correct: false,
+      correct: false, errorCode: "MISSING_VALID_ANSWERS",
       feedback:
         "Aucune réponse correcte n'est configurée",
       showCorrectAnswer: false
@@ -166,12 +171,13 @@ export function checkAnswerSmart({
   }
 
   // Une question peut fournir une règle locale sans ajouter de validateur global.
-  if (answerRule?.type === "custom" && typeof answerRule.validate === "function") {
-    const validation = answerRule.validate({ userInput, validAnswers });
+  if (answerRule?.type === "custom") {
+    if (typeof answerRule.validate !== "function") return { errorCode: "INVALID_CUSTOM_RULE" };
+    const validation = evaluationResult(answerRule.validate({ userInput, validAnswers }));
     return {
-      correct: validation.valid === true,
-      feedback: validation.valid ? "Bonne réponse !" : (validation.feedback ?? ""),
-      showCorrectAnswer: true
+      feedback: validation.correct ? "Bonne réponse !" : "",
+      showCorrectAnswer: true,
+      ...validation
     };
   }
 
@@ -624,6 +630,7 @@ export function checkAnswerSmart({
       return {
         correct: false, errorCode: validation.errorCode, showCorrectAnswer: false,
         feedback: "L’expression est correcte. " + factorHint,
+        facts: { equivalent: true, requiredForm: validation.indeterminate ? "indeterminate" : "incorrect" },
         ...(validation.indeterminate ? { indeterminate: true } : {})
       };
     }

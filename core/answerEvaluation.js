@@ -1,3 +1,4 @@
+import { evaluationResult, cumulativeResult } from "./evaluationResult.js";
 // core/answerEvaluation.js
 import { evaluateAnswerCheckboxes } from "./answerCheckboxes.js";
 
@@ -9,143 +10,54 @@ import {
   normalizeQCMLatex
 } from "./validators/qcmLatexNormalizer.js";
 
-export function evaluateCurrentAnswer({
-  question,
-  answerMode,
-  selectedQCMAnswer,
-  selectedCartesianPoint
-}) {
+function absent(value) {
+  return value == null || value === "";
+}
+
+// Seule la frontière du lecteur récupère les incidents inattendus.
+function evaluateSafely(options) {
+  try {
+    return checkAnswerSmart(options);
+  } catch (error) {
+    console.error("Incident du correcteur", error);
+    return evaluationResult({ status: "indeterminate", diagnostic: {
+      kind: "exception", name: error?.name, message: error?.message ?? String(error)
+    } });
+  }
+}
+
+export function evaluateCurrentAnswer({ question, answerMode, selectedQCMAnswer, selectedCartesianPoint }) {
+  const fields = answerMode === "direct" && Array.isArray(question.answerFields) && question.answerFields.length > 0;
+  const point = answerMode === "point" || (answerMode === "qcm" && Array.isArray(question.qcmPoints));
+  let rawAnswer, evaluation;
   if (question.answerCheckboxes) {
-    return evaluateAnswerCheckboxes(
-      question.answerCheckboxes,
-      document.querySelector("#question .answer-checkboxes")
-    );
-  }
-
-  if (
-    answerMode === "point"
-  ) {
-    const expectedPoint =
-      question.answerPoint;
-
-    const isAnswered =
-      selectedCartesianPoint !== null;
-
-    const isCorrect =
-      isAnswered &&
-      selectedCartesianPoint.x ===
-        expectedPoint.x &&
-      selectedCartesianPoint.y ===
-        expectedPoint.y;
-
-    return {
-      userAnswer:
-        selectedCartesianPoint,
-
-      validAnswers: [
-        expectedPoint
-      ],
-
-      result: {
-        correct:
-          isCorrect,
-
-        feedback:
-          isCorrect
-            ? ""
-            : (
-                isAnswered
-                  ? "Réponse incorrecte !"
-                  : "Aucun point n'a été placé."
-              )
-      },
-
-      isCorrect,
-
-      correctAnswer:
-        expectedPoint
-    };
-  }
-
-  let userAnswer;
-
-  if (answerMode === "direct") {
-    if (
-      answerMode === "direct" &&
-      Array.isArray(question.answerFields) &&
-      question.answerFields.length > 0
-    ) {
-      userAnswer = Array
-        .from(
-          document.querySelectorAll(
-            ".multi-answer-input"
-          )
-        )
-        .map(input =>
-          input.value.trim()
-        );
-    } else {
-      userAnswer =
-        document
-          .getElementById("user-answer")
-          .value
-          .trim();
-    }
+    evaluation = evaluateAnswerCheckboxes(question.answerCheckboxes, document.querySelector("#question .answer-checkboxes"));
+    rawAnswer = evaluation.userAnswer;
+  } else if (point) {
+    rawAnswer = answerMode === "point" ? selectedCartesianPoint : selectedQCMAnswer;
+    const expected = question.answerPoint;
+    const correct = rawAnswer != null && rawAnswer.x === expected.x && rawAnswer.y === expected.y;
+    evaluation = { userAnswer: rawAnswer, validAnswers: [expected], correctAnswer: expected,
+      result: { correct, feedback: correct ? "" : rawAnswer != null ? "Réponse incorrecte !" :
+        answerMode === "point" ? "Aucun point n'a été placé." : "Aucun point n'a été sélectionné." } };
   } else {
-    userAnswer =
-      normalizeQCMLatex(
-        selectedQCMAnswer
-      );
+    rawAnswer = fields ? Array.from(document.querySelectorAll(".multi-answer-input"), input => input.value)
+      : answerMode === "direct" ? document.getElementById("user-answer").value : selectedQCMAnswer;
+    const input = fields ? rawAnswer.map(value => value.trim()) :
+      answerMode === "direct" ? rawAnswer.trim() : normalizeQCMLatex(rawAnswer);
+    evaluation = evaluateInput(question, answerMode, input);
   }
+  const values = Array.isArray(evaluation.userAnswer) ? evaluation.userAnswer : [evaluation.userAnswer];
+  // Certaines interactions (aiguilles) valident un état graphique hors du champ texte.
+  const validated = evaluationResult(evaluation.result);
+  const empty = values.every(absent) && !(validated.status === "correct" && !question.answerCheckboxes);
+  const submission = empty ? "absent" : values.some(absent) && fields ? "partial" : "submitted";
+  const result = empty && validated.status !== "incorrect"
+    ? evaluationResult({ correct: false, feedback: "", validation: validated }) : validated;
+  return { ...evaluation, rawAnswer, submission, result, isCorrect: result.status === "correct" };
+}
 
-  if (
-    answerMode === "qcm" &&
-    Array.isArray(
-      question.qcmPoints
-    )
-  ) {
-    const expectedPoint =
-      question.answerPoint;
-
-    const isAnswered =
-      selectedQCMAnswer !== null;
-
-    const isCorrect =
-      isAnswered &&
-      selectedQCMAnswer.x ===
-        expectedPoint.x &&
-      selectedQCMAnswer.y ===
-        expectedPoint.y;
-
-    return {
-      userAnswer:
-        selectedQCMAnswer,
-
-      validAnswers: [
-        expectedPoint
-      ],
-
-      result: {
-        correct:
-          isCorrect,
-
-        feedback:
-          isCorrect
-            ? ""
-            : (
-                isAnswered
-                  ? "Réponse incorrecte !"
-                  : "Aucun point n'a été sélectionné."
-              )
-      },
-
-      isCorrect,
-
-      correctAnswer:
-        expectedPoint
-    };
-  }
-
+function evaluateInput(question, answerMode, userAnswer) {
   const validAnswers =
     answerMode === "qcm" &&
     question.qcmAnswer !== undefined
@@ -221,7 +133,7 @@ export function evaluateCurrentAnswer({
     const fieldResults =
       question.answerFields.map(
         (field, index) =>
-          checkAnswerSmart({
+          absent(userAnswer[index]) ? evaluationResult({ correct: false }) : evaluateSafely({
             userInput:
               userAnswer[index],
 
@@ -236,44 +148,24 @@ export function evaluateCurrentAnswer({
 
     // Certaines réponses doivent aussi être vérifiées ensemble (paire de rotations).
     const groupResult = question.answerFieldsRule
-      ? checkAnswerSmart({
+      ? evaluateSafely({
           userInput: userAnswer,
           validAnswers,
           answerRule: question.answerFieldsRule
         })
       : null;
 
-    const isCorrect =
-      fieldResults.every(
-        result => result.correct
-      ) && (groupResult?.correct ?? true);
-
-    return {
-      userAnswer,
-      validAnswers,
-
-      result: {
-        correct:
-          isCorrect,
-
-        feedback:
-          groupResult?.feedback ?? "",
-
-        fieldResults
-      },
-
-      isCorrect,
-
-      correctAnswer:
-        validAnswers
-    };
+    return { userAnswer, validAnswers, correctAnswer: validAnswers,
+      result: cumulativeResult(fieldResults, groupResult) };
   }
 
-  const result =
-    checkAnswerSmart({
+  const customInteraction = answerMode === "direct" && resolvedAnswerRule?.type === "custom";
+  const result = absent(userAnswer) && !customInteraction
+    ? evaluationResult({ correct: false })
+    : evaluateSafely({
       userInput: userAnswer,
       validAnswers: answerMode === "qcm" && resolvedAnswerRule?.type === "symbolicExact"
-        ? validAnswers.map(normalizeQCMLatex)
+        ? validAnswers?.map(normalizeQCMLatex)
         : validAnswers,
 
       answerRule:
@@ -282,60 +174,18 @@ export function evaluateCurrentAnswer({
           : null
     });
 
-  return {
-    userAnswer,
-    validAnswers,
-    result,
-    isCorrect: result.correct,
-
-// La bonne réponse vient toujours de answers.
-// possible_answers contient les choix du QCM
-// et leur ordre ne doit pas déterminer
-// la réponse correcte.
-correctAnswer:
-  validAnswers[0]
-      };
+  return { userAnswer, validAnswers, result, correctAnswer: validAnswers?.[0] };
 }
 
-export function getCorrectQCMAnswer({
-  question
-}) {
-  const validAnswers =
-    question.qcmAnswer !== undefined
-      ? [question.qcmAnswer]
-      : question.answers;
-
-  const answerRule =
-    question.qcmAnswerRule ??
-    question.answerRule ??
-    null;
-
-  for (
-    const possibleAnswer
-    of question.possible_answers ?? []
-  ) {
-    const result =
-      checkAnswerSmart({
-        userInput:
-          normalizeQCMLatex(
-            possibleAnswer
-          ),
-
-        validAnswers: answerRule?.type === "symbolicExact"
-          ? validAnswers.map(normalizeQCMLatex)
-          : validAnswers,
-
-        answerRule
-      });
-
-    if (result.correct) {
-      return possibleAnswer;
-    }
+export function getCorrectQCMAnswer({ question, evaluation }) {
+  const options = question.qcmAnswersOrder ?? question.possible_answers ?? [];
+  // Certains corrigés imprimés disposent uniquement d’une référence QCM explicite.
+  if (!options.length && !question.qcmAnswerRule && !question.answerRule) return question.qcmAnswer ?? null;
+  for (const option of options) {
+    const input = normalizeQCMLatex(option);
+    const result = evaluation && input === evaluation.userAnswer
+      ? evaluation.result : evaluateInput(question, "qcm", input).result;
+    if (result.status === "correct") return option;
   }
-
-  return (
-    question.qcmAnswer ??
-    question.answers?.[0] ??
-    null
-  );
+  return null;
 }

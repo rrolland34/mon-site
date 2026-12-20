@@ -22,3 +22,10 @@ body:has(.sheet-exercise) #qcm-buttons.qcm-two-columns button{font-size:clamp(15
 .sheet-correction,.sheet-feedback{color:var(--correction-red, #FF8A80)}
 .sheet-feedback{font-size:.85em}
 </style>`;
+
+// Le lecteur dispose déjà du diagnostic de la formule saisie.
+export function invoiceResponseCorrection(reference, result) {
+  if (result.status !== "incorrect" || !result.feedback) return reference;
+  return reference + '<div class="invoice sheet-feedback">' +
+    sheetWrap(sheetPresentation(result.feedback)) + '</div>';
+}

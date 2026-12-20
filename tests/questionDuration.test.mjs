@@ -10,7 +10,7 @@ import { clearMath } from "../core/mathRendering.js";
 const paths = [
   "core/tableaux.js", "core/modes.js", "core/mixedMode.js", "core/timer.js", "core/session.js",
   "core/questionProgress.js", "core/slideshowCompletion.js",
-  "core/sessionCompletion.js", "core/keyboardShortcuts.js", "core/inputEvents.js", "main.js"
+  "core/sessionScore.js", "core/sessionCompletion.js", "core/keyboardShortcuts.js", "core/inputEvents.js", "main.js"
 ];
 const sources = await Promise.all(paths.map(async path =>
   (await readFile(new URL(`../${path}`, import.meta.url), "utf8"))
@@ -106,7 +106,11 @@ for (const mode of ["response", "slideshow"]) {
       for (const slider of [60, 45]) {
         app.run(`selectedTime = ${slider}`);
         if (slider === 60) app.page.onStart();
-        else app.page.onRestart();
+        else {
+          app.run("sessionEntries.push({status:'indeterminate'})");
+          app.page.onRestart();
+          assert.equal(app.run("sessionEntries.length"), 0);
+        }
         // Le redémarrage arrête aussi le chronomètre encore actif.
         assert.equal(app.activeTimers, 1);
         const order = app.run("tableauSelectionne.map(q => q.id)");

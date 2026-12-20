@@ -1,6 +1,7 @@
 // core/answerHistory.js
 
 export function storeAnswerForCorrections({
+  entry,
   presentationMode,
   userAnswers,
   currentQuestion,
@@ -16,6 +17,7 @@ export function storeAnswerForCorrections({
   if (presentationMode === "slideshow") {
 
     userAnswers.push({
+      ...entry,
       question:
         currentQuestion.question,
       ...(currentQuestion.correctionMode !== undefined ? { correctionMode: currentQuestion.correctionMode } : {}),
@@ -23,7 +25,7 @@ export function storeAnswerForCorrections({
       ...(currentQuestion.showEvaluationFeedback ? { showEvaluationFeedback: true } : {}),
 
       ...(currentQuestion.progressiveCorrection !== undefined
-        ? { progressiveCorrection: currentQuestion.qcmFeedback?.[userAnswer] && answerMode === "qcm" && currentQuestion.progressiveCorrection.kind === "steps"
+        ? { progressiveCorrection: entry?.status !== "indeterminate" && currentQuestion.qcmFeedback?.[userAnswer] && answerMode === "qcm" && currentQuestion.progressiveCorrection.kind === "steps"
           ? { ...currentQuestion.progressiveCorrection, steps: [
               ...currentQuestion.progressiveCorrection.steps.slice(0, currentQuestion.feedbackAfterStep ?? currentQuestion.progressiveCorrection.steps.length),
               { html: currentQuestion.qcmFeedback[userAnswer] },
@@ -32,9 +34,7 @@ export function storeAnswerForCorrections({
           : currentQuestion.progressiveCorrection }
         : {}),
 
-      userAnswer:
-        userAnswer ||
-        "Pas de réponse",
+      userAnswer: userAnswer == null || userAnswer === "" ? "Pas de réponse" : userAnswer,
 
       answerFields:
         Array.isArray(
@@ -49,10 +49,7 @@ export function storeAnswerForCorrections({
         displayAnswer ??
         correctAnswer,
 
-      correctQCMAnswer:
-        correctQCMAnswer ??
-        currentQuestion.possible_answers?.[0] ??
-        correctAnswer,
+      correctQCMAnswer: correctQCMAnswer ?? null,
 
       isCorrect,
       answerMode,
