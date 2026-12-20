@@ -210,9 +210,10 @@ function termsWithoutGroups(n) {
   return additive(n) ? [...termsWithoutGroups(n.left), n.right] : [n];
 }
 
-export function transformAlgebra(input, { method = 'auto', path = [], maxSteps = 32 } = {}) {
-  if (!['auto', 'distribute'].includes(method) || !Number.isInteger(maxSteps) || maxSteps < 1 || maxSteps > 32)
-    throw new RangeError('TRANSFORMATION_OPTIONS');
+export const algebraNodes = Object.freeze({ binary, product, minus, parens, square, additive,
+  unwrap, sum, coefficient, withLiteral, structure, checkSize, signature });
+
+export function algebraFocus(input, path = []) {
   const initial = typeof input === 'string' ? parse(input) : input;
   checkSize(initial);
   polynomial(initial);
@@ -223,6 +224,15 @@ export function transformAlgebra(input, { method = 'auto', path = [], maxSteps =
     parents.push([current, key]);
     current = current[key];
   }
+  const replace = ast => parents.reduceRight((child, [parent, slot]) => ({ ...parent, [slot]: child }), ast);
+  return { initial, target: current, replace };
+}
+
+export function transformAlgebra(input, { method = 'auto', path = [], maxSteps = 32 } = {}) {
+  if (!['auto', 'distribute'].includes(method) || !Number.isInteger(maxSteps) || maxSteps < 1 || maxSteps > 32)
+    throw new RangeError('TRANSFORMATION_OPTIONS');
+  const { target, replace } = algebraFocus(input, path);
+  let current = target;
   const decimals = containsDecimal(current);
   const steps = [];
   const seen = new Set();
@@ -234,7 +244,7 @@ export function transformAlgebra(input, { method = 'auto', path = [], maxSteps =
     if (steps.length >= maxSteps) throw new RangeError('TRANSFORMATION_STEPS');
     seen.add(key);
     current = ast;
-    const whole = parents.reduceRight((child, [parent, slot]) => ({ ...parent, [slot]: child }), ast);
+    const whole = replace(ast);
     steps.push({ kind, ast: whole, essential, focus, changes });
   }
   emit('initial', current, true);

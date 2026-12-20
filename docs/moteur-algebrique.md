@@ -529,3 +529,144 @@ la voie actuelle donne 2x+2. Une mise en facteur intermédiaire pourrait conduir
 avant un développement éventuel. Le futur parcours devra réutiliser les étapes vérifiées
 dans leur contexte et respecter la forme visée. Aucune API de factorisation ou d’équation
 composée n’est introduite ici.
+
+## 2F.1 — Factorisation constructive sur ℚ
+
+Le [module de factorisation](../core/algebraFactorization.js) propose des étapes alternatives.
+Il ne choisit aucun parcours. Il ne fait partie ni du correcteur ni du registre DNB.
+
+### Audit ciblé et réutilisation
+
+Dans le validateur, `getPolynomialCommonFactor` écarte les fractions et les polynômes
+à moins de deux termes. Les tests historiques de carrés utilisent une racine entière
+positive et produisent des verdicts. Ces critères restent inchangés. Dans `algebraForm.js`,
+les clés de facteurs servent à contrôler la forme et « irréductible » concerne les
+fractions. Elles ne fournissent ni le rapport entre deux facteurs ni les quotients.
+
+Le validateur expose désormais `createMonomialKey`, `parseMonomialKey`,
+`positiveIntegerRoot` (rationnel entier strictement positif, résultat BigInt ou null)
+et `checkedCoefficient`. Le lot 2E.4 partage ses constructeurs et contrôles via
+`algebraNodes` et la sélection non destructive via `algebraFocus(input, path)`
+qui renvoie `{initial, target, replace}`. Le parseur et le développement exact
+restent uniques. Les signatures comparent les coefficients réduits, sans tolérance.
+
+### Contrat public
+
+Les entrées sont des chaînes ou des AST du lot 2E. Les nombres rationnels sont
+des couples `{numerator, denominator}` de BigInt, dénominateur positif.
+
+- `algebraContent(input)` renvoie `{kind, content, parts}`. Pour le zéro, le
+  contenu est null et la liste vide. Pour une constante non nulle, un monôme ou un
+  polynôme (`constant`, `monomial`, `polynomial`), le contenu donne `numeric`
+  et `powers`. Le PGCD des numérateurs absolus divisé par le PPCM des dénominateurs
+  donne un contenu positif. Après division, chaque coefficient est entier et pour
+  tout premier, au moins un coefficient a valuation nulle, par minimalité de la
+  valuation initiale réalisée par le contenu. Les puissances prennent le minimum
+  par lettre, zéro en cas d’absence. Les signes restent dans le quotient.
+  Chaque partie non unitaire donne `{kind, numeric, powers, factor, quotient}`,
+  les deux derniers champs étant des AST. Les variantes sont `numeric`, `literal`
+  et `combined` si les deux contributions existent. Par exemple −5x⁴ donne
+  5x⁴ et −1 pour la dernière variante. Une unité ne crée aucune partie.
+- `algebraFactorRatio(left, right)` renvoie k tel que gauche = k × droite, ou
+  null si un membre est nul, si les supports diffèrent ou si les rapports
+  ne sont pas tous identiques. Ainsi (3−x)/(x−3) donne −1 au sens polynomial.
+- `factorAlgebra(input, {path, rules, maxWork, maxResults})` accepte des options
+  facultatives. La réponse contient `status` et `steps`. Chaque alternative
+  possède `kind` (identifiant de règle), `ast` (expression entière), `essential`,
+  `focus` et une entrée de `changes` avec `source`, `result`, `match` et `path`.
+  La source et le résultat y sont locaux. Les sous-arbres partagés sont à traiter
+  en lecture seule. La liste est un choix de possibilités, jamais une séquence.
+  Une égalité est contrôlée localement puis dans son contexte, même sous un
+  multiplicateur nul. Un résultat faux déclenche `NOT_EQUIVALENT_FACTOR`.
+
+### Règles et portée
+
+| Identifiant | Condition et objets reconnus | Construction |
+| --- | --- | --- |
+| content | Somme dont le polynôme a au moins deux monômes, parties ci-dessus | Facteur × quotient |
+| difference-of-squares | Deux termes signés de sens contraires, racines A et B | (A−B)(A+B) |
+| square-of-sum | Trois termes dont deux carrés et un terme croisé exactement égal à 2AB | (A+B)² |
+| square-of-difference | Même recherche avec −2AB | (A−B)² |
+| common-expression | Facteur composé apparent dans chaque groupe, à un scalaire non nul près | Facteur × somme des restes ajustés |
+
+La reconnaissance des carrés lit directement les bases de puissances d’exposant 2
+ou prend les racines entières exactes du numérateur et du dénominateur d’un
+monôme positif à exposants pairs. Les trois couples possibles du trinôme sont
+testés. Les sommes signées sont aplaties, les produits et les puissances restent
+opaques à cette étape. Aucune racine polynomiale générale n’est recherchée.
+Le contrôle polynomial reste obligatoire même si la structure suffit à identifier A et B.
+
+La règle composée essaie la paire explicitement parenthésée, les termes signés,
+puis au plus deux partitions isolant le premier ou le dernier terme (placé en tête).
+Elle conserve `groups`, explore les deux côtés des produits, les produits composés
+entiers et une copie de la base des puissances. Elle retient la première correspondance
+par groupe pour chaque candidat du premier groupe. Le rapport `ratios[i]` multiplie
+le reste de la coupe, avec le signe porté éventuellement par ce reste.
+`rests` conserve ainsi les coefficients implicites. Une extraction supplémentaire
+du contenu de la somme des restes est signalée par `extra`. Les autres facteurs
+peuvent être traités par un nouvel appel sur le quotient. Aucune énumération
+des sous-ensembles ni division générale de polynômes n’est effectuée.
+
+### Composition et extension
+
+```js
+const first = factorAlgebra('12x^2-27').steps.find(s => s.kind === 'content');
+const next = factorAlgebra(first.ast, { path: ['right', 'expression'] })
+  .steps.find(s => s.kind === 'difference-of-squares');
+```
+
+On obtient 3(4x²−9) puis 3(2x−3)(2x+3). Sur x⁴−16, reprendre le facteur gauche.
+Sur x²−9+(x−3)(2x+5), appliquer l’identité à `['left']`, puis extraire à la racine
+et appeler `transformAlgebra` sur le quotient. Pour vérifier une chaîne choisie,
+inclure l’état initial et passer à `verifyAlgebraSteps` les trois objectifs de
+forme désactivés pour une fin factorisée. Ce contrôle rejette les cycles.
+Le moteur ne réapplique jamais automatiquement une transformation inverse.
+
+Pour ajouter une règle, passer `rules: [...factorRules, rule]`. L’objet fournit
+un `id` unique, un itérateur `*recognize(context)` produisant un objet par
+construction admissible, et `build(match, context)` qui retourne un AST local.
+Le contexte contient `target`, le polynôme `p`, les `terms` signés, `domain` (Q)
+et `spend()`. Les extensions sont du code de confiance, pur, avec des boucles
+bornées appelant `spend()`. Le moteur ne peut interrompre une fonction externe
+qui ne rend pas la main. Aucun registre global mutable n’est requis.
+
+### Bornes et suites
+
+Les budgets polynomiaux de 2E s’appliquent à chaque conversion. Limite de 1 024
+nœuds et profondeur 120 par transformation. Au plus 32 règles, 512 unités de
+recherche par défaut (maximum 2 048, débitées par règle, coupe visitée, comparaison
+de coupes et proposition), 16 résultats distincts par défaut (maximum 32).
+`found` et `none` décrivent seulement les règles essayées. `limited` fournit
+`reason` et les résultats déjà vérifiés. Les options et expressions invalides
+lèvent une erreur. Les deux fonctions de calcul direct propagent les limites.
+Aucun statut ne démontre l’irréductibilité.
+
+En 2F.2, contrôler séparément l’égalité, la forme saisie, le nombre et le degré
+des facteurs non constants, puis la complétude relativement aux techniques
+autorisées. Ainsi 6(2x²−3x) et 4(3x²−4,5x) sont valides sans suffire à une
+consigne de produit de facteurs du premier degré. Garder les verdicts historiques
+par défaut. Réserver les stratégies et les corrections à 2F.3, les configurations
+à 2F.4 et la résolution d’équations à 2G.
+
+Les cubes et les trinômes à racines pourraient ajouter des règles. Pour ℤ, il
+faudrait contrôler la divisibilité et les unités. Pour les irrationnels quadratiques,
+il faudrait adapter les opérations, les tests de zéro, les signatures, les racines,
+les budgets et la reconstruction des coefficients du moteur polynomial. Le module
+2D travaille avec des radicandes bornés et des extensions compatibles. Il ne suffit
+pas pour un domaine réel général. Ainsi x²−3 ne donne aucune différence de carrés
+sur ℚ dans cette recherche. La résolution par racines ou produit nul reste future.
+
+### Mesures locales
+
+Node 24.24.0, chaînes en entrée, options par défaut, 50 appels de chauffe puis
+300 appels chronométrés par cas, vérification comprise. Temps en millisecondes.
+
+| Expression | Propositions | Médiane | 95e centile |
+| --- | ---: | ---: | ---: |
+| 18x³y²−12x²y⁴+30x⁴y | 3 | 1,280 | 2,422 |
+| (x+2)²−(2x−1)² | 1 | 0,397 | 0,631 |
+| 4(2x+3)−2x−3 | 2 | 0,379 | 0,693 |
+| 6x(x+2)+9x²(x+2) | 7 | 0,851 | 1,327 |
+| x²−3 | 0 | 0,055 | 0,132 |
+
+Rejouer les témoins et les 96 graines avec `node --test tests/algebraFactorization.test.mjs`.

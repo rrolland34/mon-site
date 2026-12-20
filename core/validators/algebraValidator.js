@@ -1627,6 +1627,8 @@ function hasNonTrivialCommonFactor(
 
 
 // Critère historique limité aux carrés entiers positifs.
+export { createMonomialKey, parseMonomialKey, integerRoot as positiveIntegerRoot, checkedCoefficient };
+
 function integerRoot({ numerator, denominator }) {
   if (denominator !== 1n || numerator <= 0n) return null;
   let root = 1n << BigInt(Math.ceil(numerator.toString(2).length / 2));

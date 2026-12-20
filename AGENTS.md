@@ -254,6 +254,11 @@ validation de l’enseignant.
 
 ### 4.8. Composition des générateurs
 
+Déclarer les règles mathématiques indépendamment des familles d’exercices.
+Séparer leurs conditions d’application, les objets reconnus et la construction
+des transformations de leur sélection pédagogique. L’ajout d’une règle doit
+rester possible sans réécrire le moteur, le correcteur ou les générateurs.
+
 Séparer la construction des objets mathématiques de leur présentation sous
 forme de questions. Concevoir les traitements mathématiques comme des composants
 combinables et les réutiliser entre générateurs. Par exemple, un générateur
