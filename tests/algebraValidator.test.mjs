@@ -89,7 +89,15 @@ test('2E.3 — la réduction pédagogique reste optionnelle', () => {
   assert.equal(validateAlgebra({ ...fraction, form: 'reduced' }).valid, false);
   assert.equal(validateAlgebra({ ...fraction, requireReduced: true }).valid, true);
 });
-test.todo('2F — exclure les factorisations artificielles et reconnaître les carrés rationnels');
+test('2F.2 — factorisations artificielles et carrés rationnels, sur demande uniquement', () => {
+  for (const [userInput, validAnswers, option, code] of [
+    ['2*(1/2)*(x+2)', 'x+2', 'requireNonTrivialFactorization', 'TRIVIAL_FACTORIZATION'],
+    ['2(x²/4-1/9)', 'x²/2-2/9', 'requireFullyFactorized', 'FACTORIZATION_CAN_CONTINUE']
+  ]) {
+    assert.equal(validateAlgebra({ userInput, validAnswers, form: 'fullyFactorized' }).valid, true);
+    assert.equal(validateAlgebra({ userInput, validAnswers, [option]: true }).errorCode, code);
+  }
+});
 
 test('Rejet des littéraux invalides et non finis avant toute conversion polynomiale', () => {
   for (const input of ['.', ',', '{,}', 'x+.', '..2', '2.3.4', '2,3.4', '1{,},2',

@@ -1,12 +1,12 @@
-import { algebraFocus, algebraNodes, signedAlgebraTerms } from './algebraTransformations.js';
+import { algebraFocus, signedAlgebraTerms, binary, minus, parens, product, square, additive, unwrap, sum, coefficient,
+  withLiteral, structure, signature, checkSize } from './algebraTransformations.js';
 import { astToExactPolynomial as polynomial, parseAlgebraExpression as parse,
   createMonomialKey as keyOf, parseMonomialKey as powersOf, positiveIntegerRoot,
   checkedCoefficient } from './validators/algebraValidator.js';
 import { rational as q, gcd, compareRational } from './rationalArithmetic.js';
 import { divideRational as divide } from './linearEquationArithmetic.js';
 
-const { binary, minus, parens, product, square, additive, unwrap, sum, coefficient,
-  withLiteral, structure, signature, checkSize } = algebraNodes;
+export { content as polynomialContent, ratio as polynomialFactorRatio };
 const scalar = value => coefficient(checkedCoefficient(value), false);
 const monomial = (value, powers) => withLiteral(scalar(value), keyOf(powers));
 const one = value => value.numerator === value.denominator;
@@ -227,15 +227,21 @@ export const factorRules = Object.freeze([
   { id: 'common-expression', recognize: composed, build: buildProduct }
 ].map(Object.freeze));
 
-export function factorAlgebra(input, { path = [], rules = factorRules, maxWork = 512, maxResults = 16 } = {}) {
+export function checkFactorOptions({ rules = factorRules, maxWork = 512, maxResults = 16 } = {}) {
   if (!Number.isInteger(maxWork) || maxWork < 1 || maxWork > 2048 ||
       !Number.isInteger(maxResults) || maxResults < 1 || maxResults > 32 ||
       !Array.isArray(rules) || rules.length > 32 || new Set(rules.map(r => r.id)).size !== rules.length ||
       rules.some(r => typeof r.id !== 'string' || !r.id || typeof r.recognize !== 'function' ||
         typeof r.build !== 'function')) throw new RangeError('INVALID_FACTOR_OPTIONS');
+}
+
+export function factorAlgebra(input, options = {}) {
+  const { path = [], rules = factorRules, maxWork = 512, maxResults = 16 } = options;
+  checkFactorOptions(options);
+  let remaining = maxWork;
   const steps = [];
   function spend() {
-    if (--maxWork < 0) throw new RangeError('FACTOR_WORK_LIMIT');
+    if (--remaining < 0) throw new RangeError('FACTOR_WORK_LIMIT');
   }
   try {
     const { initial, target, replace } = algebraFocus(input, path);

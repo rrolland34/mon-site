@@ -2,6 +2,7 @@ import {
   addRational, gcd, invertRational, multiplyRational, rational, readExactDecimal, reduceRational
 } from "../rationalArithmetic.js";
 import { normalizeMathMinus } from "../answerParser.js";
+import { checkFactorForm } from "./algebraFactorForm.js";
 import { inspectAlgebraForm } from "./algebraForm.js";
 
 // Plafonds techniques par expression (voir docs/moteur-algebrique.md).
@@ -2443,7 +2444,8 @@ export function validateAlgebra({
   form = "equivalent",
   requireDeveloped = false,
   requireReduced = false,
-  requireIrreducibleCoefficients = false
+  requireIrreducibleCoefficients = false,
+  ...factorOptions
 }) {
   let userAst;
   let userPolynomial;
@@ -2644,6 +2646,9 @@ export function validateAlgebra({
           "UNKNOWN_ALGEBRA_FORM"
       };
   }
+
+  const failure = checkFactorForm(userAst, userPolynomial, factorOptions);
+  if (failure) return failure;
 
   if (formData) {
     const shape = inspectAlgebraForm(userAst, formData);

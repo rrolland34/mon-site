@@ -153,7 +153,11 @@ distincts, l'un de validation et l'autre de génération.
 
 ### 4.3. Justesse mathématique et forme de la réponse
 
-Distinguer la justesse mathématique du respect de la forme demandée. Un même générateur
+Toute exigence pédagogique supplémentaire susceptible d'entraîner le refus d'une
+réponse mathématiquement correcte doit être explicitée dans la consigne. Le correcteur
+doit distinguer une erreur mathématique du non-respect d'une exigence de forme ou de méthode.
+
+Un même générateur
 doit pouvoir servir avec des exigences de forme différentes, selon la consigne :
 
 - Exiger une fraction irréductible ou accepter toute fraction équivalente.

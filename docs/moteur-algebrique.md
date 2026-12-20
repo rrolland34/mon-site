@@ -127,7 +127,7 @@ sont réutilisées dans une WeakMap locale à la validation.
 - Les six formes equivalent, developed, reduced, developedAndReduced,
   factorized et fullyFactorized conservent leurs critères. Les écritures
   x*x, les facteurs neutres, les termes nuls et les fractions relèvent des nouvelles exigences optionnelles. Les
-  factorisations artificielles restent à traiter ultérieurement.
+  factorisations artificielles sont traitées sur demande en 2F.2.
 - Le chemin polynomial ne comporte aucun seuil de suppression ni tolérance.
   Les expressions `1/3` et `0,333333333` donnent des coefficients distincts.
 - Les racines, les fractions rationnelles générales et une syntaxe de fonctions
@@ -152,8 +152,8 @@ node --test tests/calculationExpression.test.mjs tests/mathMinus.test.mjs tests/
 node --test tests/dnbReference1.test.mjs tests/dnbReference2.test.mjs
 ```
 
-Le seul TODO restant concerne la factorisation du lot 2F, sans
-imposer leurs verdicts actuels comme conditions de compatibilité.
+Le TODO de factorisation a été remplacé en 2F.2 par un test comparant
+les deux politiques sur les mêmes saisies.
 
 ## Qualification du lot 2E.2
 
@@ -670,3 +670,178 @@ Node 24.24.0, chaînes en entrée, options par défaut, 50 appels de chauffe pui
 | x²−3 | 0 | 0,055 | 0,132 |
 
 Rejouer les témoins et les 96 graines avec `node --test tests/algebraFactorization.test.mjs`.
+
+## 2F.2 — Exigences de forme factorisée
+
+La consigne doit annoncer chaque condition de refus. Dans les deux exemples
+suivants, la référence peut être développée, factorisée autrement ou donnée
+par une liste de réponses équivalentes. Seule la saisie détermine la forme.
+
+```js
+const parTroisX = {
+  type: 'algebra', form: 'equivalent', requiredCommonFactor: '3x'
+};
+const produit = {
+  type: 'algebra', form: 'equivalent', requireLinearFactors: true,
+  minNonConstantFactors: 2, requireReduced: true
+};
+```
+
+### Contrats et ordre de décision
+
+Le parseur et le calcul exact restent prioritaires. Une saisie inexploitable
+donne `INVALID_ALGEBRA_EXPRESSION`, une valeur différente `WRONG_ALGEBRA_VALUE`.
+Après égalité avec une référence, le filtre historique `form` s'applique en
+premier. Les règles 2F.2 s'ajoutent ensuite, avant les contrôles 2E.3.
+Pour éviter une double contrainte, privilégier `form: "equivalent"`.
+
+Le mode historique `factorized` cherche un produit avec facteur additif ou
+une puissance de somme d'exposant littéral entier ≥ 2. Il traverse les signes,
+mais le signe moins seul ne crée pas de produit. Il admet les facteurs neutres
+et ne demande aucune extraction maximale. `fullyFactorized` inspecte ensuite
+les sommes des facteurs et bases, avec PGCD entier, lettres communes et carrés
+entiers. Il ne consulte pas le registre constructif et conserve son diagnostic
+`NOT_FULLY_FACTORIZED`. Aucun consommateur historique ne migre automatiquement.
+
+Tous les nouveaux booléens valent faux par défaut. Les bornes, le facteur
+imposé et les options de recherche sont absents par défaut. Chaque ligne
+ci-dessous implique la présence d'un produit visible. Seules les bornes,
+utilisées isolément, peuvent s'appliquer à une expression quelconque.
+
+| Consigne proposée | Options à activer | Premier diagnostic spécifique possible |
+| --- | --- | --- |
+| Factoriser l'expression. | `requireFactorized` | `NOT_FACTORIZED` |
+| Factoriser sans se limiter à une multiplication par 1 ou −1. | `requireNonTrivialFactorization` | `TRIVIAL_FACTORIZATION` |
+| Extraire le contenu numérique maximal, au signe près. | `requireMaximalNumericFactor` | `NOT_MAXIMAL_NUMERIC_FACTOR` |
+| Factoriser en extrayant le plus grand facteur entier positif commun (coefficients entiers). | précédent et `requirePositiveNumericFactor` | `NEGATIVE_NUMERIC_FACTOR` pour le signe |
+| Extraire le facteur littéral commun maximal. | `requireMaximalLiteralFactor` | `NOT_MAXIMAL_LITERAL_FACTOR` |
+| Factoriser par x. | `requiredCommonFactor: 'x'` | `MISSING_COMMON_FACTOR` |
+| Factoriser et réduire les facteurs obtenus. | `requireFactorized` et `requireReduced` | `NOT_REDUCED` |
+| Factoriser sous forme d'un produit de facteurs du premier degré, éventuellement multiplié par une constante. | `requireLinearFactors` | `NON_LINEAR_FACTOR` |
+| Factoriser le plus possible avec les techniques indiquées. | `requireFullyFactorized` | `FACTORIZATION_CAN_CONTINUE` |
+
+L'absence de produit donne d'abord `NOT_FACTORIZED`. Les contrôles suivent
+ensuite l'ordre non-trivialité, contenu numérique, lettres, signe, facteur
+imposé, bornes inclusives (`WRONG_FACTOR_COUNT`), degrés, complétude.
+Les exigences de développement, réduction et fractions irréductibles gardent
+leurs codes 2E.3, dans cet ordre. Ainsi `(2x+3)(2x+3)` peut être complet
+et échouer sur la réduction. `(4/18)x(3x+2)` peut avoir le bon contenu et
+échouer sur `requireIrreducibleCoefficients`. Un produit de monômes peut
+être développé et factorisé à la fois. Un produit avec somme à distribuer
+échoue sur `requireDeveloped`. Vérifier la faisabilité sur chaque modèle.
+
+### Lecture du produit
+
+[inspectFactorization](../core/validators/algebraFactorForm.js) accepte une
+chaîne ou un AST exact. La descente traverse parenthèses, signes, produits
+explicites et implicites, bases de puissances avec multiplicité et numérateurs.
+Une somme entière reste atomique. Un produit, un moins unaire extérieur ou
+une puissance entière ≥ 2 marque la forme visible. Le plus unaire, la puissance
+1 et une division isolée ne suffisent pas. Un dénominateur constant non nul
+contribue par son inverse. Le moteur rejette les dénominateurs non constants.
+Un produit déjà présent est admis sans comparaison de méthode.
+Ainsi `(4x+6)/2` échoue avec `requireFactorized` seul, tandis que
+`(1/2)(4x+6)` présente un produit. Dans `x(2x+3)/2`, le produit reste
+visible au numérateur, comme dans les écritures `(x/2)(2x+3)` et
+`x((2x+3)/2)` où la division porte sur un facteur.
+
+Zéro et constantes ont un compte nul et aucune forme factorisée admise.
+Pour les monômes, `x` est un atome, `-x` un produit trivial, `2x`, `xy` et
+`x²` des produits non triviaux. La non-trivialité demande deux facteurs
+non constants avec multiplicité ou un scalaire global distinct de ±1.
+Ainsi `2(1/2)(12x²-18x)` reste trivial et `(1/2)(12x+24)` est admis.
+Cette convention pédagogique diffère de la notion d'unité dans ℚ[X].
+
+Le champ `numeric` est le produit rationnel signé des constantes extérieures,
+signes unaires compris. Un signe dans une somme reste interne. La comparaison
+avec le contenu positif (PGCD des numérateurs absolus sur PPCM des dénominateurs)
+porte sur la valeur absolue. La positivité concerne uniquement ce scalaire.
+Le champ `powers` additionne les exposants des lettres visibles, comparés
+aux minima du polynôme exact. Un contenu unitaire ou une partie littérale vide
+satisfont le maximum correspondant si l'extraction vaut respectivement ±1
+ou le monôme 1. Les deux tests sont indépendants.
+
+`factors` conserve les atomes non constants avec leur AST, polynôme, degré total
+(maximum des sommes d'exposants) et multiplicité. `count` additionne les
+multiplicités. `classes` regroupe par quotient rationnel non nul exact.
+Pour `3x(x+2)²`, le compte vaut 3 et les deux classes ont pour multiplicités
+1 et 2. Aucune conclusion sur les racines ne découle du seul compte.
+`minNonConstantFactors` et `maxNonConstantFactors` sont indépendants du degré.
+Avec des facteurs linéaires, le compte est nécessairement le degré total.
+
+### Facteur demandé et recherche bornée
+
+`requiredCommonFactor` est une chaîne polynomiale non nulle autre que ±1.
+Un sous-produit visible doit lui être exactement égal, signe compris. Permutations,
+écritures équivalentes des atomes et décompositions supplémentaires sont
+admises, y compris à l'intérieur d'une puissance. Le coefficient nécessaire
+doit lui-même être disponible parmi les sous-produits numériques visibles.
+Ainsi `3x` se retrouve dans `(2x+3)3x`, mais pas dans `x(6x+9)`. Un 6 isolé
+ne fournit pas un 3. Un quotient constant forme un seul scalaire.
+`-(4x+6)(x+6)` ne montre pas `2x+3` sans facteur 1/2 disponible.
+Chaque moins unaire reste attaché à son opérande pour cette recherche.
+Ainsi `-3x(-2x-3)` montre `-3x` et échoue pour `3x`, comme `-(3x)(-2x-3)`.
+Dans `(-2x-3)(4-x)`, aucun facteur ne vaut `2x+3`. En revanche, `3+2x`
+convient. Le correcteur ne déplace aucun signe et ne découpe aucun scalaire
+pour obtenir la valeur demandée. Un refus donne `MISSING_COMMON_FACTOR`
+après confirmation de l'équivalence. Le contenu maximal reste comparé en
+valeur absolue et la positivité porte toujours sur le scalaire global.
+
+La recherche teste les atomes puis les combinaisons par degré, avec un budget
+partagé de 2 048 extensions de produits et combinaisons scalaires, profondeur
+maximale 128, en plus des plafonds polynomiaux. Une limite peut empêcher de
+reconnaître un sous-produit tardif. Le test ne se replie jamais sur une
+division du polynôme global.
+
+### Complétude et limites
+
+Chaque atome non constant, y compris la base d'une puissance, est soumis
+à `factorAlgebra` une fois par occurrence structurelle. Par défaut toutes
+les règles de `factorRules` sont actives. Exemple de sélection locale en JS :
+
+```js
+const options = {
+  requireFullyFactorized: true,
+  factorSearch: {
+    rules: factorRules.filter(r => r.id === 'content' || r.id === 'difference-of-squares'),
+    maxWork: 512, maxResults: 16
+  }
+};
+```
+
+Le registre contient des fonctions à conserver côté moteur. Pour une extension,
+passer `rules: [...factorRules, nouvelleRegle]` avec le contrat 2F.1.
+Chaque résultat vérifié doit augmenter le nombre de facteurs non constants
+ou extraire exactement le contenu numérique non unitaire de l'atome.
+Un simple changement de signe, une réécriture ou un transfert arbitraire de
+coefficient n'établit aucun progrès. La réduction n'est pas forcée.
+Une étape pertinente suffit à établir l'incomplétude, même si d'autres
+recherches sont limitées. Sans témoin de progrès, `none` ou `found` sans
+progrès permettent de conclure seulement pour ces règles et cette écriture.
+Ainsi `2(x²+5x+6)` peut être complet ici malgré la décomposition du trinôme
+en `(x+2)(x+3)`. Aucune preuve d'irréductibilité sur ℚ n'est produite.
+
+Une limite sans témoin donne `FACTORIZATION_UNDETERMINED`. Une option
+invalide donne `INVALID_FACTORIZATION_REQUIREMENTS` après équivalence.
+Sont contrôlés les types booléens, bornes entières sûres positives ou nulles
+et ordonnées, incompatibilité d'un maximum nul avec un produit exigé,
+facteur demandé et options de recherche. Ces dernières exigent la complétude,
+un registre non vide valide et les plafonds 2F.1 (travail 1 à 2 048,
+résultats 1 à 32 par atome). Le contrôle ne résout pas la satisfaisabilité
+générale d'une consigne sur les données du générateur.
+
+Dans ces deux cas, `indeterminate: true` accompagne `valid: false` puis
+`correct: false`. Le correcteur indique l'équivalence et masque la réponse.
+**Avant toute activation des exigences concernées dans une série notée,
+une prise en charge transversale de ce statut est nécessaire.** L'évaluation,
+le score, les compteurs et l'historique devront distinguer un résultat
+indéterminé d'une réponse erronée, sans pénaliser l'élève.
+Aucun changement des scores ni des séries dans ce lot.
+
+### Qualification
+
+La suite `tests/algebraFactorForm.test.mjs` ajoute les témoins, les diagnostics,
+les recherches limitées, l'extension locale et 64 graines indépendantes.
+Pour 2F.3, utiliser les étapes vérifiées et leur zone de travail pour préparer
+les corrections, sans imposer leur chemin au validateur. Conserver les
+branches alternatives et signaler les limites sans affirmer l'irréductibilité.

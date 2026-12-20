@@ -210,6 +210,9 @@ function termsWithoutGroups(n) {
   return additive(n) ? [...termsWithoutGroups(n.left), n.right] : [n];
 }
 
+export { binary, minus, parens, product, square, additive, unwrap, sum, coefficient,
+  withLiteral, structure, signature, checkSize };
+
 export const algebraNodes = Object.freeze({ binary, product, minus, parens, square, additive,
   unwrap, sum, coefficient, withLiteral, structure, checkSize, signature });
 

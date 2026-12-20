@@ -544,11 +544,9 @@ export function checkAnswerSmart({
   ) {
     const validation =
       validateAlgebra({
+        ...answerRule,
         userInput,
         validAnswers,
-        requireDeveloped: answerRule.requireDeveloped,
-        requireReduced: answerRule.requireReduced,
-        requireIrreducibleCoefficients: answerRule.requireIrreducibleCoefficients,
 
         form:
           answerRule.form ??
@@ -610,6 +608,26 @@ export function checkAnswerSmart({
         break;
     }
 
+    const factorHint = {
+      TRIVIAL_FACTORIZATION: "La factorisation se limite à une multiplication par 1 ou −1.",
+      NOT_MAXIMAL_NUMERIC_FACTOR: "Le facteur numérique maximal n’est pas extrait.",
+      NOT_MAXIMAL_LITERAL_FACTOR: "Le facteur littéral maximal n’est pas extrait.",
+      NEGATIVE_NUMERIC_FACTOR: "Le facteur numérique extrait doit être positif.",
+      MISSING_COMMON_FACTOR: "Le facteur demandé n’apparaît pas dans le produit.",
+      WRONG_FACTOR_COUNT: "Le nombre de facteurs non constants ne respecte pas la consigne.",
+      NON_LINEAR_FACTOR: "Un facteur non constant est de degré supérieur à 1.",
+      FACTORIZATION_CAN_CONTINUE: "La factorisation peut être poursuivie.",
+      FACTORIZATION_UNDETERMINED: "Le correcteur a atteint sa limite de calcul et ne peut pas conclure.",
+      INVALID_FACTORIZATION_REQUIREMENTS: "La configuration des exigences de factorisation est invalide."
+    }[validation.errorCode];
+    if (factorHint) {
+      return {
+        correct: false, errorCode: validation.errorCode, showCorrectAnswer: false,
+        feedback: "L’expression est correcte. " + factorHint,
+        ...(validation.indeterminate ? { indeterminate: true } : {})
+      };
+    }
+
     const formHint = (answerRule.requireDeveloped || answerRule.requireReduced ||
       answerRule.requireIrreducibleCoefficients) &&
       ["NOT_DEVELOPED", "NOT_REDUCED", "NOT_IRREDUCIBLE_COEFFICIENTS"].includes(validation.errorCode);
@@ -621,7 +639,8 @@ export function checkAnswerSmart({
       feedback,
 
       showCorrectAnswer:
-        !formHint,
+        !formHint && !(validation.errorCode === "NOT_FACTORIZED" &&
+          (answerRule.form ?? "equivalent") === "equivalent"),
 
       errorCode:
         validation.errorCode
