@@ -1,13 +1,13 @@
 import { parseAlgebraExpression as parse, astToExactPolynomial as polynomial,
   algebraFailure } from './validators/algebraValidator.js';
-import { unwrap, square, binary, product, coefficient, withLiteral, sum, checkSize, structure,
+import { unwrap, minus, square, binary, product, coefficient, withLiteral, sum, checkSize, structure,
   signature, transformAlgebra, signedAlgebraTerms } from './algebraTransformations.js';
 import { rational, invertRational } from './rationalArithmetic.js';
 import { divideRational, solveLinearEquation, negateRational } from './linearEquationArithmetic.js';
 import { planAlgebra } from './algebraStrategies.js';
 import { factorRules } from './algebraFactorization.js';
 import { unionSolutionSets, solutionSetKey } from './solutionSet.js';
-import { fromRational, sqrtRational, negate, solveAffine as solveSurdAffine } from './quadraticSurdArithmetic.js';
+import { fromRational, surdSign, sqrtRational, negate, solveAffine as solveSurdAffine } from './quadraticSurdArithmetic.js';
 
 const sides = ['left','right'];
 const children = ['left','right','operand','expression','base','exponent'];
@@ -261,7 +261,9 @@ function solveSquare(initial,data,trace) {
   const {squared,a,b,slope,constant} = data;
   const target = divideRational(b,a);
   const unit = a.numerator===a.denominator;
-  const isolated = {left:unit ? squared : product(coefficient(a),squared,true),right:coefficient(b)};
+  const opposite = a.numerator===-a.denominator && trace.some(s=>s.kind==='complete-square');
+  const isolated = {left:unit ? squared : opposite ? minus(squared) : product(coefficient(a),squared,true),
+    right:coefficient(b)};
   const move = binary('subtract',isolated.left,initial.left);
   if (structure(initial)!==structure(isolated)) trace.push(step(initial,isolated,'add',move,{essential:true}));
   if (!unit) trace.push(step(isolated,{left:squared,right:coefficient(target)},'divide',coefficient(a),{essential:true}));
@@ -283,8 +285,21 @@ function guarded(fn) {
   }
 }
 
-function resolveStrategies(left,right,{resolutionStrategy, rules=factorRules,maxDepth=24,maxNodes=128}) {
-  if (!['direct','factorization','auto','both'].includes(resolutionStrategy) ||
+// Les seules puissances permises sont 2n, n et 0.
+const powerKeys = (x,n) => [x+'^'+(2n*n),x+'^'+n,''];
+function powerPattern(delta,x,n) {
+  const keys = powerKeys(x,n);
+  if (!delta.has(keys[0]) || [...delta.keys()].some(k=>!keys.includes(k))) return;
+  return keys.map(k=>delta.get(k) ?? qZero);
+}
+
+function buildPolynomial(values,x,n) {
+  const keys = powerKeys(x,n);
+  return sum(values.flatMap((v,i)=>v.numerator ? [withLiteral(coefficient(v),keys[i])] : []));
+}
+
+function resolveStrategies(left,right,{resolutionStrategy,completeSquare=false,biquadratic=false, rules=factorRules,maxDepth=24,maxNodes=128}) {
+  if (typeof completeSquare!=='boolean' || typeof biquadratic!=='boolean' || !['direct','factorization','auto','both'].includes(resolutionStrategy) ||
       !Array.isArray(rules) || !rules.every(r=>factorRules.includes(r)) || new Set(rules).size!==rules.length ||
       !Number.isInteger(maxDepth) || maxDepth<0 || maxDepth>24 ||
       !Number.isInteger(maxNodes) || maxNodes<1 || maxNodes>128)
@@ -304,16 +319,16 @@ function resolveStrategies(left,right,{resolutionStrategy, rules=factorRules,max
   function run(strategy) {
     let remaining = maxNodes;
     const active = new Set();
-    function visit(eq,depth,forced=false) {
+    function visit(eq,depth,forced=false,unknown=variable) {
       if (depth>maxDepth || --remaining<0) return {status:'limit',code:'RESOLUTION_BUDGET'};
       const key = structure(eq);
       if (active.has(key)) return {status:'limit',code:'RESOLUTION_CYCLE'};
       active.add(key);
-      const result = guarded(()=>solve(eq,depth,forced));
+      const result = guarded(()=>solve(eq,depth,forced,unknown));
       active.delete(key);
-      return {...result,analysis:{initial:eq,variable},strategy};
+      return {...result,analysis:{initial:eq,variable:unknown},strategy};
     }
-    function solve(eq,depth,forced) {
+    function solve(eq,depth,forced,variable) {
       const trace = [];
       const solved = (structure,fields)=>({status:'solved',structure,trace,...fields});
       const unsupported = {status:'unsupported',code:'NO_ROUTE'};
@@ -323,7 +338,7 @@ function resolveStrategies(left,right,{resolutionStrategy, rules=factorRules,max
       function split({kind,factors}) {
         const branches = [];
         for (const factor of factors) {
-          const result = visit({left:unwrap(factor),right:zero},depth+1,forced && kind==='scale');
+          const result = visit({left:unwrap(factor),right:zero},depth+1,forced && kind==='scale',variable);
           branches.push(result);
           if (result.solutions?.kind==='real') return solved(kind,{branches:[result],solutions:result.solutions});
         }
@@ -356,15 +371,63 @@ function resolveStrategies(left,right,{resolutionStrategy, rules=factorRules,max
         return solved('square',{...data,...solveSquare(before,data,trace)});
       }
       if (data && strategy!=='factorization') return directSquare();
+      function normalize(values,n) {
+        const normal = {left:buildPolynomial(values,variable,n),right:zero};
+        if (structure(current)===structure(normal)) return current;
+        trace.push(step(current,normal,'subtract',current.right,{essential:true}));
+        return normal;
+      }
+      const quadratic = completeSquare && powerPattern(delta,variable,1n);
+      const quartic = biquadratic && powerPattern(delta,variable,2n);
+      function canonical() {
+        const normal = normalize(quadratic,1n);
+        const change = transformAlgebra(normal.left,{method:'complete-square'}).at(-1);
+        const after = {left:change.ast,right:zero};
+        if (change.kind!=='initial') trace.push(step(normal,after,change.kind,null,{change}));
+        return after;
+      }
+      function substitute() {
+        const normal = normalize(quartic,2n);
+        // Le lecteur 2E rabat les majuscules. Réserver une autre lettre interne.
+        const aux = variable==='t' ? 'u' : 't';
+        const left = buildPolynomial(quartic,aux,1n);
+        const restored = powerPattern(polynomial(left),aux,1n);
+        if (!restored || signature(buildPolynomial(restored,variable,2n))!==signature(normal.left))
+          throw new Error('INVALID_SUBSTITUTION');
+        const auxiliary = visit({left,right:zero},depth+1,false,aux);
+        if (auxiliary.status!=='solved') return {status:auxiliary.status,code:auxiliary.code};
+        if (auxiliary.solutions.kind==='real') throw new Error('EXPECTED_NONZERO_QUADRATIC');
+        const returns = [], rejected = [];
+        for (const value of auxiliary.solutions.values ?? []) {
+          if (surdSign(value)<0) { rejected.push(value); continue; }
+          if (value.v.numerator) return {status:'limit',code:'NESTED_RADICAL_LIMIT'};
+          const branch = visit({left:square(parse(variable)),right:coefficient(value.u)},depth+1,false,variable);
+          if (branch.status!=='solved') return {status:branch.status,code:branch.code};
+          returns.push(branch);
+        }
+        return solved('biquadratic',{auxiliary,rejected,returns,
+          solutions:unionSolutionSets(...returns.map(b=>b.solutions))});
+      }
+      if (!forced && quartic) return substitute();
+      if (!forced && quadratic && !data) {
+        const after = canonical();
+        const completed = squareData(after,variable,delta);
+        return solved('square',{...completed,...solveSquare(after,completed,trace)});
+      }
       if (strategy==='direct') return unsupported;
 
-      const p = isZero(current.right) ? current.left : difference(current);
-      const plan = planAlgebra(p,{rules});
+      let p = isZero(current.right) ? current.left : difference(current);
+      let before = current;
+      let plan = planAlgebra(p,{rules});
+      if (forced && quadratic && plan.status==='none') {
+        before = canonical();
+        p = before.left;
+        plan = planAlgebra(p,{rules});
+      }
       if (plan.status==='found') {
         const parts = decomposition(plan.steps.at(-1).ast);
         if (parts) {
-          let before = current;
-          if (p!==current.left) {
+          if (p!==before.left) {
             trace.push(step(current,{left:p,right:zero},'subtract',current.right));
             before = trace.at(-1).after;
           }

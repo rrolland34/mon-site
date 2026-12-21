@@ -60,7 +60,7 @@ function fragments(n, focus) {
       parts = [whole.replace(/\B(?=(\d{3})+$)/g, '\\,') + (fraction ? '{,}' + fraction : '')];
       break;
     }
-    case 'variable': parts = [n.name]; break;
+    case 'variable': parts = [focus.variableLabel ?? n.name]; break;
     case 'parentheses': {
       parts = wrap(render(n.expression));
       // Garder les petits binômes entiers, même en cas de repli du produit.

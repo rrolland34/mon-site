@@ -1,7 +1,7 @@
 import { parseAlgebraExpression as parse, astToExactPolynomial as polynomial,
   serializeExactPolynomial, inspectAlgebraAstForm } from './validators/algebraValidator.js';
-import { toExactDecimal } from './rationalArithmetic.js';
-import { negateRational } from './linearEquationArithmetic.js';
+import { rational, multiplyRational, toExactDecimal } from './rationalArithmetic.js';
+import { divideRational, subtractRational, negateRational } from './linearEquationArithmetic.js';
 
 const binary = (type, left, right) => ({ type, left, right });
 const product = (a, b, implicit = false) => ({ ...binary('multiply', a, b), implicit });
@@ -235,8 +235,35 @@ export function algebraFocus(input, path = []) {
   return { initial, target: current, replace };
 }
 
+// a(x+h)² + k, avec h = b/(2a) et k = c - a h².
+function canonicalForm(ast) {
+  const variables = new Set();
+  function inspect(n, constant=false) {
+    if (n.type==='variable') {
+      if (constant) throw new RangeError('VARIABLE_IN_CONSTANT');
+      variables.add(n.name);
+    }
+    for (const key of children) if (n[key])
+      inspect(n[key],constant || key==='exponent' || (n.type==='divide' && key==='right'));
+  }
+  inspect(ast);
+  const p = polynomial(ast), [x] = variables;
+  const a = p.get(x+'^2');
+  if (variables.size!==1 || !a || [...p.keys()].some(k=>k && k!==x+'^1' && k!==x+'^2'))
+    throw new RangeError('EXPECTED_QUADRATIC');
+  const h = divideRational(p.get(x+'^1') ?? rational(0n),multiplyRational(rational(2n),a));
+  const k = subtractRational(p.get('') ?? rational(0n),multiplyRational(a,multiplyRational(h,h)));
+  const base = h.numerator ? parens(sum([parse(x),coefficient(h)])) : parse(x);
+  const power = square(base);
+  const term = a.numerator===a.denominator ? power :
+    a.numerator===-a.denominator ? minus(power) : product(coefficient(a),power,true);
+  const result = k.numerator ? sum([term,coefficient(k)]) : term;
+  if (signature(result)!==signature(ast)) throw new Error('NOT_EQUIVALENT_CANONICAL_FORM');
+  return {result,base};
+}
+
 export function transformAlgebra(input, { method = 'auto', path = [], maxSteps = 32 } = {}) {
-  if (!['auto', 'distribute'].includes(method) || !Number.isInteger(maxSteps) || maxSteps < 1 || maxSteps > 32)
+  if (!['auto', 'distribute', 'complete-square'].includes(method) || !Number.isInteger(maxSteps) || maxSteps < 1 || maxSteps > 32)
     throw new RangeError('TRANSFORMATION_OPTIONS');
   const { target, replace } = algebraFocus(input, path);
   let current = target;
@@ -255,6 +282,12 @@ export function transformAlgebra(input, { method = 'auto', path = [], maxSteps =
     steps.push({ kind, ast: whole, essential, focus, changes });
   }
   emit('initial', current, true);
+  if (method==='complete-square') {
+    const {result,base} = canonicalForm(target);
+    emit(method,result,true,[base]);
+    verifyAlgebraSteps(steps,{developed:false,reduced:false,irreducible:false});
+    return steps;
+  }
   let expanded = false;
   while (true) {
     const { raw, result, changes } = expandRound(current, method, decimals);

@@ -40,9 +40,11 @@ export function equationPresentation(result,{
   const steps = [];
   const reminders = new Set();
   const detailed = correctionStyle === 'detailed';
+  let variableLabel;
   function equation(kind,{left,right},nodes=[],change) {
     const focus = new Set(highlightTransformations ? nodes : []);
     focus.strategy = true;
+    focus.variableLabel = variableLabel;
     if (change?.strategy) {
       focus.products = new Set(change.products);
       focus.mode = highlightTransformations && !change.final && 'factor-only';
@@ -59,6 +61,13 @@ export function equationPresentation(result,{
   }
   function render(path) {
     for (const {kind,change,after,focus,operand,essential} of path.trace) {
+      if (kind==='complete-square' && detailed) {
+        note('canonical','On complète le carré.');
+        if (showIdentityFormula && !reminders.has('canonical')) {
+          reminders.add('canonical');
+          steps.push({kind:'formula',html:row(['u^2','{}+2hu'],['(u+h)^2','{}-h^2'])});
+        }
+      }
       if (showIdentityFormula) for (const formula of [change?.identity,...(change?.changes ?? []).map(c=>c.formula)]) {
         if (!formula || reminders.has(formula)) continue;
         reminders.add(formula);
@@ -70,17 +79,46 @@ export function equationPresentation(result,{
       if (detailed) for (const [left,right] of change?.notes ?? []) equation('ratio',{left,right});
       equation(kind,after,change?.focus ?? focus ?? [operand],change);
     }
+    if (path.structure==='biquadratic') {
+      const x = path.analysis.variable;
+      note('substitution','On pose');
+      line('definition','X',x+'^2');
+      steps.push({kind:'condition',html:block('X\\geqslant 0')});
+      variableLabel = 'X';
+      equation('auxiliary',path.auxiliary.analysis.initial);
+      render(path.auxiliary);
+      variableLabel = undefined;
+      if (path.auxiliary.solutions.kind==='empty') note('empty','Aucune solution réelle','pour la nouvelle inconnue.');
+      for (const value of path.rejected) {
+        note('reject','On écarte la valeur');
+        steps.push({kind:'sign',html:block(radicalTex(value)+'<0')});
+      }
+      if (path.returns.length) note('return','On revient à','l’inconnue initiale.');
+      path.returns.forEach((branch,i)=>{
+        if (i) note('or','ou');
+        equation('returnEquation',branch.analysis.initial);
+        render(branch);
+      });
+    }
     if (path.structure==='square') {
+      if (detailed && showIdentityFormula && path.target.numerator>0n &&
+          (variableLabel || path.trace.some(s=>s.kind==='complete-square')) && !reminders.has('square')) {
+        reminders.add('square');
+        steps.push({kind:'roots',html:block(wrap('instruction',terms([
+          '\\text{Pour } k>0,','u^2=k','\\Longleftrightarrow','u=-\\sqrt{k}','\\text{ ou }','u=\\sqrt{k}'
+        ])))});
+      }
       if (!path.roots.length) note('negative','Un carré ne peut pas','être négatif.');
-      const base = algebraFragments(path.base,new Set()).join('');
+      const base = algebraFragments(path.base,Object.assign(new Set(),{variableLabel})).join('');
+      const unknown = variableLabel ?? analysis.variable;
       path.roots.forEach((root,i)=>{
         if (i) note('or','ou');
         const radical = (i?'':'-')+'\\sqrt{'+num(path.target)+'}';
         if (detailed && path.target.numerator && radical!==radicalTex(root))
           line('root',base,radical);
         line('branch',base,radicalTex(root));
-        if (base!==analysis.variable)
-          line('isolate',analysis.variable,radicalTex(path.values[i]));
+        if (base!==unknown)
+          line('isolate',unknown,radicalTex(path.values[i]));
       });
     }
     if (path.branches) {

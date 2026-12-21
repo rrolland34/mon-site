@@ -1104,3 +1104,77 @@ de ℝ suffit à elle seule et seule cette branche est alors présentée.
 l'encadrement unique. Les rappels sont mutualisés et les ensembles longs
 peuvent revenir à la ligne entre deux solutions. Voir le
 [rapport de qualification 2G.2](rapport-2g2.md).
+
+## 2G.3 — Forme canonique et changement d’inconnue
+
+### API et activation
+
+```js
+import { transformAlgebra } from '../core/algebraTransformations.js';
+import { solveEquation } from '../core/polynomialEquation.js';
+
+const steps = transformAlgebra('2x²+3x-1', {method:'complete-square'});
+const canonicalAst = steps.at(-1).ast;
+const options = {resolutionStrategy:'auto', completeSquare:true, biquadratic:true};
+const result = solveEquation('(x-1)(x^4-5x²+4)', '0', options);
+const comparison = solveEquation('x²+3x-4', '0', {...options, resolutionStrategy:'both'});
+```
+
+La méthode 2E `complete-square` accepte une chaîne ou un AST, éventuellement
+avec `path` et `maxSteps` (32 par défaut). Le sous-arbre choisi doit être un
+polynôme univarié de degré exactement deux, dans le domaine de 2E. Un autre
+degré entraîne `EXPECTED_QUADRATIC`. Les dénominateurs et exposants doivent
+être constants sans lettre. Le calcul rationnel construit a(x+h)²+k avec
+h=b/(2a) et k=c−ah². La signature polynomiale locale est contrôlée même
+sous un facteur nul, puis la trace entière est vérifiée sans exiger une
+forme développée. Une cible déjà identique conserve la seule étape initiale.
+Le résultat peut être fourni à `planAlgebra` selon les règles rationnelles de 2F.
+
+Dans `solveEquation`, les deux options booléennes valent **false** par défaut.
+Elles requièrent un parcours explicite via `resolutionStrategy`. Sans cette
+clé, le parcours 2G.1 reste inchangé. Les autorisations se transmettent aux
+branches. `completeSquare` permet de construire un carré absent de l’écriture
+initiale. Un carré déjà isolable appartient toujours à 2G.2. `biquadratic`
+permet de changer d’inconnue indépendamment des moyens de résoudre le trinôme
+auxiliaire. Une autorisation ne garantit donc pas un succès.
+
+| Parcours | Effet des autorisations |
+|---|---|
+| direct | Après les cas directs historiques, autorise les deux nouvelles réductions. Aucun appel à 2F, y compris pour l’auxiliaire. |
+| auto | Conserve d’abord les produits et puissances à zéro et les carrés visibles. Essaie ensuite la réduction autorisée correspondant au degré, sinon le plan 2F. L’auxiliaire suit la même politique. |
+| factorization | Le produit ou la puissance reste obligatoire à la racine, même après retrait d’un scalaire. Si 2F ne trouve aucun plan sur un trinôme, il peut réessayer sur sa forme canonique avec les mêmes règles. Les branches libérées de cette obligation peuvent aussi employer les nouvelles réductions. |
+| both | Compare les succès de direct et factorization par clé exacte et conserve les deux diagnostics selon 2G.2. |
+
+La reconnaissance interne vérifie le support {2n,n,0} avec coefficient
+dominant non nul. Seul n=2 déclenche une substitution. Le passage à zéro
+utilise la différence exacte après annulation structurelle. L’équation
+auxiliaire est vérifiée par reconstruction du polynôme en la lettre initiale.
+Le parseur normalise la casse. La lettre interne est t (u si t est déjà
+utilisée), affichée X dans la preuve. Le nœud `biquadratic` contient
+`auxiliary`, `rejected` (valeurs strictement négatives), `returns` (preuves
+pour les valeurs admissibles) et la réunion finale en l’inconnue initiale.
+Le signe est calculé par `surdSign` avant toute extraction. Zéro donne une
+seule solution. Un auxiliaire sans solution ou sans valeur admissible donne ∅.
+
+### Limites et présentation
+
+Les budgets 2G.2 restent inchangés. L’auxiliaire et chaque retour coûtent
+une visite à la profondeur suivante, en plus de leurs propres descendants.
+Les vérifications et plans gardent leurs plafonds locaux. Une réduction
+choisie peut échouer sans recherche exhaustive d’autres écritures.
+`unsupported/NO_ROUTE` distingue une voie absente de `limit` (budget ou
+domaine exact). L’échec d’une branche ne produit aucune réunion partielle,
+sous réserve de la preuve absorbante de ℝ de 2G.2.
+
+2D extrait les racines des rationnels réduits positifs ou nuls p/q avec
+pq ≤ 100 000 000. Une valeur auxiliaire positive irrationnelle produit
+`limit/NESTED_RADICAL_LIMIT`, même si une simplification mathématique existe.
+Les nombres u+v√d restent comparables exactement. La factorisation reste sur ℚ.
+Le correcteur `createSolutionSetAnswerRule` ne reçoit que les ensembles
+complets. Ses limites techniques conservent le verdict T2 `indeterminate`.
+
+Le rendu vertical partage la trace entre progression et correction statique.
+`correctionStyle`, `highlightTransformations` et `showIdentityFormula` gardent
+leurs valeurs par défaut. Les rappels propres au lot apparaissent en style
+détaillé si activés. Seul le résultat final est encadré.
+Voir le [rapport 2G.3](rapport-2g3.md).
