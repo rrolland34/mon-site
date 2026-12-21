@@ -1,10 +1,13 @@
 import { parseAlgebraExpression as parse, astToExactPolynomial as polynomial,
   algebraFailure } from './validators/algebraValidator.js';
-import { binary, product, coefficient, withLiteral, sum, checkSize, structure,
+import { unwrap, square, binary, product, coefficient, withLiteral, sum, checkSize, structure,
   signature, transformAlgebra, signedAlgebraTerms } from './algebraTransformations.js';
 import { rational, invertRational } from './rationalArithmetic.js';
-import { solveLinearEquation, negateRational } from './linearEquationArithmetic.js';
-import { fromRational } from './quadraticSurdArithmetic.js';
+import { divideRational, solveLinearEquation, negateRational } from './linearEquationArithmetic.js';
+import { planAlgebra } from './algebraStrategies.js';
+import { factorRules } from './algebraFactorization.js';
+import { unionSolutionSets, solutionSetKey } from './solutionSet.js';
+import { fromRational, sqrtRational, negate, solveAffine as solveSurdAffine } from './quadraticSurdArithmetic.js';
 
 const sides = ['left','right'];
 const children = ['left','right','operand','expression','base','exponent'];
@@ -71,6 +74,12 @@ export function verifyEquationStep({before,after,kind,operand,multiplier}) {
   if (variables.size > 1) return false;
   const scale = factor(kind,operand);
   if (multiplier.numerator !== scale.numerator || multiplier.denominator !== scale.denominator) return false;
+  if (kind==='cancel') {
+    sides.forEach(s=>domain(before[s]));
+    const expected = cancelCommon(before);
+    return !!expected && structure(expected.after)===structure(after) &&
+      structure(expected.operand)===structure(operand);
+  }
   const operation = ['add','subtract','multiply','divide'].includes(kind);
   if (!sides.every(side => signature(after[side]) ===
     signature(operation ? apply(kind,before[side],operand) : before[side]))) return false;
@@ -163,8 +172,9 @@ function solveAffine({initial,variable}, trace) {
   return {kind:'finite',values:[fromRational(solution)]};
 }
 
-export function solveEquation(left,right) {
+export function solveEquation(left,right,options) {
   try {
+    if (options?.resolutionStrategy !== undefined) return resolveStrategies(left,right,options);
     const analysis = analyzeEquation(left,right);
     const structure = recognizeEquation(analysis);
     if (structure === 'polynomial') return {status:'unsupported',analysis,structure};
@@ -178,4 +188,204 @@ export function solveEquation(left,right) {
       return {status:'limit',code};
     return {status:algebraFailure(error) ? 'limit' : 'invalid',code};
   }
+}
+
+const zero = parse('0');
+const qZero = rational(0n);
+const exponent = n => polynomial(n.exponent).get('')?.numerator ?? 0n;
+const isZero = n => !containsVariable(n) && !polynomial(n).size;
+const containsVariable = n => n.type==='variable' || children.some(k=>n[k] && containsVariable(n[k]));
+
+// Contrôler même les sous-arbres qui seront éliminés. Confier les gardes
+// d'exposant à 2E sur une base unité sauf pour le cas sensible 0^0.
+function domain(n) {
+  if (n.type==='number') polynomial(n);
+  for (const k of children) if (n[k]) domain(n[k]);
+  if (n.type==='divide') polynomial({...n,left:parse('1')});
+  if (n.type==='power') polynomial(exponent(n) ? {...n,base:parse('1')} : n);
+}
+
+function cancelCommon({left,right}) {
+  const rest = signedAlgebraTerms(right);
+  const keys = rest.map(structure);
+  const removed = [], kept = [];
+  for (const term of signedAlgebraTerms(left)) {
+    const key = structure(term);
+    const i = keys.indexOf(key);
+    if (i<0) kept.push(term);
+    else {
+      keys.splice(i,1);
+      removed.push(...rest.splice(i,1));
+    }
+  }
+  if (!removed.length) return;
+  return {operand:sum(removed),after:{
+    left:kept.length ? sum(kept) : zero,right:rest.length ? sum(rest) : zero}};
+}
+
+function decomposition(ast) {
+  const n = unwrap(ast);
+  if (n.type==='multiply') {
+    // Ne jamais éliminer un facteur dépendant de l'inconnue.
+    const factors = [n.left,n.right].filter(f=>containsVariable(f) || !polynomial(f).size);
+    if (factors.length) return {kind:factors.length===2 ? 'product' : 'scale',factors};
+  }
+  if (n.type==='power' && exponent(n)>0n) return {kind:'powerZero',factors:[n.base]};
+  if (n.operand || n.type==='divide') return {kind:'scale',factors:[n.operand ?? n.left]};
+}
+
+// Chercher a U² + b = 0, U affine. Le quotient et la forme isolée
+// sont ensuite contrôlés par les mêmes équivalences que les étapes 2G.1.
+function squareData(initial,variable,delta) {
+  const key = variable+'^1', quadratic = variable+'^2';
+  if (!delta.has(quadratic) || [...delta.keys()].some(k=>k && k!==key && k!==quadratic)) return;
+  const bases = [parse(variable)];
+  function collect(n) {
+    if (n.type==='power' && exponent(n)===2n) bases.push(n.base);
+    else for (const k of children) if (n[k]) collect(n[k]);
+  }
+  if (delta.has(key)) collect(difference(initial));
+  for (const base of bases) {
+    const p = polynomial(base);
+    if (!p.has(key) || p.size>1+Number(p.has(''))) continue;
+    const squared = square(base);
+    const a = divideRational(delta.get(quadratic),polynomial(squared).get(quadratic));
+    const remainder = polynomial(binary('subtract',difference(initial),product(coefficient(a),squared)));
+    if ([...remainder.keys()].some(Boolean)) continue;
+    return {base,squared,a,b:negateRational(remainder.get('') ?? qZero),
+      slope:p.get(key),constant:p.get('') ?? qZero};
+  }
+}
+
+function solveSquare(initial,data,trace) {
+  const {squared,a,b,slope,constant} = data;
+  const target = divideRational(b,a);
+  const unit = a.numerator===a.denominator;
+  const isolated = {left:unit ? squared : product(coefficient(a),squared,true),right:coefficient(b)};
+  const move = binary('subtract',isolated.left,initial.left);
+  if (structure(initial)!==structure(isolated)) trace.push(step(initial,isolated,'add',move,{essential:true}));
+  if (!unit) trace.push(step(isolated,{left:squared,right:coefficient(target)},'divide',coefficient(a),{essential:true}));
+  if (target.numerator<0n) return {target,roots:[],solutions:{kind:'empty'}};
+  const r = sqrtRational(target);
+  const roots = target.numerator ? [negate(r),r] : [r];
+  const values = roots.map(root=>solveSurdAffine(slope,constant,root));
+  return {target,roots,values,solutions:unionSolutionSets({kind:'finite',values})};
+}
+
+function guarded(fn) {
+  try { return fn(); }
+  catch (error) {
+    const code = error.message;
+    if (error instanceof RangeError && (/^TRANSFORMATION_|^Radicande|LIMIT|TOO_DEEP/.test(code) || algebraFailure(error)))
+      return {status:'limit',code};
+    if (code==='UNSUPPORTED_SUM_POWER') return {status:'limit',code};
+    throw error;
+  }
+}
+
+function resolveStrategies(left,right,{resolutionStrategy, rules=factorRules,maxDepth=24,maxNodes=128}) {
+  if (!['direct','factorization','auto','both'].includes(resolutionStrategy) ||
+      !Array.isArray(rules) || !rules.every(r=>factorRules.includes(r)) || new Set(rules).size!==rules.length ||
+      !Number.isInteger(maxDepth) || maxDepth<0 || maxDepth>24 ||
+      !Number.isInteger(maxNodes) || maxNodes<1 || maxNodes>128)
+    throw new InvalidEquation('INVALID_RESOLUTION_OPTIONS');
+  const variables = new Set();
+  function member(source) {
+    if (typeof source!=='string') throw new InvalidEquation('EXPECTED_EXPRESSION');
+    const ast = parse(source);
+    checkSize(ast);
+    inspect(ast,variables);
+    domain(ast);
+    return ast;
+  }
+  const initial = {left:member(left),right:member(right)};
+  if (variables.size>1) throw new InvalidEquation('MULTIPLE_VARIABLES');
+  const variable = [...variables][0] ?? 'x';
+  function run(strategy) {
+    let remaining = maxNodes;
+    const active = new Set();
+    function visit(eq,depth,forced=false) {
+      if (depth>maxDepth || --remaining<0) return {status:'limit',code:'RESOLUTION_BUDGET'};
+      const key = structure(eq);
+      if (active.has(key)) return {status:'limit',code:'RESOLUTION_CYCLE'};
+      active.add(key);
+      const result = guarded(()=>solve(eq,depth,forced));
+      active.delete(key);
+      return {...result,analysis:{initial:eq,variable},strategy};
+    }
+    function solve(eq,depth,forced) {
+      const trace = [];
+      const solved = (structure,fields)=>({status:'solved',structure,trace,...fields});
+      const unsupported = {status:'unsupported',code:'NO_ROUTE'};
+      const cancellation = cancelCommon(eq);
+      if (cancellation) trace.push(step(eq,cancellation.after,'cancel',cancellation.operand));
+      const current = cancellation?.after ?? eq;
+      function split({kind,factors}) {
+        const branches = [];
+        for (const factor of factors) {
+          const result = visit({left:unwrap(factor),right:zero},depth+1,forced && kind==='scale');
+          branches.push(result);
+          if (result.solutions?.kind==='real') return solved(kind,{branches:[result],solutions:result.solutions});
+        }
+        const failed = branches.find(b=>b.status==='limit') ?? branches.find(b=>b.status!=='solved');
+        if (failed) return {status:failed.status,code:failed.code};
+        return solved(kind,{branches,solutions:unionSolutionSets(...branches.map(b=>b.solutions))});
+      }
+      if (isZero(current.left) && isZero(current.right))
+        return forced ? unsupported : solved('identity',{solutions:{kind:'real'}});
+      const target = isZero(current.right) ? current.left : isZero(current.left) ? current.right : null;
+      if (target && strategy!=='direct') {
+        const parts = decomposition(target);
+        if (parts) return split(parts);
+      }
+      const delta = polynomial(difference(current));
+      const shape = recognizeEquation({delta,variable});
+      if (shape!=='polynomial') {
+        if (forced) return unsupported;
+        trace.push(...transformMembers(current));
+        return solved(shape,{solutions:solveAffine({initial:current,variable},trace)});
+      }
+      const data = forced ? null : squareData(current,variable,delta);
+      function directSquare() {
+        let before = current;
+        if (data.base.type==='variable' && sides.some(s=>signedAlgebraTerms(current[s])
+          .some(t=>t.type==='multiply' && containsVariable(t.left) && containsVariable(t.right)))) {
+          trace.push(...transformMembers(current));
+          before = trace.at(-1)?.after ?? current;
+        }
+        return solved('square',{...data,...solveSquare(before,data,trace)});
+      }
+      if (data && strategy!=='factorization') return directSquare();
+      if (strategy==='direct') return unsupported;
+
+      const p = isZero(current.right) ? current.left : difference(current);
+      const plan = planAlgebra(p,{rules});
+      if (plan.status==='found') {
+        const parts = decomposition(plan.steps.at(-1).ast);
+        if (parts) {
+          let before = current;
+          if (p!==current.left) {
+            trace.push(step(current,{left:p,right:zero},'subtract',current.right));
+            before = trace.at(-1).after;
+          }
+          for (const change of plan.steps.slice(1)) {
+            const after = {left:change.ast,right:zero};
+            trace.push(step(before,after,change.kind,null,{change}));
+            before = after;
+          }
+          return split(parts);
+        }
+      }
+      if (data) return directSquare();
+      return plan.status==='limited' ? {status:'limit',code:plan.reason} : unsupported;
+    }
+    return visit(initial,0,strategy==='factorization');
+  }
+  if (resolutionStrategy!=='both') return run(resolutionStrategy);
+  const attempts = ['direct','factorization'].map(run);
+  const methods = attempts.filter(m=>m.status==='solved');
+  if (!methods.length) return {...(attempts.find(m=>m.status==='limit') ?? attempts[0]),attempts};
+  if (methods.length===2 && solutionSetKey(methods[0].solutions)!==solutionSetKey(methods[1].solutions))
+    throw new Error('DIVERGENT_METHODS');
+  return {...methods[0],strategy:'both',attempts,methods};
 }

@@ -11,7 +11,7 @@ const help = block(center([String.raw`\text{Séparer les solutions}`,String.raw`
 const one = x => x.numerator === x.denominator;
 const signTerm = t => t.startsWith('-') ? t : '+'+t;
 const rootTex = t => '\\sqrt{'+t+'}';
-function radicalTex(x) {
+export function radicalTex(x) {
   if (!x.v.numerator) return num(x.u);
   const {a,b,m,d} = S.components(x);
   const body = (a ? String(a) : '') + (b<0n ? '-' : a ? '+' : '') +

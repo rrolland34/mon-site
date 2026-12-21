@@ -1021,3 +1021,86 @@ un résultat résolu de 2G.1 et rend styles, correction, correctionMode et
 progressiveCorrection. Options effectives : `correctionStyle` (detailed ou
 concise), `highlightTransformations` et `showIdentityFormula` (vrais par défaut).
 Voir [la qualification et les limites](rapport-2g1.md).
+
+## 2G.2 — Stratégies de résolution sur les réels
+
+```js
+import { solveEquation } from '../core/polynomialEquation.js';
+import { factorRules } from '../core/algebraFactorization.js';
+
+const result = solveEquation('9x²-25','0',{
+  resolutionStrategy:'both',
+  rules:factorRules.filter(rule=>rule.id==='difference-of-squares')
+});
+```
+
+Sans `resolutionStrategy`, le contrat affine 2G.1 reste inchangé. Pour les
+nouveaux appels, utiliser explicitement `auto` si la méthode est libre.
+Les options de recherche s'appliquent au parcours 2G.2 uniquement.
+
+| Stratégie | Décision |
+|---|---|
+| `direct` | Annuler les termes communs, puis résoudre une constante, une équation affine ou un carré isolable. Aucun appel à 2F. |
+| `factorization` | Exiger un produit ou une puissance positive, déjà présent ou obtenu par 2F. Conserver cette exigence après retrait d'un scalaire. Dans les branches, privilégier 2F avant un carré direct et permettre 2B. |
+| `auto` | Exploiter les produits et puissances déjà à zéro, puis les cas directs, puis le planificateur. |
+| `both` | Exécuter séparément les deux méthodes imposées. Conserver les deux diagnostics dans `attempts`, les succès dans `methods` et vérifier leurs clés exactes. |
+
+Une méthode imposée indisponible donne `unsupported` avec `NO_ROUTE`.
+Un plafond atteint donne `limit`, une entrée ou option invalide donne
+`invalid`. Avec `both`, un seul succès suffit et la correction indique
+l'indisponibilité ou la limite de l'autre parcours. Sans succès, une limite
+prime sur une absence de parcours. Une divergence lève `DIVERGENT_METHODS`.
+Le paramètre `rules` accepte un sous-ensemble sans doublons des objets de
+`factorRules` de 2F. Le tableau vide désactive les nouvelles factorisations.
+La lecture d'un produit existant reste possible.
+
+### Arbre de preuve et budgets
+
+Chaque succès contient `analysis.initial`, `analysis.variable`, `strategy`,
+`structure`, `trace` et `solutions`. La projection `delta` reste disponible
+via `analyzeEquation` pour les clients qui la demandent. La trace est locale
+à chaque équation. Les nœuds `product`, `powerZero` et `scale` portent des
+sous-équations dans `branches`. Le nœud `square` conserve la base affine,
+le second membre isolé, ses racines et les solutions dans l'ordre des branches.
+
+1. Contrôler les deux arbres entiers, y compris les dénominateurs et
+   exposants constants, avant toute élimination. Pour un exposant nul,
+   contrôler aussi la base selon la convention de 2E sur 0⁰.
+2. Apparier les termes signés structurellement identiques avec multiplicité.
+   `verifyEquationStep` reconstitue cette suppression pour `cancel`.
+   Elle équivaut à soustraire la même somme de chaque membre.
+3. Lire les deux enfants d'un produit, la base d'une puissance positive
+   ou le numérateur d'une division autorisée. Omettre seulement les facteurs
+   numériques démontrés non nuls. Ces appels descendent dans l'arbre.
+4. Si nécessaire, projeter la différence. Identifier un carré de la lettre
+   ou une base affine déjà élevée au carré dont la soustraction pondérée
+   laisse une constante. Vérifier la transposition et la division non nulle,
+   puis appliquer les trois cas de signe et les opérations exactes de 2D.
+5. Pour factoriser, transposer puis demander un plan 2F sur l'expression
+   conservée. Le planificateur peut réduire avant extraction. Chaque étape
+   est vérifiée par 2F et par équivalence des membres dans 2G. Un produit
+   de facteurs non constants abaisse le degré de chaque branche non nulle.
+   Une extraction numérique seule doit encore conduire à un parcours utile.
+
+Chaque méthode dispose de `maxNodes` (128 par défaut et au maximum, minimum 1)
+partagé entre tous ses appels, racine comprise. `maxDepth` borne la profondeur
+de 0 à 24 (défaut 24, racine à 0). La répétition d'une paire d'arbres sur la
+pile active donne `RESOLUTION_CYCLE`, un dépassement donne `RESOLUTION_BUDGET`.
+Les limites de 2E et 2F demeurent locales à chaque opération ou plan
+(64 états, 32 étapes, recherche de 512 unités et 16 résultats par sondage).
+Les deux tentatives de `both` ont des compteurs indépendants.
+
+### Réunion et présentation
+
+`unionSolutionSets(...sets)` dans `core/solutionSet.js` reçoit les ensembles
+2G.1 de valeurs normalisées par 2D. Le vide est neutre et ℝ absorbant.
+Le tri et le dédoublonnage emploient `compare` de 2D, qui compare aussi deux
+radicaux différents par leurs signes puis leurs carrés exacts. Aucun repli
+flottant. Une valeur hors domaine ne donne pas lieu à un tri approximatif.
+Une branche non résolue empêche toute conclusion finie ou vide. Une preuve
+de ℝ suffit à elle seule et seule cette branche est alors présentée.
+
+`equationPresentation` conserve les options 2G.1, le déroulé vertical et
+l'encadrement unique. Les rappels sont mutualisés et les ensembles longs
+peuvent revenir à la ligne entre deux solutions. Voir le
+[rapport de qualification 2G.2](rapport-2g2.md).
