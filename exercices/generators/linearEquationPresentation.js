@@ -149,5 +149,5 @@ export function renderLinearQuestion(random, data, options, sourceData) {
   });
 }
 
-export { styles as linearEquationStyles, block as linearEquationBlock, renderNumber as renderLinearNumber,
+export { wrapped as linearWrapper, styles as linearEquationStyles, block as linearEquationBlock, renderNumber as renderLinearNumber,
   renderTerms as renderLinearTerms, renderRow as renderLinearRow };

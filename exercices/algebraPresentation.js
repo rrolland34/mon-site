@@ -122,6 +122,8 @@ function fragments(n, focus) {
   return focus.has(n) ? parts.map(mark) : parts;
 }
 
+export { fragments as algebraFragments, formulas as identityFormulas };
+
 export function algebraChoice(ast) {
   return '<span class="algebra-choice">' + formatEqualityChain([fragments(ast, new Set())], prefix) + '</span>';
 }

@@ -969,3 +969,55 @@ de la fenêtre moins 20 px. Le corps de base des calculs varie entre 20 et
 25 px. Les petits binômes et les paires de termes courts restent groupés.
 La règle de largeur et de taille est réservée à l'écran. Le cadre final et
 la mesure des scènes progressives restent ceux du lot initial.
+
+## 2G.1 — Équations polynomiales à une inconnue réelle
+
+Dans [polynomialEquation.js](../core/polynomialEquation.js), appeler
+`solveEquation('(x+3)^2-x^2','21')` avec deux chaînes dans la syntaxe 2E.
+La lettre est inférée, avec x par défaut pour deux constantes. Les coefficients
+sont rationnels. Un dénominateur ou un exposant contenant une lettre est
+refusé, même si une simplification pouvait faire disparaître cette lettre.
+
+| Statut | Contenu |
+|---|---|
+| `solved` | `analysis`, `structure`, `trace`, `solutions` complet |
+| `unsupported` | `analysis`, `structure` polynomiale hors des règles actives |
+| `limit` | `code` du plafond technique atteint |
+| `invalid` | `code` de syntaxe ou de domaine |
+
+Les erreurs internes inattendues remontent à l'appelant. Les fonctions de
+bas niveau lèvent des exceptions sur les opérations interdites.
+
+- `analyzeEquation(left,right)` garde les deux AST dans `initial`, la lettre
+  dans `variable` et la Map exacte de gauche moins droite dans `delta`.
+  `recognizeEquation(analysis)` distingue constant, affine et polynomial.
+  La reconnaissance précède le choix du parcours pédagogique. Les deux
+  arbres restent disponibles pour de futures stratégies structurelles.
+- `transformMembers(initial,side)` produit une suite d'étapes 2E sur left,
+  right ou both (défaut). Chaque préfixe permet de s'arrêter après une
+  suppression de parenthèses, un développement ou une réduction.
+- `operateEquation(initial,kind,expression)` construit une étape add,
+  subtract, multiply ou divide. Les deux dernières exigent une constante
+  rationnelle non nulle. Chaque étape contient before, after, kind,
+  operand et multiplier, ainsi que side et change pour les étapes 2E.
+  `verifyEquationStep(step)` contrôle chaque membre et l'identité exacte
+  Δ après = multiplier × Δ avant. Le multiplicateur vaut 1 pour l'addition,
+  la soustraction et les transformations internes, et 1/c pour la division par c.
+- La transposition annule les termes supérieurs communs, la pente droite
+  et la constante gauche. Le solveur 2B traite les membres obtenus.
+  Si la pente est nulle, la constante décide entre identité et contradiction.
+
+Le contrat de [solutionSet.js](../core/solutionSet.js) distingue
+`{kind:'real'}`, `{kind:'empty'}` et `{kind:'finite',values}`. Le tableau
+non vide contient des valeurs exactes de 2D, y compris les rationnels via
+`fromRational`. `solutionSetKey(solutions)` fournit la référence de réponse.
+`createSolutionSetAnswerRule(variable)` utilise les lecteurs 2C et 2D et le
+contrat T2. Seule cette règle d'ensemble ajoute R, ℝ et `\mathbb{R}`,
+avec ou sans préfixe S=. Les règles historiques restent inchangées.
+
+`equationPresentation(result,options)` dans
+[la présentation](../exercices/polynomialEquationPresentation.js) prend
+un résultat résolu de 2G.1 et rend styles, correction, correctionMode et
+progressiveCorrection. Options effectives : `correctionStyle` (detailed ou
+concise), `highlightTransformations` et `showIdentityFormula` (vrais par défaut).
+Voir [la qualification et les limites](rapport-2g1.md).
