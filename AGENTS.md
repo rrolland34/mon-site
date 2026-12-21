@@ -271,6 +271,10 @@ validation de l’enseignant.
 
 ### 4.8. Composition des générateurs
 
+Les familles pédagogiques de génération ne constituent pas une liste fermée de
+règles mathématiques. Une nouvelle technique de factorisation doit pouvoir
+enrichir les stratégies et les générateurs sans reconstruire leur architecture.
+
 Déclarer les règles mathématiques indépendamment des familles d’exercices.
 Séparer leurs conditions d’application, les objets reconnus et la construction
 des transformations de leur sélection pédagogique. L’ajout d’une règle doit

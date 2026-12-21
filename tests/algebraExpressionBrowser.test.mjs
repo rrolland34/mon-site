@@ -75,7 +75,7 @@ async function geometry(page) {
       const parent=row.closest('#question,#feedback');
       const single=parent.id==='question'||row.hasAttribute('data-identity');
       offsets.push(Math.abs(center(single?math:row)-center(parent)));
-      if(!single) equals.push(rect(math.querySelector('.mjx-c3D')).x);
+      if(!single) equals.push(rect(row.querySelector('.mjx-c3D')).x);
     }
     return {offsets,equals};
   });
@@ -128,6 +128,54 @@ test('alignement fixe par question et cadres des ensembles de solutions', {skip:
           if(output && mode==='direct') await page.locator('#feedback').screenshot({path:join(output,'equation-'+width+'-'+i+'.png')});
         }
       }
+    }
+  } finally {await browser.close();}
+});
+for(const [lot,build] of [['2F.4','factorVariants'],['2F.4 bis','extendedFactors'],['Exposants','exponentFactors']])
+test(lot+' — stabilité des stratégies, typographie et impression', {skip:!available,timeout:300000}, async()=>{
+  const output=await mathJaxOutputDirectory(process.env.ALGEBRA_OUTPUT);
+  const browser=await launchBrowser();
+  try {
+    const {page}=await openProbe(browser,1440,{reader:true});
+    const problems=[];
+    const cases=await page.evaluate(async build=>{
+      const fixtures=await import('/tests/fixtures/mathJaxCases.mjs');
+      const exercise=fixtures[build](17);
+      mathJaxProbe.configure(exercise,'direct','slideshow',17);
+      exercise.questions.forEach((q,i)=>mathJaxProbe.show(i));
+      return exercise.questions.map(q=>[q.id,q.progressiveCorrection.steps.length]);
+    },build);
+    for(const width of [320,375,1440]) {
+      await page.setViewportSize({width,height:1000});
+      for(const [i,[id,length]] of cases.entries()) {
+        await page.evaluate(i=>mathJaxProbe.correction(i),i);
+        const positions=[];
+        for(let j=0;j<length;j++) {
+          if(j) assert.ok(await page.evaluate(()=>mathJaxProbe.next()));
+          const {offsets,equals}=await geometry(page);
+          assert.ok(Math.max(...offsets)<1.5,JSON.stringify({id,width,j,offsets}));
+          positions.push(...equals);
+        }
+        assert.ok(positions.length>1 && Math.max(...positions)-Math.min(...positions)<1.5,
+          JSON.stringify({id,width,positions}));
+        const issues=await page.evaluate(inspect,':is(#question,#feedback)');
+        problems.push(...issues.map(([issue])=>[id,width,issue]));
+        assert.equal(await page.locator('#feedback [data-result]').count(),1);
+        await page.evaluate(()=>mathJaxProbe.showAll());
+        await page.locator('#feedback [data-result] mjx-math').waitFor();
+        await geometry(page);
+        problems.push(...(await page.evaluate(inspect,'#feedback')).map(([issue])=>[id,width,issue]));
+        if(output && id.endsWith('-0')) await page.locator('#feedback').screenshot({path:join(output,id+'-'+width+'.png')});
+      }
+    }
+    assert.deepEqual(problems,[]);
+    for(const variant of ['correction','archive']) {
+      const [popup]=await Promise.all([page.waitForEvent('popup'),page.evaluate(v=>mathJaxProbe.export(v),variant)]);
+      await popup.waitForFunction(()=>document.documentElement.hasAttribute('data-export-ready'));
+      await popup.emulateMedia({media:'print'});
+      assert.deepEqual(await popup.evaluate(inspect,'.evaluation-question'),[]);
+      assert.equal(await popup.locator('.evaluation-question [data-result]').count(),cases.length);
+      await popup.close();
     }
   } finally {await browser.close();}
 });

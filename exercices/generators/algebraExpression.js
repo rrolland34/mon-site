@@ -603,3 +603,7 @@ export function createAlgebraExpressionGenerator(options={}) {
   }
   return Object.assign(random=>question(random,draw(random),o,answerRule),{drawData:random=>draw(random).data});
 }
+
+export const calculationLimits = Object.freeze(Object.fromEntries(
+  Object.entries(limits).map(([name, values]) => [name, Object.freeze([...values])])));
+export { magnitudes, polynomialText, questionStyles, words };

@@ -1,3 +1,4 @@
+import { createAlgebraFactorizationGenerator } from "./algebraFactorization.js";
 import { createAlgebraExpressionGenerator, simplificationTypes } from "./algebraExpression.js";
 import { createSquareEquationGenerator } from "./squareEquation.js";
 import { createAngleGenerator } from "./supplementaryAngle.js";
@@ -152,7 +153,20 @@ export const customDnbQuestionGenerators = Object.freeze([
   pilot("dnb.zero-product-equation", "Calcul littéral", "Résolution d'une équation",
     createDnbZeroProductEquation, dnbSumProfiles, Object.freeze(["Générale"])),
   pilot("dnb.square-equation", "Calcul littéral", "Résolution d'une équation", createDnbSquareEquation, dnbSumProfiles, Object.freeze(["Générale"])),
-  ...algebraModels
+  ...algebraModels,
+  ...[
+    ["common-numeric", "F1", "Facteur commun numérique"],
+    ["common-literal", "F2", "Facteur commun littéral"],
+    ["common-mixed", "F3", "Facteur commun numérique et littéral"],
+    ["sum-square", "F8", "Carré d’une somme"],
+    ["difference-square", "F9", "Carré d’une différence"],
+    ["difference-of-squares", "F10", "Différence de deux carrés"]
+  ].map(([id, type, title]) => pilot("dnb.algebra-factor-" + id, "Calcul littéral", "Factoriser — " + title,
+    () => createAlgebraFactorizationGenerator({
+      factorizationTypes: type, calculationProfile: dnbSumProfiles, correctionStyle: "concise",
+      subtitle: "Factoriser — " + title, maxDegree: type === "F1" ? 1 : 2,
+      coefficientRange: [1, 5], constantRange: [1, 7]
+    }), dnbSumProfiles, id.startsWith("common") ? profiles : Object.freeze(["Générale"])))
 ]);
 
 export const customDnbPilotPrintStyles = `

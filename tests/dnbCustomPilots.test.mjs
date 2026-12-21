@@ -19,9 +19,9 @@ function seeded(state) {
 }
 
 for (const [profiles, counts] of [
-  [["Générale"], [130, 23, 107]],
-  [["Professionnelle"], [60, 14, 46]],
-  [["Générale", "Professionnelle"], [176, 23, 153]]
+  [["Générale"], [136, 29, 107]],
+  [["Professionnelle"], [63, 17, 46]],
+  [["Générale", "Professionnelle"], [182, 29, 153]]
 ]) {
   for (const [index, nature] of ["all", "random", "fixed"].entries()) {
     test(`réservoir ${profiles.join(" + ")} / ${nature}`, () => {
@@ -146,7 +146,7 @@ test("Recommencer renouvelle chaque modèle sans nouveau choix ni changement d�
   }
 });
 
-test("les vingt-trois modèles ont une identité stable, des métadonnées et une question complète", () => {
+test("les vingt-neuf modèles ont une identité stable, des métadonnées et une question complète", () => {
   assert.deepEqual(pilots.map(pilot => pilot.id), [
     "dnb.supplementary-angle", "dnb.divisibility-criteria", "dnb.fraction-multiplication",
     "dnb.pythagoras-equality", "dnb.scratch-square-product", "dnb.complementary-angle", "dnb.fraction-division",
@@ -160,7 +160,13 @@ test("les vingt-trois modèles ont une identité stable, des métadonnées et un
     "dnb.algebra-double-expansion",
     "dnb.algebra-sum-square",
     "dnb.algebra-difference-square",
-    "dnb.algebra-conjugate-product"
+    "dnb.algebra-conjugate-product",
+    "dnb.algebra-factor-common-numeric",
+    "dnb.algebra-factor-common-literal",
+    "dnb.algebra-factor-common-mixed",
+    "dnb.algebra-factor-sum-square",
+    "dnb.algebra-factor-difference-square",
+    "dnb.algebra-factor-difference-of-squares"
   ]);
   for (const pilot of pilots) {
     assert.equal(pilot.nature, "random");
@@ -170,7 +176,10 @@ test("les vingt-trois modèles ont une identité stable, des métadonnées et un
       "dnb.algebra-double-expansion",
       "dnb.algebra-sum-square",
       "dnb.algebra-difference-square",
-      "dnb.algebra-conjugate-product"].includes(pilot.id)
+      "dnb.algebra-conjugate-product",
+      "dnb.algebra-factor-sum-square",
+      "dnb.algebra-factor-difference-square",
+      "dnb.algebra-factor-difference-of-squares"].includes(pilot.id)
       ? ["Générale"] : ["Générale", "Professionnelle"]);
     const entry = bank.find(({ generatorId }) => generatorId === pilot.id);
     assert.equal(entry.calculationProfiles, pilot.calculationProfiles);

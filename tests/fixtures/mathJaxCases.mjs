@@ -1,3 +1,5 @@
+import { extensions, config } from './factorExtensions.mjs';
+import { createAlgebraFactorizationGenerator, factorizationTypes } from "../../exercices/generators/algebraFactorization.js";
 import { createAlgebraExpressionGenerator, expressionTypes, simplificationTypes } from "../../exercices/generators/algebraExpression.js";
 import { createSquareEquationGenerator } from "../../exercices/generators/squareEquation.js";
 import { getDisplayAnswer } from "../../core/answerDisplay.js";
@@ -44,6 +46,9 @@ export const suites = [
 
 export const parameterCases = [
   { id: "variantes", build: parameterBank },
+  { id: "factorisation", build: factorVariants },
+  { id: "factorisation-bis", build: extendedFactors },
+  { id: "exposants", build: exponentFactors },
   { id: "algebre", build: algebraVariants },
   { id: "equations-lineaires", build: linearEquationVariants },
   { id: "equations-carrees", build: squareVariants },
@@ -81,6 +86,36 @@ export async function buildCase(suite, seed) {
   } finally {
     Math.random = saved;
   }
+}
+
+export function exponentFactors(seed) {
+  return {title:'Factoriser',preserveQcmOrder:true,
+    questions:[['F10',4,126],['F3',2,25],['F8',3,4]].map(([type,n,offset])=>({
+      ...createAlgebraFactorizationGenerator(config([type,n,{
+        maxDegree:10,maxIntermediateDegree:10,calculationProfile:'written-easy'
+      }]))(seeded(seed+offset)),id:type+'-exposants-0'
+    }))};
+}
+
+export function extendedFactors(seed) {
+  const cases=[16,17,19,20,22,23,7,9,30,33,34,36,39,40];
+  return {title:'Factoriser',preserveQcmOrder:true,questions:cases.map((id,i)=>{
+    const options=config(extensions[id]);
+    const q=createAlgebraFactorizationGenerator({...options,
+      correctionStyle:i===7?'concise':'detailed',factorHighlightMode:i%2?'factor-only':'factor-and-operator'
+    })(seeded(seed+({20:-15,34:-16}[id]??100*i)));
+    return {...q,id:options.factorizationTypes+'-'+id+'-0'};
+  })};
+}
+
+export function factorVariants(seed) {
+  return { title:"Factoriser", preserveQcmOrder:true,
+    questions:factorizationTypes.flatMap((type,i)=>["detailed","concise"].map((correctionStyle,j)=>({
+      ...createAlgebraFactorizationGenerator({factorizationTypes:type,correctionStyle,
+        highlightTransformations:!j,showIdentityFormula:!j,showDistributivityFormula:!j,
+        factorHighlightMode:i%2?"factor-only":"factor-and-operator"})(seeded(seed+i*100)),
+      id:type+"-"+j
+    }))) };
 }
 
 export function algebraVariants(seed) {

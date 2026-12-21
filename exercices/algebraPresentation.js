@@ -188,6 +188,12 @@ export function algebraPresentation(steps, {
   }
   // Les rappels précèdent le calcul et ne participent pas à la colonne des égalités.
   rows.sort((a,b) => Number(b.kind === 'formula') - Number(a.kind === 'formula'));
-  return { styles, correction: rows.map(row => row.html).join(''), correctionMode: 'progressive',
+  // La règle invisible doit hériter du même corps que les étapes visibles.
+  const ruler = steps[0]?.strategy ? `<style media="screen and (max-width:480px)">
+    #feedback [aria-hidden="true"]:has(> .algebra-step-formula[data-strategy]) {
+      font-size:clamp(20px,6.25vw,25px);
+    }
+  </style>` : '';
+  return { styles:styles+ruler, correction: rows.map(row => row.html).join(''), correctionMode: 'progressive',
     progressiveCorrection: { kind: 'steps', steps: rows } };
 }
